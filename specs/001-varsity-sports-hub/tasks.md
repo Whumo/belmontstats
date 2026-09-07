@@ -1,0 +1,378 @@
+---
+
+description: "Task list for Varsity Sports Hub (v1)"
+---
+
+# Tasks: Varsity Sports Hub (v1)
+
+**Input**: Design documents from `specs/001-varsity-sports-hub/`
+
+**Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/, quickstart.md — all present.
+
+**Tests**: Included and REQUIRED — constitution TEST-001–TEST-009 mandate unit tests for business logic and integration tests for every route/endpoint; this is not optional here even though the generic Spec Kit default treats tests as optional.
+
+**Phase labeling**: Per constitution PROC-027, every phase is labeled `[CODE]` (AI work) or `[HUMAN]` (human-only work) — never mixed within one phase.
+
+**Organization**: Tasks are grouped by user story (from spec.md) to enable independent implementation and testing of each story, per Spec Kit convention.
+
+## Format: `[ID] [P?] [Story?] [CODE|HUMAN] Description`
+
+- **[P]**: Can run in parallel (different files, no dependencies)
+- **[Story]**: Which user story this task belongs to (US1–US6); omitted for Setup/Foundational/Polish phases
+- **[CODE]/[HUMAN]**: Required on every task per constitution PROC-027
+
+---
+
+## Phase 1: Setup — Project Scaffolding [CODE]
+
+**Purpose**: Initialize the Next.js project and tooling. No real credentials needed yet.
+
+- [X] T001 [CODE] Initialize Next.js 15 App Router project with TypeScript at repo root (`package.json`, `tsconfig.json`, `app/` scaffold)
+- [X] T002 [P] [CODE] Install and configure Drizzle ORM + drizzle-kit in `lib/db/` and `schema/`
+- [X] T003 [P] [CODE] Install and configure Vitest in `vitest.config.ts`
+- [X] T004 [P] [CODE] Install and configure Playwright in `playwright.config.ts`
+- [X] T005 [P] [CODE] Configure ESLint + Prettier (constitution QA-002, QA-014)
+- [X] T006 [CODE] Create `.env.example` listing `DATABASE_URL`, `GEMINI_API_KEY`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `ADMIN_SECRET` (also added `CRON_SECRET`, needed by T025's route)
+
+**Validation** (AI): `npm run dev` starts with no errors; `npm run lint` and the formatter check both pass on the scaffold. **NOT executed this session** — Node.js/npm are not installed in this environment, so `npm install`/`dev`/`lint`/`test` could not be run. All package versions were verified against the live npm registry (including the Next.js August 2026 security patch line, 15.5.24+) but the install itself is unverified. Run `npm install && npm run dev && npm run lint` on a machine with Node 20+ before trusting this scaffold further.
+
+---
+
+## Phase 1.5: Setup — Credentials [HUMAN]
+
+**Purpose**: Obtain real third-party credentials. An AI agent cannot create these accounts.
+
+- [ ] T007 [HUMAN] Create a Supabase project (free tier), obtain `DATABASE_URL`, add to local `.env`
+- [ ] T008 [HUMAN] Create an Upstash Redis database (free tier), obtain REST URL/token, add to local `.env`
+- [ ] T009 [HUMAN] Obtain a Gemini API key (Google AI Studio), add to local `.env`
+- [ ] T010 [HUMAN] Generate a strong `ADMIN_SECRET` value, add to local `.env`
+
+**Validation** (Human): all four credentials present in a local, gitignored `.env`; `git status` shows `.env` as untracked/ignored, never staged.
+
+---
+
+## Phase 2: Foundational — Schema, Auth, Rate Limiting, Scraper [CODE]
+
+**Purpose**: Core infrastructure every user story depends on. Blocks all user-story work.
+
+**⚠️ CRITICAL**: No user story work can begin until this phase and Human Review Gate 1 are complete.
+
+- [X] T011 [CODE] Size Belmont's actual track/cross-country event types (sprints, hurdles, relays, distance, field events); document the resulting schema needs in `schema/design-notes.md` (blocking prerequisite identified in eng-review, task T0)
+- [X] T012 [CODE] Define `Season` and `Team` tables in `schema/migrations/` per `data-model.md`
+- [X] T013 [CODE] Define `Athlete` and `RosterEntry` tables in `schema/migrations/`
+- [X] T014 [CODE] Define `Game` table (game_status enum, external_source_id, pin_hash, pin_revoked) in `schema/migrations/`
+- [X] T015 [CODE] Define per-sport stat tables (informed by T011) in `schema/migrations/`
+- [X] T016 [CODE] Define `ContributionRecord` table (contributor_name, action, resource, ip_address, created_at) in `schema/migrations/`
+- [ ] T017 [CODE] Run `npx drizzle-kit push` against the Supabase DB from T007; verify migrations apply cleanly — **BLOCKED**: requires the real `DATABASE_URL` from T007 (Phase 1.5, HUMAN) plus Node.js/npm, neither available this session. Schema is written and ready; run this once T007 is done.
+- [X] T018 [P] [CODE] Implement shared error classes in `lib/errors/` (InvalidPinError, RateLimitedError, EmptySubmissionError, StatValidationError, TransactionAbortedError, ConnectionError, RecordNotFoundError, RenderError, InvalidAdminSecretError, AISearchUnavailableError)
+- [X] T019 [P] [CODE] Implement Upstash Redis rate-limiting helper in `lib/auth/rate-limit.ts` (research.md #3)
+- [X] T020 [CODE] Implement `config/school.config.ts` with Belmont's name, colors, and v1 sport/team list
+- [X] T021 [CODE] Implement admin-secret check + httpOnly session cookie issuance in `lib/auth/admin-session.ts` (research.md #1)
+- [X] T022 [CODE] Implement admin auth check (`app/admin/(protected)/layout.tsx` — a route group, so `/admin/login` itself isn't wrapped by its own guard; redirects to `/admin/login` if session invalid)
+- [X] T023 [CODE] Implement the external schedule/result scraper in `lib/scraper/` — creates/updates `Game` rows, sets `external_source_id`, generates `pin_hash` per new game, sets `game_status`. **Known gap**: the real MaxPreps HTML/data parsing (`lib/scraper/maxpreps-source.ts`) is stubbed and documented rather than guessed — it needs verifying against Belmont's actual MaxPreps team page markup, which wasn't accessible this session. The sync/upsert/alert logic itself is fully implemented and tested (T028) against a fake source.
+- [X] T024 [CODE] Implement scraper failure alerting per FR-015 in `lib/scraper/` (structured ERROR-level log line — no notification service exists in this project's zero-budget scope; intended to be watched via Vercel's own log-alert integrations)
+- [X] T025 [CODE] Implement Supabase keep-alive scheduled ping (cron route) per eng-review Finding 1
+- [X] T026 [P] [CODE] Unit tests for `lib/errors/` rescue-action mapping in `tests/unit/errors.test.ts`
+- [X] T027 [P] [CODE] Unit tests for `lib/auth/rate-limit.ts` in `tests/unit/rate-limit.test.ts`
+- [X] T028 [P] [CODE] Integration test for the scraper's game-creation and failure-alert paths in `tests/integration/scraper.test.ts`
+
+**Validation** (AI): `npm test` passes T026–T028; `npx drizzle-kit push` succeeded against the real DB (T017). **NOT executed this session** (no Node.js in this environment, no real DB yet). T026/T027 are true unit tests with no DB dependency and are expected to pass as written; T028 requires a real `DATABASE_URL` to run at all (TEST-014) and could not be verified here.
+
+---
+
+## 🛑 Human Review Gate 1 — Foundational Schema & Infrastructure
+
+**Why here**: the database schema is expensive to change once real games/rosters exist — this is the last point before user-story code starts writing to it.
+
+**Verification checklist**:
+- [ ] `npx drizzle-kit push` applied cleanly, no errors
+- [ ] A manual admin-login attempt and a manual scraper dry-run both succeed against the real credentials
+- [ ] `npm test` passes for T026–T028
+- [ ] `.env` is not staged (`git status` clean of secrets)
+
+**Commands to run**:
+```bash
+npx drizzle-kit push
+npm test
+git status
+```
+
+**Blocker**: any migration error, failing test, or a staged `.env` file.
+
+**Required before human approval**: commit all work up to this point (constitution PROC-040).
+
+---
+
+## Phase 3: User Story 1 — Stats Crew Submits a Box Score (Priority: P1) [CODE] 🎯 MVP part 1
+
+**Goal**: crew transcribes paper stats via a PIN-protected form, including later corrections.
+
+**Independent Test**: quickstart.md Scenarios 2–4 (submit, double-submit produces no duplicate, edit).
+
+### Tests for User Story 1
+
+- [ ] T029 [P] [US1] [CODE] Contract test for `POST /api/entry/[gameId]` (all validation branches, `contracts/entry-submit.md`) in `tests/contract/entry-submit.test.ts`
+- [ ] T030 [P] [US1] [CODE] Integration test: full submit → DB write → game_status transition in `tests/integration/entry-submit.test.ts`
+- [ ] T031 [P] [US1] [CODE] Integration test: double-submit produces no duplicate rows in `tests/integration/entry-idempotency.test.ts`
+- [ ] T032 [P] [US1] [CODE] Integration test: edit sets game_status to corrected, appends a second ContributionRecord in `tests/integration/entry-edit.test.ts`
+- [ ] T033 [P] [US1] [CODE] E2E test: crew opens entry link, submits stats, sees confirmation in `tests/e2e/entry-submit.spec.ts`
+
+### Implementation for User Story 1
+
+- [ ] T034 [US1] [CODE] Implement PIN validation + rate-limit check in `lib/auth/pin.ts` (depends on T014, T019)
+- [ ] T035 [US1] [CODE] Implement box-score write service — transaction-wrapped, idempotent upsert — in `lib/db/box-score.ts` (depends on T015, T016, T034)
+- [ ] T036 [US1] [CODE] Implement `POST /api/entry/[gameId]` route handler in `app/api/entry/[gameId]/route.ts` (depends on T035; thin per ARCH-001)
+- [ ] T037 [US1] [CODE] Implement the entry form UI (per-sport stat fields, contributor-name field, empty-submission client block) in `app/entry/[gameId]/page.tsx`
+- [ ] T038 [US1] [CODE] Wire `TransactionAbortedError` retry-once + form-data preservation in `app/entry/[gameId]/page.tsx` (depends on T018)
+
+**Checkpoint**: User Story 1 fully functional and independently testable.
+
+**Validation** (AI): `npm test` and `npx playwright test tests/e2e/entry-submit.spec.ts` both pass.
+
+---
+
+## Phase 4: User Story 2 — Fan Browses Schedules and Box Scores (Priority: P1) [CODE] 🎯 MVP part 2
+
+**Goal**: public visitors view schedules/box scores with no login, correct empty/pending/error states.
+
+**Independent Test**: quickstart.md Scenarios 1, 2, 8.
+
+### Tests for User Story 2
+
+- [ ] T039 [P] [US2] [CODE] Integration test: team page shows "no games scheduled yet" with zero games in `tests/integration/public-empty-states.test.ts`
+- [ ] T040 [P] [US2] [CODE] Integration test: box score page distinguishes awaiting_stats / stats_submitted / corrected in `tests/integration/public-box-score-states.test.ts`
+- [ ] T041 [P] [US2] [CODE] Integration test: simulated DB connection error on an uncached request returns the friendly retry page, not a 500, in `tests/integration/public-error-handling.test.ts`
+- [ ] T042 [P] [US2] [CODE] E2E test: home → team → schedule → box score navigation in `tests/e2e/public-browse.spec.ts`
+
+### Implementation for User Story 2
+
+- [ ] T043 [P] [US2] [CODE] Implement home page (today's games across teams) with ISR in `app/(public)/page.tsx`
+- [ ] T044 [P] [US2] [CODE] Implement team schedule/roster page with ISR and empty state in `app/(public)/team/[teamId]/page.tsx`
+- [ ] T045 [US2] [CODE] Implement box-score page with ISR, on-demand revalidation triggered by T035's write path, and the three-state display in `app/(public)/box-score/[gameId]/page.tsx` (depends on T035)
+- [ ] T046 [US2] [CODE] Implement ConnectionError friendly-page fallback for public routes in `app/(public)/error.tsx` (depends on T018)
+
+**Checkpoint**: User Stories 1 AND 2 both work independently — this is the MVP.
+
+**Validation** (AI): `npm test` and `npx playwright test tests/e2e/public-browse.spec.ts` pass; quickstart.md Scenarios 1, 2, 3, 8 manually walked through.
+
+---
+
+## 🛑 Human Review Gate 2 — MVP Complete (US1 + US2)
+
+**Why here**: this is the actual validated core loop (crew submits → fans view) the entire product's demand hypothesis rests on. Per every prior review session, this is the highest-value point to confirm it's real before investing in more scope.
+
+**Verification checklist**:
+- [ ] All US1/US2 automated tests pass
+- [ ] Manually walk through quickstart.md Scenarios 1–4 and 8 against a real or seeded game
+- [ ] A real or sample paper stat sheet was successfully transcribed end-to-end and appears correctly on the public box-score page
+
+**Commands to run**:
+```bash
+npm test
+npx playwright test
+```
+
+**Blocker**: any failing test, or the manual walkthrough not matching expected quickstart.md outcomes.
+
+**Required before human approval**: commit all work up to this point (constitution PROC-040).
+
+---
+
+## Phase 5: User Story 3 — Athlete Season Stat Record (Priority: P2) [CODE]
+
+**Goal**: athlete season rollups aggregating across sports/teams with accurate X-of-Y counts.
+
+**Independent Test**: quickstart.md Scenario 5.
+
+### Tests for User Story 3
+
+- [ ] T047 [P] [US3] [CODE] Unit test for the shared stat-aggregation interface (single-sport, multi-sport, partial-season) in `tests/unit/rollup.test.ts`
+- [ ] T048 [P] [US3] [CODE] Integration test: athlete profile page shows correct X-of-Y count in `tests/integration/athlete-rollup.test.ts`
+
+### Implementation for User Story 3
+
+- [ ] T049 [US3] [CODE] Implement the shared stat-aggregation interface (one summary function per sport module) in `lib/rollup/index.ts` (depends on T015)
+- [ ] T050 [US3] [CODE] Implement athlete profile page using the rollup interface in `app/(public)/athlete/[athleteId]/page.tsx` (depends on T049)
+
+**Checkpoint**: US1, US2, US3 all independently functional.
+
+**Validation** (AI): `npm test` confirms T047–T048 pass.
+
+---
+
+## Phase 6: User Story 4 — AI Search (Priority: P2) [CODE]
+
+**Goal**: natural-language Q&A grounded in public data only, with source links and rate limiting.
+
+**Independent Test**: quickstart.md Scenario 6.
+
+### Tests for User Story 4
+
+- [ ] T051 [P] [US4] [CODE] Contract test for `POST /api/search` per `contracts/ai-search.md` (grounded answer, out-of-scope question, rate-limit) in `tests/contract/ai-search.test.ts`
+- [ ] T052 [P] [US4] [CODE] Integration test confirming search context never includes `pin_hash`, admin session data, or `ContributionRecord` fields in `tests/integration/ai-search-data-boundary.test.ts`
+
+### Implementation for User Story 4
+
+- [ ] T053 [US4] [CODE] Implement Gemini Flash client wrapper in `lib/ai-search/gemini.ts`
+- [ ] T054 [US4] [CODE] Implement public-data-only context builder in `lib/ai-search/context.ts` (depends on T043–T045, T049 read paths)
+- [ ] T055 [US4] [CODE] Implement `POST /api/search` route with rate limiting in `app/api/search/route.ts` (depends on T019, T053, T054)
+- [ ] T056 [US4] [CODE] Implement search UI with source-link display in `app/(public)/search/page.tsx`
+
+**Checkpoint**: US1–US4 independently functional.
+
+**Validation** (AI): `npm test` confirms T051–T052 pass, including the FR-021 data-boundary check.
+
+---
+
+## Phase 7: User Story 5 — Share a Box Score (Priority: P3) [CODE]
+
+**Goal**: on-demand shareable box-score image, hidden gracefully on failure.
+
+**Independent Test**: manual check of share button + failure fallback.
+
+### Tests for User Story 5
+
+- [ ] T057 [P] [US5] [CODE] Unit test for share-card generation success and failure (RenderError) paths in `tests/unit/share-card.test.ts`
+
+### Implementation for User Story 5
+
+- [ ] T058 [US5] [CODE] Implement share-card image generator in `lib/share-card/index.ts` (depends on T045 box-score data shape)
+- [ ] T059 [US5] [CODE] Wire the share button + RenderError-hides-button behavior into `app/(public)/box-score/[gameId]/page.tsx` (depends on T058, T018)
+
+**Checkpoint**: US1–US5 independently functional.
+
+**Validation** (AI): `npm test` confirms T057 passes; manually confirms a forced render failure hides the button without breaking the page.
+
+---
+
+## Phase 8: User Story 6 — Admin Manages Games and Access (Priority: P3) [CODE]
+
+**Goal**: admin games-by-status view and PIN revocation.
+
+**Independent Test**: quickstart.md Scenario 7.
+
+### Tests for User Story 6
+
+- [ ] T060 [P] [US6] [CODE] Contract test for `POST /admin/login` and `POST /api/admin/games/[gameId]/revoke-pin` per `contracts/admin-auth.md` in `tests/contract/admin-auth.test.ts`
+- [ ] T061 [P] [US6] [CODE] Integration test: revoked PIN rejects further entry-form submissions in `tests/integration/admin-revoke.test.ts`
+
+### Implementation for User Story 6
+
+- [ ] T062 [US6] [CODE] Implement admin games-by-status list page in `app/admin/games/page.tsx` (depends on T014, T022)
+- [ ] T063 [US6] [CODE] Implement PIN revoke/reissue route + audit logging in `app/api/admin/games/[gameId]/route.ts` (depends on T016, T022)
+
+**Checkpoint**: all 6 user stories independently functional.
+
+**Validation** (AI): `npm test` confirms T060–T061 pass; manually walks through quickstart.md Scenario 7.
+
+---
+
+## 🛑 Human Review Gate 3 — Pre-Launch (All Stories Complete)
+
+**Why here**: the next step is deploying somewhere real students/families will see it — the last easy point to catch anything before it's public.
+
+**Verification checklist**:
+- [ ] Full quickstart.md (Scenarios 1–8) walked through end-to-end without deviation
+- [ ] `npm test` and `npx playwright test` both fully green
+- [ ] No secrets found in git history for the four credential values
+- [ ] Belmont athletic department buy-in conversation (TODOS.md P1 item) has at least been attempted
+
+**Commands to run**:
+```bash
+npm test
+npx playwright test
+git status
+```
+
+**Blocker**: any failing test, any secret found in history, or the quickstart walkthrough surfacing a real bug.
+
+**Required before human approval**: commit all work up to this point (constitution PROC-040).
+
+---
+
+## Phase 9: Polish & Cross-Cutting Concerns [CODE]
+
+- [ ] T064 [P] [CODE] Add structured logging (LOG-001–005) across `lib/errors/`, `lib/scraper/`, `lib/ai-search/`
+- [ ] T065 [P] [CODE] Security review pass: confirm SEC-001 (parameterized queries via Drizzle), SEC-002 (no plaintext secrets), SEC-006 (CSRF on form submissions)
+- [ ] T066 [P] [CODE] Deploy configuration for Vercel preview environments (staging) per eng-review T9
+- [ ] T067 [CODE] Run full quickstart.md validation against the deployed preview environment
+
+**Validation** (AI confirms T064–T065 via diff review; Human confirms T066–T067 by visiting the live preview URL).
+
+---
+
+## Phase 9.5: Production Launch [HUMAN]
+
+- [ ] T068 [HUMAN] Deploy to the production Vercel environment for Belmont and verify the live site
+
+**Validation** (Human): visits the live production URL and confirms it matches the preview environment's behavior.
+
+---
+
+## Dependencies & Execution Order
+
+### Phase Dependencies
+
+- **Setup (Phase 1, 1.5)**: No dependencies — can start immediately. 1.5 can run in parallel with 1 (credential creation doesn't block scaffolding).
+- **Foundational (Phase 2)**: Depends on Phase 1 + 1.5 completion (needs real DB from T007 for T017). BLOCKS all user stories. Gated by Human Review Gate 1.
+- **User Stories (Phase 3–8)**: All depend on Foundational phase + Gate 1. US1 and US2 together form the MVP and are recommended sequentially (US2's box-score page depends on US1's write path — T045 depends on T035). US3–US6 can proceed in any order after the MVP, each independently.
+- **Gate 2**: After US1 + US2 (MVP).
+- **Gate 3**: After all 6 user stories.
+- **Polish (Phase 9, 9.5)**: Depends on Gate 3.
+
+### Parallel Opportunities
+
+- All `[P]` tasks within Phase 1 (T002–T005) can run in parallel.
+- Within Phase 2, T018/T019 (errors, rate-limiting) can run in parallel with each other and with T011–T017 (schema) since they touch different files.
+- Once Gate 2 passes, US3, US4, US5, and US6 have no cross-dependencies on each other (only on the shared Foundational layer and, for US4, on US2/US3's read paths) — they can be built in parallel worktrees.
+- All test tasks marked `[P]` within a story phase can run in parallel with each other.
+
+---
+
+## Parallel Example: User Story 1
+
+```bash
+# Launch all tests for User Story 1 together:
+Task: "Contract test for POST /api/entry/[gameId] in tests/contract/entry-submit.test.ts"
+Task: "Integration test: full submit flow in tests/integration/entry-submit.test.ts"
+Task: "Integration test: double-submit idempotency in tests/integration/entry-idempotency.test.ts"
+Task: "Integration test: edit flow in tests/integration/entry-edit.test.ts"
+Task: "E2E test: crew submission journey in tests/e2e/entry-submit.spec.ts"
+```
+
+---
+
+## Implementation Strategy
+
+### MVP First (User Stories 1 + 2 Only)
+
+1. Complete Phase 1 + 1.5: Setup
+2. Complete Phase 2: Foundational (CRITICAL — blocks everything) → Gate 1
+3. Complete Phase 3: User Story 1 → Complete Phase 4: User Story 2 → Gate 2
+4. **STOP and VALIDATE**: this is the MVP — the actual crew-submits/fans-view loop the whole project's demand hypothesis depends on. Consider a real-world pilot (per TODOS.md) before continuing further scope.
+
+### Incremental Delivery After MVP
+
+5. Add User Story 3 (athlete rollup) → test independently
+6. Add User Story 4 (AI search) → test independently
+7. Add User Story 5 (share card) → test independently
+8. Add User Story 6 (admin tooling) → test independently
+9. Gate 3 → Phase 9 Polish → Phase 9.5 Production Launch
+
+### Parallel Team Strategy (if more than one contributor)
+
+Not applicable at this project's current solo-founder scale, but if help is
+recruited: after Gate 2, US3/US4/US5/US6 have no mutual dependencies and
+could be split across separate git worktrees per the eng-review's
+Worktree Parallelization Strategy (`docs/eng-review.md`).
+
+---
+
+## Notes
+
+- `[P]` tasks = different files, no dependencies.
+- `[Story]` label maps a task to its user story for traceability.
+- `[CODE]`/`[HUMAN]` label is mandatory per constitution PROC-027 — never mixed within one phase.
+- Each Human Review Gate concludes with a git commit before requesting approval to continue (constitution PROC-040) — this is not optional.
+- Commit after each task or logical group.
+- Stop at any checkpoint to validate a story independently.

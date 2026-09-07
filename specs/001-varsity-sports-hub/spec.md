@@ -15,6 +15,10 @@
 - Q: How do athlete and roster records get created in the first place — sourced automatically from the same external system as schedules, entered by an administrator, or typed in by the stats crew as they transcribe each game? → A: Rosters are manually entered by an administrator at the start of each season for each sport.
 - Q: If two different stats-crew members try to submit or edit the same game's box score at the same time, what should happen? → A: The most recent submission is saved (last write wins); the existing contributor/timestamp audit trail makes the overwrite visible afterward.
 
+### Session 2026-09-07 (mid-implementation amendment)
+
+- Q: Access codes were lengthened from 4 to 6 digits during implementation. Given that, should repeated wrong access-code attempts still be actively blocked (original FR-007), or is the larger code space (1,000,000 possibilities) sufficient on its own? → A: No active blocking. The 6-digit code space is the sole defense against guessing; FR-007 is removed rather than left unmet by the implementation.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Stats crew submits a box score after a game (Priority: P1)
@@ -215,7 +219,8 @@ takes effect immediately.
 - What happens when a crew member enters a statistic value that doesn't make
   sense for that sport (e.g., a negative time or an impossible count)?
 - What happens when someone repeatedly enters the wrong access code for a
-  game? (Further attempts must be temporarily blocked.)
+  game? (Nothing actively blocks further attempts — the 6-digit code space
+  is the only defense, per the 2026-09-07 amendment above.)
 - What happens when an access code is revoked while a crew member has the
   entry form open and unsubmitted? (Their next submission attempt must be
   rejected with a clear explanation, not a confusing error.)
@@ -246,8 +251,11 @@ takes effect immediately.
   holders of a valid, game-specific access code.
 - **FR-006**: System MUST allow the same access code to be used both for a
   game's initial stats submission and for later corrections.
-- **FR-007**: System MUST temporarily block further access-code attempts
-  after repeated incorrect entries for the same game, to prevent guessing.
+- **FR-007**: System's access codes MUST be long enough (6 digits,
+  1,000,000 possibilities) that guessing is impractical without active
+  attempt-blocking. *(Amended 2026-09-07 — originally required temporarily
+  blocking further attempts after repeated incorrect entries; superseded
+  by the code-length change per the Clarifications entry above.)*
 - **FR-008**: System MUST allow an administrator to revoke and reissue a
   game's access code at any time.
 - **FR-009**: System MUST record the self-identified name or initials of

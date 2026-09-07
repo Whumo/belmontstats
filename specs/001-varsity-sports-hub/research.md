@@ -57,9 +57,8 @@ with a Postgres-backed fixed-window counter (`schema/rate-limit-bucket.ts`,
 `lib/auth/rate-limit.ts`), applied to admin-login attempts and AI-search
 per-visitor limiting. **PIN-attempt limiting was removed entirely** at the
 founder's explicit direction, alongside a PIN length increase from 4 to 6
-digits — see the flagged tension with spec.md FR-007 in the implementation
-notes for this decision; FR-007 itself was not formally reopened via
-`/speckit.clarify`.
+digits. spec.md FR-007 was formally revised to match (see its
+Clarifications entry) rather than left silently unmet.
 
 **Original decision (superseded below)**: Upstash Redis (HTTP-based,
 Edge-runtime compatible) with its official rate-limiting library, applied

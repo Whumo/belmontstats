@@ -19,11 +19,11 @@
 ## Validation (in order)
 
 1. `pin` matches the game's stored `pin_hash` and the game's `pin_revoked`
-   is `false` → else `403 InvalidPinError` (also increments the rate-limit
-   counter for this game+IP)
-2. Rate limit not exceeded for this game+IP → else `429 RateLimitedError`
-3. `stats` is non-empty → else `400 EmptySubmissionError`
-4. Each `statFields` entry matches the sport's expected shape/types → else
+   is `false` → else `403 InvalidPinError`. **No rate limiting on PIN
+   attempts** (AMENDED 2026-09-07, founder direction) — the 6-digit code
+   space is the sole defense against guessing (spec.md FR-007).
+2. `stats` is non-empty → else `400 EmptySubmissionError`
+3. Each `statFields` entry matches the sport's expected shape/types → else
    `400 StatValidationError` (field-level detail returned so the form can
    highlight the specific bad field)
 
@@ -52,7 +52,6 @@
 | Status | Error | User-visible message | Client behavior |
 |---|---|---|---|
 | 403 | InvalidPinError | "This link is invalid or expired" | Show error, do not clear entered stats yet |
-| 429 | RateLimitedError | "Too many attempts, try again in a few minutes" | Disable retry for the cooldown window |
 | 400 | EmptySubmissionError | "Enter at least one statistic before submitting" | Keep form state, inline message |
 | 400 | StatValidationError | Field-specific inline error | Keep form state, highlight field |
 | 409* | TransactionAbortedError | "Something went wrong saving — nothing was saved, please try again" | Retry once automatically, then show message; preserve entered form data |

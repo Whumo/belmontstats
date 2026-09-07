@@ -8,13 +8,13 @@ can see and query the result. See `data-model.md` for entity shapes and
 ## Prerequisites
 
 - Node.js 20+, a Supabase project (free tier) with its connection string,
-  a Gemini API key, an Upstash Redis instance (free tier) for rate
-  limiting, and this repo's `config/school.config.ts` filled in for
-  Belmont (name, colors, sport/team list per the config schema in
-  `data-model.md`).
-- Environment variables set (see `.env.example` once T2 — stack setup —
-  is implemented): `DATABASE_URL`, `GEMINI_API_KEY`, `UPSTASH_REDIS_*`,
-  `ADMIN_SECRET`.
+  a Gemini API key, and this repo's `config/school.config.ts` filled in
+  for Belmont (name, colors, sport/team list per the config schema in
+  `data-model.md`). Rate limiting (admin-login, AI-search) uses the same
+  Supabase Postgres DB — no separate service (research.md #3, amended
+  2026-09-07).
+- Environment variables set (see `.env.example`): `DATABASE_URL`,
+  `GEMINI_API_KEY`, `ADMIN_SECRET`, `CRON_SECRET`.
 
 ## Setup
 

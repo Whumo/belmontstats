@@ -97,9 +97,13 @@ in `config/school.config.ts` at the deployment level, not as DB rows.
 - `external_source_id` — the external schedule source's identifier for this
   game, used to detect duplicates on re-sync and to know when the source
   has (or hasn't) posted a result (FR-013, FR-014)
-- `pin_hash` — the game's access code, hashed (not stored in plaintext);
-  low entropy (4 digits) is mitigated by rate limiting (research.md #3),
-  not by hash strength alone
+- `pin_hash` — the game's access code, hashed (not stored in plaintext); a
+  6-digit code (AMENDED 2026-09-07, was 4 digits). **Note**: rate limiting
+  on PIN attempts was removed at the founder's direction the same day
+  (research.md #3) — the 6-digit length (1,000,000 combinations vs.
+  4-digit's 10,000) is now the code's only defense against guessing, which
+  is a weaker posture than spec.md FR-007 describes ("further attempts
+  must be temporarily blocked"); FR-007 itself was not formally revised
 - `pin_revoked` — boolean, settable by the administrator (FR-008)
 
 **State machine** (`game_status`):

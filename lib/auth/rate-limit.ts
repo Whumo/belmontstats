@@ -1,42 +1,45 @@
-import { Ratelimit } from "@upstash/ratelimit";
-import { Redis } from "@upstash/redis";
+import { sql } from "drizzle-orm";
+import { db } from "@/lib/db/client";
+import { rateLimitBucket } from "@/schema";
 import { RateLimitedError } from "@/lib/errors";
 
-/**
- * research.md #3: Upstash Redis (HTTP-based, Edge-compatible) is the only
- * store that works across stateless Vercel serverless invocations — an
- * in-memory counter would silently fail to rate-limit anything.
- */
-const redis = Redis.fromEnv();
-
-/** Per game+IP, guards against 4-digit PIN guessing (FR-007). */
-export const pinAttemptLimiter = new Ratelimit({
-  redis,
-  limiter: Ratelimit.slidingWindow(5, "5 m"),
-  prefix: "ratelimit:pin",
-});
+export interface RateLimitRule {
+  limit: number;
+  windowSeconds: number;
+}
 
 /** Per IP, guards against brute-forcing the single admin secret. */
-export const adminLoginLimiter = new Ratelimit({
-  redis,
-  limiter: Ratelimit.slidingWindow(5, "5 m"),
-  prefix: "ratelimit:admin-login",
-});
+export const adminLoginRule: RateLimitRule = { limit: 5, windowSeconds: 5 * 60 };
 
-/** Per visitor, protects Gemini Flash's free-tier daily quota (FR-022). */
-export const searchLimiter = new Ratelimit({
-  redis,
-  limiter: Ratelimit.slidingWindow(20, "1 h"),
-  prefix: "ratelimit:search",
-});
+/** Per visitor, protects Gemini's free-tier daily quota (FR-022). */
+export const searchRule: RateLimitRule = { limit: 20, windowSeconds: 60 * 60 };
 
-/** Throws RateLimitedError when `identifier` has exceeded `limiter`'s window. */
+/**
+ * Fixed-window counter stored in Postgres (schema/rate-limit-bucket.ts) —
+ * the DB this project already runs, so the check works correctly across
+ * Vercel's stateless serverless invocations without a separate Redis
+ * instance. `scope` namespaces unrelated limiters (e.g. "admin-login" vs
+ * "search") sharing the same identifier.
+ */
 export async function assertNotRateLimited(
-  limiter: Ratelimit,
+  scope: string,
   identifier: string,
+  rule: RateLimitRule,
 ): Promise<void> {
-  const { success } = await limiter.limit(identifier);
-  if (!success) {
+  const windowMs = rule.windowSeconds * 1000;
+  const windowStart = new Date(Math.floor(Date.now() / windowMs) * windowMs);
+  const key = `${scope}:${identifier}`;
+
+  const rows = await db
+    .insert(rateLimitBucket)
+    .values({ key, windowStart, count: 1 })
+    .onConflictDoUpdate({
+      target: [rateLimitBucket.key, rateLimitBucket.windowStart],
+      set: { count: sql`${rateLimitBucket.count} + 1` },
+    })
+    .returning({ count: rateLimitBucket.count });
+
+  if ((rows[0]?.count ?? 0) > rule.limit) {
     throw new RateLimitedError();
   }
 }

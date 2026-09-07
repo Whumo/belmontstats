@@ -41,7 +41,7 @@ Grouped/filterable by `gameStatus` per FR-008/eng-review Section 8.
 
 ### Success Response
 ```json
-{ "gameId": "uuid", "newPin": "5678" }
+{ "gameId": "uuid", "newPin": "567890" }
 ```
 - Immediately invalidates the old PIN (`pin_revoked` set, then a new
   `pin_hash` generated) — FR-008: "any further attempt to submit or edit

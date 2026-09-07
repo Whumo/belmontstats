@@ -52,19 +52,38 @@ and doesn't add friction to the crew's flow.
 
 ## 3. Distributed rate limiting on Vercel serverless
 
-**Decision**: Upstash Redis (HTTP-based, Edge-runtime compatible) with its
-official rate-limiting library, applied at two points: PIN-attempt limiting
-(in the entry-form route) and AI-search per-visitor limiting (in the search
-route). Both are visitor-scoped (by IP or a lightweight visitor
-identifier), not account-scoped, since there are no accounts.
+**AMENDED 2026-09-07** (founder direction, mid-implementation): replaced
+with a Postgres-backed fixed-window counter (`schema/rate-limit-bucket.ts`,
+`lib/auth/rate-limit.ts`), applied to admin-login attempts and AI-search
+per-visitor limiting. **PIN-attempt limiting was removed entirely** at the
+founder's explicit direction, alongside a PIN length increase from 4 to 6
+digits — see the flagged tension with spec.md FR-007 in the implementation
+notes for this decision; FR-007 itself was not formally reopened via
+`/speckit.clarify`.
 
-**Rationale**: Vercel serverless functions are stateless and isolated per
-invocation — an in-memory counter does not persist across requests, so a
-distributed store is required for rate limiting to work at all. Upstash
-Redis is purpose-built for this (HTTP-based so it works from the Edge
-runtime, not just Node), has a free tier that comfortably covers this
-project's scale, and is the standard, "boring by default" choice for this
-exact problem on Vercel. [Upstash, 2026](https://upstash.com/blog/edge-rate-limiting) [OneUptime, 2026](https://oneuptime.com/blog/post/2026-03-31-redis-nextjs-edge-rate-limiting/view)
+**Original decision (superseded below)**: Upstash Redis (HTTP-based,
+Edge-runtime compatible) with its official rate-limiting library, applied
+at two points: PIN-attempt limiting (in the entry-form route) and
+AI-search per-visitor limiting (in the search route). Both are
+visitor-scoped (by IP or a lightweight visitor identifier), not
+account-scoped, since there are no accounts.
+
+**Original rationale**: Vercel serverless functions are stateless and
+isolated per invocation — an in-memory counter does not persist across
+requests, so a distributed store is required for rate limiting to work at
+all. Upstash Redis is purpose-built for this (HTTP-based so it works from
+the Edge runtime, not just Node), has a free tier that comfortably covers
+this project's scale, and is the standard, "boring by default" choice for
+this exact problem on Vercel. [Upstash, 2026](https://upstash.com/blog/edge-rate-limiting) [OneUptime, 2026](https://oneuptime.com/blog/post/2026-03-31-redis-nextjs-edge-rate-limiting/view)
+
+**Why Postgres instead, on reconsideration**: the founder preferred not to
+provision a second third-party service when this project already runs a
+Postgres DB with the same "shared, atomic counter" property Redis was
+chosen for — a single `INSERT ... ON CONFLICT DO UPDATE` upsert is atomic
+under concurrent serverless invocations the same way Redis's `INCR` is,
+just against infrastructure already in the stack. At this project's scale
+(tens to low hundreds of concurrent visitors, per plan.md), the extra
+DB round-trip has no measurable cost.
 
 **Alternatives considered**:
 - In-memory counter — rejected: does not work correctly across serverless
@@ -96,6 +115,17 @@ here.
 the relevant public data (schedules, box scores, rosters, rollups) with the
 same Drizzle queries the public pages already use, and pass it directly in
 the prompt to Gemini Flash alongside the user's question.
+
+**AMENDED 2026-09-07** (founder direction): the specific model is
+`gemini-3.5-flash-lite` via `@google/genai`'s Interactions API
+(`client.interactions.create`), not the plain Flash tier — Flash-Lite is
+cheaper/faster and this feature's per-query workload (a small amount of
+public data plus one question, answered in a sentence or two) doesn't need
+Flash's extra capability. The founder initially asked for a "3.8
+Flash-Lite" variant; no such model exists as of this writing — the current
+Flash-Lite line tops out at `gemini-3.5-flash-lite` (`gemini-3.8-flash`,
+without "-lite", is the newest plain-Flash release), so that's the model
+pinned here instead.
 
 **Rationale**: Already decided in `/plan-eng-review` — a single school's
 season is a few hundred rows, well within a single prompt's context window,

@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createAdminSession } from "@/lib/auth/admin-session";
-import { adminLoginLimiter, assertNotRateLimited } from "@/lib/auth/rate-limit";
+import { adminLoginRule, assertNotRateLimited } from "@/lib/auth/rate-limit";
 import { getClientIp } from "@/lib/http/client-ip";
 import { InvalidAdminSecretError } from "@/lib/errors";
 
@@ -17,7 +17,7 @@ export async function loginAction(
 
   const ip = await getClientIp();
   try {
-    await assertNotRateLimited(adminLoginLimiter, ip);
+    await assertNotRateLimited("admin-login", ip, adminLoginRule);
     await createAdminSession(secret);
   } catch (error) {
     if (error instanceof InvalidAdminSecretError) {

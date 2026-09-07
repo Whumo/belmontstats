@@ -8,7 +8,7 @@
 
 ```json
 {
-  "pin": "1234",
+  "pin": "123456",
   "contributorName": "J. Smith",
   "stats": [
     { "athleteId": "uuid", "statFields": { "goals": 2, "assists": 1 } }

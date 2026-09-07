@@ -4,6 +4,7 @@ export * from "./athlete";
 export * from "./roster-entry";
 export * from "./game";
 export * from "./contribution-record";
+export * from "./rate-limit-bucket";
 export * from "./stats/invasion";
 export * from "./stats/volleyball";
 export * from "./stats/diamond";

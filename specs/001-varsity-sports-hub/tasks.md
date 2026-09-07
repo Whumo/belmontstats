@@ -43,11 +43,11 @@ description: "Task list for Varsity Sports Hub (v1)"
 **Purpose**: Obtain real third-party credentials. An AI agent cannot create these accounts.
 
 - [ ] T007 [HUMAN] Create a Supabase project (free tier), obtain `DATABASE_URL`, add to local `.env`
-- [ ] T008 [HUMAN] Create an Upstash Redis database (free tier), obtain REST URL/token, add to local `.env`
-- [ ] T009 [HUMAN] Obtain a Gemini API key (Google AI Studio), add to local `.env`
-- [ ] T010 [HUMAN] Generate a strong `ADMIN_SECRET` value, add to local `.env`
+- [X] ~~T008 [HUMAN] Create an Upstash Redis database (free tier), obtain REST URL/token, add to local `.env`~~ — **REMOVED 2026-09-07**: founder directed dropping Redis in favor of a Postgres-backed rate limiter (research.md #3 amendment); no Upstash account needed.
+- [X] T009 [HUMAN] Obtain a Gemini API key (Google AI Studio), add to local `.env` — done; key provided in chat and written to local `.env` (never committed — confirmed gitignored).
+- [ ] T010 [HUMAN] Generate a strong `ADMIN_SECRET` value, add to local `.env` (also generate `CRON_SECRET` the same way — needed by T025's cron routes, not in the original list)
 
-**Validation** (Human): all four credentials present in a local, gitignored `.env`; `git status` shows `.env` as untracked/ignored, never staged.
+**Validation** (Human): remaining credentials (`DATABASE_URL`, `ADMIN_SECRET`, `CRON_SECRET`) present in a local, gitignored `.env`; `git status` shows `.env` as untracked/ignored, never staged.
 
 ---
 
@@ -65,7 +65,7 @@ description: "Task list for Varsity Sports Hub (v1)"
 - [X] T016 [CODE] Define `ContributionRecord` table (contributor_name, action, resource, ip_address, created_at) in `schema/migrations/`
 - [ ] T017 [CODE] Run `npx drizzle-kit push` against the Supabase DB from T007; verify migrations apply cleanly — **BLOCKED**: requires the real `DATABASE_URL` from T007 (Phase 1.5, HUMAN) plus Node.js/npm, neither available this session. Schema is written and ready; run this once T007 is done.
 - [X] T018 [P] [CODE] Implement shared error classes in `lib/errors/` (InvalidPinError, RateLimitedError, EmptySubmissionError, StatValidationError, TransactionAbortedError, ConnectionError, RecordNotFoundError, RenderError, InvalidAdminSecretError, AISearchUnavailableError)
-- [X] T019 [P] [CODE] Implement Upstash Redis rate-limiting helper in `lib/auth/rate-limit.ts` (research.md #3)
+- [X] T019 [P] [CODE] Implement rate-limiting helper in `lib/auth/rate-limit.ts` — **AMENDED 2026-09-07**: a Postgres-backed fixed-window counter (`schema/rate-limit-bucket.ts`), not Upstash Redis, per founder direction (research.md #3 amendment). Covers admin-login and (future) AI-search limiting; PIN-attempt limiting was dropped entirely at the founder's direction — see the flagged FR-007 tension in data-model.md and this session's chat.
 - [X] T020 [CODE] Implement `config/school.config.ts` with Belmont's name, colors, and v1 sport/team list
 - [X] T021 [CODE] Implement admin-secret check + httpOnly session cookie issuance in `lib/auth/admin-session.ts` (research.md #1)
 - [X] T022 [CODE] Implement admin auth check (`app/admin/(protected)/layout.tsx` — a route group, so `/admin/login` itself isn't wrapped by its own guard; redirects to `/admin/login` if session invalid)
@@ -73,7 +73,7 @@ description: "Task list for Varsity Sports Hub (v1)"
 - [X] T024 [CODE] Implement scraper failure alerting per FR-015 in `lib/scraper/` (structured ERROR-level log line — no notification service exists in this project's zero-budget scope; intended to be watched via Vercel's own log-alert integrations)
 - [X] T025 [CODE] Implement Supabase keep-alive scheduled ping (cron route) per eng-review Finding 1
 - [X] T026 [P] [CODE] Unit tests for `lib/errors/` rescue-action mapping in `tests/unit/errors.test.ts`
-- [X] T027 [P] [CODE] Unit tests for `lib/auth/rate-limit.ts` in `tests/unit/rate-limit.test.ts`
+- [X] T027 [P] [CODE] Tests for `lib/auth/rate-limit.ts` — moved to `tests/integration/rate-limit.test.ts` (was a mocked-Redis unit test; now a real-DB integration test per the Postgres-backed rewrite above)
 - [X] T028 [P] [CODE] Integration test for the scraper's game-creation and failure-alert paths in `tests/integration/scraper.test.ts`
 
 **Validation** (AI): `npm test` passes T026–T028; `npx drizzle-kit push` succeeded against the real DB (T017). **NOT executed this session** (no Node.js in this environment, no real DB yet). T026/T027 are true unit tests with no DB dependency and are expected to pass as written; T028 requires a real `DATABASE_URL` to run at all (TEST-014) and could not be verified here.

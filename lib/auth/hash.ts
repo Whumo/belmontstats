@@ -30,7 +30,7 @@ export function constantTimeEqual(a: string, b: string): boolean {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
-/** Generates a new 4-digit game access code (low entropy is mitigated by rate limiting, research.md #3). */
+/** Generates a new 6-digit game access code. */
 export function generatePin(): string {
-  return crypto.randomInt(0, 10000).toString().padStart(4, "0");
+  return crypto.randomInt(0, 1000000).toString().padStart(6, "0");
 }

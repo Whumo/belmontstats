@@ -20,7 +20,13 @@ test.describe("Stats crew entry form", () => {
       page.getByRole("heading", { name: /Enter stats/ }),
     ).toBeVisible();
 
+    // Stat fields must not be visible before a valid access code is checked.
+    await expect(page.getByLabel("Goals")).not.toBeVisible();
+
     await page.getByLabel("Access code").fill(pin);
+    await page.getByRole("button", { name: "Continue" }).click();
+
+    await expect(page.getByLabel("Goals")).toBeVisible();
     await page.getByLabel("Your name or initials").fill("J. Smith");
     await page.getByLabel("Goals").fill("2");
     await page.getByLabel("Assists").fill("1");
@@ -40,6 +46,8 @@ test.describe("Stats crew entry form", () => {
 
     await page.goto(`/entry/${gameId}`);
     await page.getByLabel("Access code").fill(pin);
+    await page.getByRole("button", { name: "Continue" }).click();
+
     await page.getByLabel("Your name or initials").fill("J. Smith");
     await page.getByRole("button", { name: "Submit" }).click();
 
@@ -50,7 +58,9 @@ test.describe("Stats crew entry form", () => {
     );
   });
 
-  test("rejects an invalid access code", async ({ page }) => {
+  test("rejects an invalid access code before revealing any stat fields", async ({
+    page,
+  }) => {
     const { gameId, teamId } = await seedGame({
       sport: "soccer",
       gender: "boys",
@@ -59,14 +69,13 @@ test.describe("Stats crew entry form", () => {
 
     await page.goto(`/entry/${gameId}`);
     await page.getByLabel("Access code").fill("000000");
-    await page.getByLabel("Your name or initials").fill("J. Smith");
-    await page.getByLabel("Goals").fill("1");
-    await page.getByRole("button", { name: "Submit" }).click();
+    await page.getByRole("button", { name: "Continue" }).click();
 
     // page.getByRole("alert") also matches Next.js's own route-announcer
     // div, hence the more specific selector for our error <p>.
     await expect(page.locator('p[role="alert"]')).toContainText(
       "This link is invalid or expired",
     );
+    await expect(page.getByLabel("Goals")).not.toBeVisible();
   });
 });

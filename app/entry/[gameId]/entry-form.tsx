@@ -28,9 +28,33 @@ export function EntryForm({ gameId, shape, roster }: EntryFormProps) {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState<{ gameStatus: string } | null>(null);
+  const [unlocked, setUnlocked] = useState(false);
+  const [checkingPin, setCheckingPin] = useState(false);
 
   const isEventShape = EVENT_SHAPES.has(shape);
   const fields = FLAT_SHAPE_FIELDS[shape];
+
+  async function handleCheckPin(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setCheckingPin(true);
+    try {
+      const response = await fetch(`/api/entry/${gameId}/verify-pin`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pin }),
+      });
+      const body = await response.json();
+      if (!response.ok) {
+        throw new Error(body.message ?? "Something went wrong");
+      }
+      setUnlocked(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong");
+    } finally {
+      setCheckingPin(false);
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -72,16 +96,26 @@ export function EntryForm({ gameId, shape, roster }: EntryFormProps) {
     );
   }
 
+  if (!unlocked) {
+    return (
+      <form onSubmit={handleCheckPin}>
+        <label htmlFor="pin">Access code</label>
+        <input
+          id="pin"
+          value={pin}
+          onChange={(e) => setPin(e.target.value)}
+          required
+        />
+        {error && <p role="alert">{error}</p>}
+        <button type="submit" disabled={checkingPin}>
+          {checkingPin ? "Checking..." : "Continue"}
+        </button>
+      </form>
+    );
+  }
+
   return (
     <form onSubmit={handleSubmit}>
-      <label htmlFor="pin">Access code</label>
-      <input
-        id="pin"
-        value={pin}
-        onChange={(e) => setPin(e.target.value)}
-        required
-      />
-
       <label htmlFor="contributorName">Your name or initials</label>
       <input
         id="contributorName"

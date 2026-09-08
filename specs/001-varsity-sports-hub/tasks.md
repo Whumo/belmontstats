@@ -260,17 +260,17 @@ npx playwright test   # 6/6 passing
 
 ### Tests for User Story 6
 
-- [ ] T060 [P] [US6] [CODE] Contract test for `POST /admin/login` and `POST /api/admin/games/[gameId]/revoke-pin` per `contracts/admin-auth.md` in `tests/contract/admin-auth.test.ts`
-- [ ] T061 [P] [US6] [CODE] Integration test: revoked PIN rejects further entry-form submissions in `tests/integration/admin-revoke.test.ts`
+- [x] T060 [P] [US6] [CODE] Contract test for `POST /admin/login` and `POST /api/admin/games/[gameId]/revoke-pin` per `contracts/admin-auth.md` in `tests/contract/admin-auth.test.ts` — `POST /admin/login` is a Server Action, which (like every `next/headers` consumer) only works inside Next's real request-scoped rendering, so it tests `createAdminSession` and `assertNotRateLimited`/`adminLoginRule` directly (the pieces that implement the contract's documented 401/rate-limit behavior) rather than `loginAction` itself; the actual form→cookie→redirect flow was already verified against a real browser in Human Review Gate 1. The revoke-pin route, which receives a real `NextRequest`, is tested directly like every other route handler in this project.
+- [x] T061 [P] [US6] [CODE] Integration test: revoked PIN rejects further entry-form submissions in `tests/integration/admin-revoke.test.ts`
 
 ### Implementation for User Story 6
 
-- [ ] T062 [US6] [CODE] Implement admin games-by-status list page in `app/admin/games/page.tsx` (depends on T014, T022)
-- [ ] T063 [US6] [CODE] Implement PIN revoke/reissue route + audit logging in `app/api/admin/games/[gameId]/route.ts` (depends on T016, T022)
+- [x] T062 [US6] [CODE] Implement admin games-by-status list page in `app/admin/(protected)/games/page.tsx` (depends on T014, T022) — path corrected from the task's literal `app/admin/games/page.tsx` to match the route-group structure T022 already established (the `(protected)` layout's own comment documents this).
+- [x] T063 [US6] [CODE] Implement PIN revoke/reissue route + audit logging in `app/api/admin/games/[gameId]/revoke-pin/route.ts` (depends on T016, T022) — path corrected to match `contracts/admin-auth.md`'s actual documented URL (the task text's literal `[gameId]/route.ts` omits the `/revoke-pin` segment the contract specifies). **Refactored `lib/auth/admin-session.ts` while building this**: extracted a pure `isValidSessionValue()` (usable directly off `NextRequest.cookies`, no `next/headers` request-scope needed) out of `hasValidAdminSession()`, plus an exported `buildSessionCookieValue()` for tests — same reasoning and pattern as `lib/http/client-ip.ts`'s existing `getClientIpFromHeaders()` split.
 
 **Checkpoint**: all 6 user stories independently functional.
 
-**Validation** (AI): `npm test` confirms T060–T061 pass; manually walks through quickstart.md Scenario 7.
+**Validation** (AI): **Executed and passing** (2026-09-07). `npm test` — 82/82 (was 72/72; +10 for T060's 6 contract cases and T061's 4 integration cases). `npm run typecheck`, `npm run lint`, and `npm run format` all clean. Manually walked through quickstart.md Scenario 7 against the real dev server and Supabase DB: an unauthenticated request to `/admin/games` redirects to `/admin/login` (307) and an unauthenticated revoke-pin POST returns 401; with a valid session, `/admin/games` correctly grouped a "Not played yet" and a "Stats pending" seeded game by status; revoking the pending game's PIN returned a new 6-digit code, after which the entry form's verify-pin endpoint rejected the old PIN ("This link is invalid or expired") and accepted the new one. Preview data was cleared from the shared DB afterward.
 
 ---
 

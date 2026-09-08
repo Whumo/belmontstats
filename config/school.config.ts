@@ -73,10 +73,18 @@ interface SportOffering {
 export const schoolConfig = {
   name: "Belmont",
   fullName: "Belmont High School",
+  mascot: "Marauders",
   colors: {
-    primary: "#B01F24", // Belmont red
-    secondary: "#000000",
+    primary: "#0A1F44", // Belmont navy — structural/brand color (docs/design.md)
+    secondary: "#6B0F1A", // Belmont maroon — accent/action color (docs/design.md)
   },
+  /**
+   * Static action-photo paths for the home page hero slideshow
+   * (docs/design.md "Photo mechanism") — public/ paths, e.g.
+   * "/team-photos/1.jpg". Empty until real photos are added; no code
+   * change needed to populate later, just add files + paths here.
+   */
+  heroImages: [] as string[],
   sports: [
     { sport: "soccer", genders: ["boys", "girls"], maxPrepsTeamUrl: null },
     { sport: "field_hockey", genders: ["girls"], maxPrepsTeamUrl: null },

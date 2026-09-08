@@ -32,7 +32,7 @@
 ## Notes
 
 - Source material for this spec was unusually rich: three prior documents
-  (`docs/design.md`, `docs/ceo-review.md`, `docs/eng-review.md`) already
+  (`docs/office-hours-diagnostic.md`, `docs/ceo-review.md`, `docs/eng-review.md`) already
   resolved nearly every scope, architecture, and edge-case question through
   `/office-hours`, `/plan-ceo-review`, and `/plan-eng-review`. This is why
   zero [NEEDS CLARIFICATION] markers were needed — the ambiguity had

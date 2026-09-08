@@ -26,7 +26,7 @@ version is even proven.
 ## Baseline Feature (assumed by every item below)
 
 Post-game box score entry and public viewing — the core MVP from Approach C in
-the design doc (see `docs/design.md`): schema for
+the design doc (see `docs/office-hours-diagnostic.md`): schema for
 schools/teams/sports/games/box_scores/rosters, a config file per school, and a
 public site (home/team/schedule/box-score views). Data entry is a two-step,
 paper-first process: the volunteer stats crew tracks the game on a physical

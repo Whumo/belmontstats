@@ -9,6 +9,10 @@ export interface FlatAthleteFieldsProps {
   onChange: (fieldName: string, value: string) => void;
 }
 
+const LABEL = "flex flex-col gap-1 text-xs font-semibold text-gray-600";
+const INPUT =
+  "min-h-11 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base outline-none focus:border-maroon";
+
 /** One athlete's row of inputs for a flat-field sport shape (invasion, volleyball, diamond, golf, crossCountry, tennis, wrestling). */
 export function FlatAthleteFields({
   fields,
@@ -16,7 +20,7 @@ export function FlatAthleteFields({
   onChange,
 }: FlatAthleteFieldsProps) {
   return (
-    <>
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
       {fields.map((field) => (
         <FieldInput
           key={field.name}
@@ -25,7 +29,7 @@ export function FlatAthleteFields({
           onChange={(value) => onChange(field.name, value)}
         />
       ))}
-    </>
+    </div>
   );
 }
 
@@ -42,12 +46,13 @@ function FieldInput({
 
   if (field.kind === "select") {
     return (
-      <label htmlFor={id}>
+      <label htmlFor={id} className={LABEL}>
         {field.label}
         <select
           id={id}
           value={value}
           onChange={(e) => onChange(e.target.value)}
+          className={INPUT}
         >
           <option value="">Select...</option>
           {field.options.map((option) => (
@@ -62,26 +67,28 @@ function FieldInput({
 
   if (field.kind === "text") {
     return (
-      <label htmlFor={id}>
+      <label htmlFor={id} className={LABEL}>
         {field.label}
         <input
           id={id}
           type="text"
           value={value}
           onChange={(e) => onChange(e.target.value)}
+          className={INPUT}
         />
       </label>
     );
   }
 
   return (
-    <label htmlFor={id}>
+    <label htmlFor={id} className={LABEL}>
       {field.label}
       <input
         id={id}
         type="number"
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        className={INPUT}
       />
     </label>
   );

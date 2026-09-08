@@ -18,6 +18,13 @@ type EventsState = Record<string, EventEntry[]>; // athleteId -> events
 
 const EVENT_SHAPES = new Set<StatShape>(["trackAndField", "swimming"]);
 
+const CARD = "rounded-2xl border border-gray-100 bg-white p-6 shadow-sm";
+const LABEL = "flex flex-col gap-1 text-xs font-semibold text-gray-600";
+const INPUT_LG =
+  "min-h-12 rounded-lg border border-gray-200 bg-gray-50 px-4 text-lg outline-none focus:border-maroon";
+const PRIMARY_BUTTON =
+  "font-display min-h-12 rounded-lg bg-maroon px-6 text-xs font-semibold tracking-widest text-white uppercase shadow-md transition hover:bg-maroon-light disabled:opacity-50";
+
 export function EntryForm({ gameId, shape, roster }: EntryFormProps) {
   const [pin, setPin] = useState("");
   const [contributorName, setContributorName] = useState("");
@@ -87,7 +94,10 @@ export function EntryForm({ gameId, shape, roster }: EntryFormProps) {
 
   if (success) {
     return (
-      <p role="status">
+      <p
+        role="status"
+        className={`${CARD} text-center font-semibold text-navy`}
+      >
         {success.gameStatus === "corrected"
           ? "Correction saved."
           : "Box score saved."}{" "}
@@ -98,16 +108,24 @@ export function EntryForm({ gameId, shape, roster }: EntryFormProps) {
 
   if (!unlocked) {
     return (
-      <form onSubmit={handleCheckPin}>
-        <label htmlFor="pin">Access code</label>
-        <input
-          id="pin"
-          value={pin}
-          onChange={(e) => setPin(e.target.value)}
-          required
-        />
-        {error && <p role="alert">{error}</p>}
-        <button type="submit" disabled={checkingPin}>
+      <form onSubmit={handleCheckPin} className={`${CARD} space-y-4`}>
+        <label htmlFor="pin" className={LABEL}>
+          Access code
+          <input
+            id="pin"
+            value={pin}
+            onChange={(e) => setPin(e.target.value)}
+            required
+            inputMode="numeric"
+            className={`${INPUT_LG} font-mono tracking-widest`}
+          />
+        </label>
+        {error && (
+          <p role="alert" className="text-sm text-red-600">
+            {error}
+          </p>
+        )}
+        <button type="submit" disabled={checkingPin} className={PRIMARY_BUTTON}>
           {checkingPin ? "Checking..." : "Continue"}
         </button>
       </form>
@@ -115,18 +133,23 @@ export function EntryForm({ gameId, shape, roster }: EntryFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit}>
-      <label htmlFor="contributorName">Your name or initials</label>
-      <input
-        id="contributorName"
-        value={contributorName}
-        onChange={(e) => setContributorName(e.target.value)}
-        required
-      />
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div className={`${CARD} space-y-4`}>
+        <label htmlFor="contributorName" className={LABEL}>
+          Your name or initials
+          <input
+            id="contributorName"
+            value={contributorName}
+            onChange={(e) => setContributorName(e.target.value)}
+            required
+            className={INPUT_LG}
+          />
+        </label>
+      </div>
 
       {roster.map((a) => (
-        <fieldset key={a.id}>
-          <legend>
+        <fieldset key={a.id} className={`${CARD} space-y-3`}>
+          <legend className="font-display px-1 text-sm font-semibold tracking-wide text-navy uppercase">
             {a.firstName} {a.lastName}
           </legend>
           {isEventShape ? (
@@ -154,8 +177,12 @@ export function EntryForm({ gameId, shape, roster }: EntryFormProps) {
         </fieldset>
       ))}
 
-      {error && <p role="alert">{error}</p>}
-      <button type="submit" disabled={submitting}>
+      {error && (
+        <p role="alert" className="text-sm text-red-600">
+          {error}
+        </p>
+      )}
+      <button type="submit" disabled={submitting} className={PRIMARY_BUTTON}>
         {submitting ? "Saving..." : "Submit"}
       </button>
     </form>

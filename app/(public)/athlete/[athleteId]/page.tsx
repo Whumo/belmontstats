@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getAthleteSeasonRollup } from "@/lib/rollup";
 import { formatSportLabel } from "@/lib/game/labels";
+import { Avatar } from "@/components/avatar";
 import { SeasonSummary } from "./season-summary";
 
 export const revalidate = 300;
@@ -17,28 +18,40 @@ export default async function AthletePage({
   }
 
   return (
-    <main>
-      <h1>
-        {rollup.firstName} {rollup.lastName}
-      </h1>
-      <p>
-        {rollup.gamesRecorded} of {rollup.gamesPlayed} games recorded this
-        season
-      </p>
+    <main className="space-y-6">
+      <section className="flex flex-col items-start gap-6 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm md:flex-row md:items-center">
+        <Avatar size={96} className="shrink-0" />
+        <div>
+          <h1 className="athletic-title text-2xl font-bold text-navy md:text-3xl">
+            {rollup.firstName} {rollup.lastName}
+          </h1>
+          <p className="mt-1 font-mono text-sm font-bold text-maroon">
+            {rollup.gamesRecorded} of {rollup.gamesPlayed} games recorded this
+            season
+          </p>
+        </div>
+      </section>
 
       {rollup.teams.length === 0 ? (
-        <p>Not on a roster yet.</p>
+        <p className="text-gray-500">Not on a roster yet.</p>
       ) : (
         rollup.teams.map((t) => (
-          <section key={t.teamId}>
-            <h2>{formatSportLabel(t.sport, t.gender)}</h2>
-            <p>
+          <section
+            key={t.teamId}
+            className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm"
+          >
+            <h2 className="font-display text-lg font-semibold tracking-wider text-navy uppercase">
+              {formatSportLabel(t.sport, t.gender)}
+            </h2>
+            <p className="mt-1 font-mono text-xs font-bold text-maroon">
               {t.gamesRecorded} of {t.gamesPlayed} games recorded
             </p>
             {t.gamesRecorded === 0 ? (
-              <p>No statistics recorded yet.</p>
+              <p className="mt-3 text-gray-500">No statistics recorded yet.</p>
             ) : (
-              <SeasonSummary summary={t.summary} />
+              <div className="mt-4">
+                <SeasonSummary summary={t.summary} />
+              </div>
             )}
           </section>
         ))

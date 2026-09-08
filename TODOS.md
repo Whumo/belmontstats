@@ -116,6 +116,29 @@ near-term plan.
 **Priority:** P3
 **Depends on:** Paper-first v1 proving the crew mechanism works at all.
 
+## P3 — Animated transitions (Framer Motion)
+
+**What:** Adopt `motion/react` (Framer Motion) for the hero slideshow
+crossfade, page transitions, and hover/interaction polish, matching the AI
+Studio prototype's animation feel.
+**Why:** Deferred during the `docs/design.md` visual-design pass — v1 ships
+the hero slideshow with a plain CSS `transition-opacity` crossfade instead,
+keeping the dependency surface minimal while the product is still
+validating demand.
+**Pros:** Meaningfully more polished feel on the hero slideshow and
+interactive elements; matches the prototype's fuller vision.
+**Cons:** New dependency + animation code for a v1 that doesn't need it
+functionally; real but low urgency compared to shipping the visual design
+itself.
+**Context:** Decided during the `docs/design.md` restyle session
+(2026-09-07) — the design system explicitly documents this as deferred
+rather than silently dropped.
+**Effort:** S (human: ~1 day / CC: ~1-2 hrs) — swap `HeroSlideshow`'s CSS
+crossfade for `motion/react`'s `AnimatePresence`, add entrance transitions
+to card sections.
+**Priority:** P3
+**Depends on:** Nothing — can be picked up any time after v1 ships.
+
 ## P3 — Athlete rollup edge cases
 
 **What:** Handle mid-season transfers and stat attribution for

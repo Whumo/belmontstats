@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { hasValidAdminSession } from "@/lib/auth/admin-session";
+import { Logo } from "@/components/logo";
 
 /**
  * Wraps every admin route except /admin/login (a sibling outside this
@@ -14,5 +15,12 @@ export default async function ProtectedAdminLayout({
   if (!validSession) {
     redirect("/admin/login");
   }
-  return <>{children}</>;
+  return (
+    <>
+      <header className="border-b-2 border-maroon bg-navy px-4 py-3 text-white">
+        <Logo size={32} />
+      </header>
+      <main className="mx-auto max-w-3xl space-y-6 px-4 py-8">{children}</main>
+    </>
+  );
 }

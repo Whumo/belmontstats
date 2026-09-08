@@ -13,12 +13,16 @@ export default function PublicError({
   reset: () => void;
 }) {
   return (
-    <main>
-      <p>
+    <main className="rounded-2xl border border-gray-100 bg-white p-6 text-center shadow-sm">
+      <p className="text-gray-600">
         We&apos;re having trouble loading this right now — please try again
         shortly.
       </p>
-      <button type="button" onClick={reset}>
+      <button
+        type="button"
+        onClick={reset}
+        className="font-display mt-4 rounded-lg bg-navy px-6 py-2.5 text-xs font-semibold tracking-widest text-white uppercase shadow-md transition hover:bg-navy-light"
+      >
         Try again
       </button>
     </main>

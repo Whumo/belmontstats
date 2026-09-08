@@ -27,16 +27,28 @@ export function RevokePinButton({ gameId }: { gameId: string }) {
   }
 
   if (newPin) {
-    return <p>New access code: {newPin}</p>;
+    return (
+      <p className="font-mono text-sm font-bold text-maroon">
+        New access code: {newPin}
+      </p>
+    );
   }
 
   return (
-    <>
-      {" "}
-      <button type="button" onClick={handleClick} disabled={pending}>
+    <div className="flex items-center gap-3">
+      <button
+        type="button"
+        onClick={handleClick}
+        disabled={pending}
+        className="font-display min-h-9 rounded-lg bg-navy px-4 text-xs font-semibold tracking-widest text-white uppercase shadow-md transition hover:bg-navy-light disabled:opacity-50"
+      >
         {pending ? "Revoking..." : "Revoke & reissue PIN"}
       </button>
-      {error && <p role="alert">{error}</p>}
-    </>
+      {error && (
+        <p role="alert" className="text-sm text-red-600">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }

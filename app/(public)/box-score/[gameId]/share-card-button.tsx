@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Share2 } from "lucide-react";
 
 /** T059 (US5): shows the shareable card once it loads; hides itself entirely on RenderError (no error text shown per lib/errors). */
 export function ShareCardButton({ gameId }: { gameId: string }) {
@@ -11,19 +12,22 @@ export function ShareCardButton({ gameId }: { gameId: string }) {
 
   const imageUrl = `/box-score/${gameId}/share-image`;
   return (
-    <div>
+    <section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
       {/* eslint-disable-next-line @next/next/no-img-element -- next/image can't drive the RenderError-hides-itself onError behavior this needs */}
       <img
         src={imageUrl}
         alt="Shareable box score card"
         onError={() => setFailed(true)}
-        style={{ maxWidth: "100%" }}
+        className="w-full rounded-xl border border-gray-100"
       />
-      <p>
-        <a href={imageUrl} download>
-          Download share image
-        </a>
-      </p>
-    </div>
+      <a
+        href={imageUrl}
+        download
+        className="font-display mt-4 inline-flex items-center gap-1.5 text-xs font-semibold tracking-widest text-maroon uppercase hover:underline"
+      >
+        <Share2 size={14} />
+        Download share image
+      </a>
+    </section>
   );
 }

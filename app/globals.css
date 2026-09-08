@@ -1,22 +1,65 @@
+@import url("https://fonts.googleapis.com/css2?family=Graduate&family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap");
+@import "tailwindcss";
+
+/* docs/design.md is the source of truth for these tokens — light mode only for v1. */
+@theme {
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Graduate", serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-navy: #0a1f44;
+  --color-navy-light: #162f5e;
+  --color-maroon: #6b0f1a;
+  --color-maroon-light: #801625;
+  --color-amber: #fbbf24;
+  --color-ink: #1e293b;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f8fafc;
+  --color-border: #e2e8f0;
+}
+
 :root {
   color-scheme: light;
 }
 
-* {
-  box-sizing: border-box;
+@layer base {
+  body {
+    background-color: var(--color-surface-muted);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  .athletic-title {
+    font-family: var(--font-display);
+  }
+
+  a {
+    color: inherit;
+  }
+
+  button,
+  select,
+  a,
+  option,
+  input[type="button"],
+  input[type="submit"],
+  [role="button"] {
+    cursor: pointer;
+  }
 }
 
-body {
-  margin: 0;
-  font-family:
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    sans-serif;
-  background: #ffffff;
-  color: #111111;
+.athletic-title {
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
 }
 
-a {
-  color: inherit;
+.table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }

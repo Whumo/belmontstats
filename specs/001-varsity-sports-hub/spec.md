@@ -6,7 +6,7 @@
 
 **Status**: Draft
 
-**Input**: User description: "Read the documents in the docs folder." — derived from `docs/design.md` (`/office-hours`), `docs/ceo-review.md` (`/plan-ceo-review`), and `docs/eng-review.md` (`/plan-eng-review`), which together define the fully-scoped v1 product and architecture decisions for the Belmont Varsity Sports Hub.
+**Input**: User description: "Read the documents in the docs folder." — derived from `docs/office-hours-diagnostic.md` (`/office-hours`), `docs/ceo-review.md` (`/plan-ceo-review`), and `docs/eng-review.md` (`/plan-eng-review`), which together define the fully-scoped v1 product and architecture decisions for the Belmont Varsity Sports Hub.
 
 ## Clarifications
 

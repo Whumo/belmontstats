@@ -20,6 +20,10 @@ export interface EventFieldsProps {
   onChange: (events: EventEntry[]) => void;
 }
 
+const LABEL = "flex flex-col gap-1 text-xs font-semibold text-gray-600";
+const INPUT =
+  "min-h-11 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-base outline-none focus:border-maroon";
+
 /** Repeating per-athlete event rows for trackAndField/swimming — an athlete can compete in multiple events in one meet. */
 export function EventFields({ shape, events, onChange }: EventFieldsProps) {
   const updateEvent = (index: number, patch: Partial<EventEntry>) => {
@@ -32,7 +36,7 @@ export function EventFields({ shape, events, onChange }: EventFieldsProps) {
   };
 
   return (
-    <div>
+    <div className="space-y-3">
       {events.map((event, index) => (
         <EventRow
           key={index}
@@ -42,7 +46,11 @@ export function EventFields({ shape, events, onChange }: EventFieldsProps) {
           onRemove={() => removeEvent(index)}
         />
       ))}
-      <button type="button" onClick={() => onChange([...events, emptyEvent()])}>
+      <button
+        type="button"
+        onClick={() => onChange([...events, emptyEvent()])}
+        className="min-h-11 rounded-lg border border-gray-200 bg-white px-4 text-xs font-semibold text-navy uppercase hover:bg-gray-50"
+      >
         + Add event
       </button>
     </div>
@@ -65,8 +73,8 @@ function EventRow({
   const placeId = useId();
 
   return (
-    <div>
-      <label htmlFor={nameId}>
+    <div className="grid grid-cols-2 gap-3 rounded-xl bg-surface-muted p-3 sm:grid-cols-4">
+      <label htmlFor={nameId} className={`${LABEL} sm:col-span-2`}>
         Event
         <input
           id={nameId}
@@ -74,23 +82,25 @@ function EventRow({
           placeholder="e.g. 100m, Long Jump"
           value={event.eventName}
           onChange={(e) => onChange({ eventName: e.target.value })}
+          className={INPUT}
         />
       </label>
       {shape === "trackAndField" && (
-        <label>
+        <label className={LABEL}>
           Type
           <select
             value={event.resultType}
             onChange={(e) =>
               onChange({ resultType: e.target.value as "time" | "distance" })
             }
+            className={INPUT}
           >
             <option value="time">Time</option>
             <option value="distance">Distance</option>
           </select>
         </label>
       )}
-      <label htmlFor={valueId}>
+      <label htmlFor={valueId} className={LABEL}>
         {shape === "swimming"
           ? "Time (seconds)"
           : event.resultType === "time"
@@ -101,18 +111,24 @@ function EventRow({
           type="number"
           value={event.resultValue}
           onChange={(e) => onChange({ resultValue: e.target.value })}
+          className={INPUT}
         />
       </label>
-      <label htmlFor={placeId}>
+      <label htmlFor={placeId} className={LABEL}>
         Place
         <input
           id={placeId}
           type="number"
           value={event.place}
           onChange={(e) => onChange({ place: e.target.value })}
+          className={INPUT}
         />
       </label>
-      <button type="button" onClick={onRemove}>
+      <button
+        type="button"
+        onClick={onRemove}
+        className="min-h-11 self-end rounded-lg border border-gray-200 bg-white px-3 text-xs font-semibold text-maroon uppercase hover:bg-gray-50"
+      >
         Remove
       </button>
     </div>

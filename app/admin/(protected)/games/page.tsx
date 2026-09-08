@@ -32,18 +32,28 @@ export default async function AdminGamesPage() {
   const grouped = groupByStatus(games);
 
   return (
-    <main>
-      <h1>Games</h1>
+    <>
+      <h1 className="athletic-title text-2xl font-bold text-navy">Games</h1>
       {STATUS_ORDER.map((status) => (
-        <section key={status}>
-          <h2>{formatStatusLabel(status)}</h2>
+        <section
+          key={status}
+          className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm"
+        >
+          <h2 className="font-display text-base font-semibold tracking-wider text-navy uppercase">
+            {formatStatusLabel(status)}
+          </h2>
           {grouped[status].length === 0 ? (
-            <p>None.</p>
+            <p className="mt-3 text-gray-500">None.</p>
           ) : (
-            <ul>
+            <ul className="mt-3 divide-y divide-gray-100">
               {grouped[status].map((g) => (
-                <li key={g.gameId}>
-                  {g.team} vs {g.opponent} ({g.date})
+                <li
+                  key={g.gameId}
+                  className="flex flex-wrap items-center justify-between gap-3 py-3"
+                >
+                  <span className="text-sm font-semibold text-navy">
+                    {g.team} vs {g.opponent} ({g.date})
+                  </span>
                   <RevokePinButton gameId={g.gameId} />
                 </li>
               ))}
@@ -51,6 +61,6 @@ export default async function AdminGamesPage() {
           )}
         </section>
       ))}
-    </main>
+    </>
   );
 }

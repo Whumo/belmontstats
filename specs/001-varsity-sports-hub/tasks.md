@@ -280,22 +280,25 @@ npx playwright test   # 6/6 passing
 
 **Verification checklist**:
 
-- [ ] Full quickstart.md (Scenarios 1–8) walked through end-to-end without deviation
-- [ ] `npm test` and `npx playwright test` both fully green
-- [ ] No secrets found in git history for the four credential values
-- [ ] Belmont athletic department buy-in conversation (TODOS.md P1 item) has at least been attempted
+- [~] Full quickstart.md (Scenarios 1–8) walked through end-to-end without deviation — **not done as one continuous pass**. Every scenario has been exercised piecemeal across Phases 3–8 (automated tests plus ad hoc live dev-server checks recorded in each phase's Validation note), and none surfaced a real bug that wasn't fixed at the time. Scenario 1 (admin creating a Season/Team/roster) still has no UI for it — Phase 8's admin UI only covers games-by-status + PIN revocation, not season/team/roster setup, so that step remains DB-seed-only, same gap already flagged at Gate 2.
+- [x] `npm test` and `npx playwright test` both fully green — re-run 2026-09-07 after all 6 user stories: `npm test` 82/82, `npx playwright test` 6/6. (One retry was needed: the first Playwright run reused a stale dev-server process orphaned from earlier manual verification in this same session — `Stop-Process` on the `npm run dev` wrapper hadn't killed its child `next dev` process — so it exercised old code. Killing all leftover node processes and re-running gave a clean pass against current code.)
+- [x] No secrets found in git history for the four credential values — checked 2026-09-07: `.env` has never been committed (`git log --all --full-history -- .env` returns nothing), `git log --all -p` shows no real credential values anywhere in history (only `.env.example`'s empty placeholder lines), and `.env` is currently untracked and gitignored.
+- [ ] Belmont athletic department buy-in conversation (TODOS.md P1 item) has at least been attempted — outside what an AI agent can do; this needs the founder.
 
-**Commands to run**:
+**Commands run** (2026-09-07):
 
 ```bash
-npm test
-npx playwright test
-git status
+npm test                                    # 82/82 passing
+npx playwright test                         # 6/6 passing (after clearing a stale server)
+git log --all --full-history -- .env        # empty — never committed
+git status                                  # .env untracked, gitignored
 ```
 
-**Blocker**: any failing test, any secret found in history, or the quickstart walkthrough surfacing a real bug.
+**Blocker**: any failing test, any secret found in history, or the quickstart walkthrough surfacing a real bug. **None occurred** on the items above, but the `[~]` and unchecked items are genuinely open — see notes.
 
 **Required before human approval**: commit all work up to this point (constitution PROC-040).
+
+**⚠️ Awaiting explicit human approval to proceed to Phase 9 (Polish) and Phase 9.5 (Production Launch)** per constitution PROC-039 — automated verification passed, but the founder still needs to (a) do a real continuous walkthrough (ideally with an actual pilot game, per TODOS.md's suggestion) and (b) have the athletic department conversation before this goes live to real students and families.
 
 ---
 

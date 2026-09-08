@@ -1,0 +1,405 @@
+import { and, eq } from "drizzle-orm";
+import { db } from "@/lib/db/client";
+import { athlete, game, rosterEntry, team } from "@/schema";
+import { gameStatCrossCountry } from "@/schema/stats/cross-country";
+import { gameStatDiamond } from "@/schema/stats/diamond";
+import { gameStatGolf } from "@/schema/stats/golf";
+import { gameStatInvasion } from "@/schema/stats/invasion";
+import { gameStatSwimming } from "@/schema/stats/swimming";
+import { gameStatTennis } from "@/schema/stats/tennis";
+import { gameStatTrackField } from "@/schema/stats/track-field";
+import { gameStatVolleyball } from "@/schema/stats/volleyball";
+import { gameStatWrestling } from "@/schema/stats/wrestling";
+import {
+  getEffectiveGameStatus,
+  type GameStatus,
+} from "@/lib/game/effective-status";
+import {
+  statShapeBySport,
+  type Gender,
+  type SportName,
+  type StatShape,
+} from "@/config/school.config";
+
+export interface SeasonLogEntry {
+  gameId: string;
+  opponent: string;
+  date: string;
+  eventName?: string;
+  resultType?: "time" | "distance";
+  resultValue?: number;
+  place: number | null;
+}
+
+export type SportSummary =
+  | { kind: "totals"; totals: Record<string, number> }
+  | { kind: "log"; entries: SeasonLogEntry[] }
+  | {
+      kind: "record";
+      wins: number;
+      losses: number;
+      setsWon?: number;
+      setsLost?: number;
+    };
+
+export interface TeamRollup {
+  teamId: string;
+  sport: SportName;
+  gender: Gender;
+  shape: StatShape;
+  gamesPlayed: number;
+  gamesRecorded: number;
+  summary: SportSummary;
+}
+
+export interface AthleteSeasonRollup {
+  athleteId: string;
+  firstName: string;
+  lastName: string;
+  teams: TeamRollup[];
+  gamesPlayed: number;
+  gamesRecorded: number;
+}
+
+/** Pure: how many of a team's games have been played so far (FR-004's denominator). */
+export function countGamesPlayed(
+  games: { status: GameStatus; date: string }[],
+): number {
+  return games.filter(
+    (g) => getEffectiveGameStatus(g.status, g.date) !== "scheduled",
+  ).length;
+}
+
+/** Pure: sums a flat numeric shape's per-game rows into season totals. */
+export function sumFlatRows(
+  rows: Record<string, number>[],
+  fields: readonly string[],
+): Record<string, number> {
+  const totals: Record<string, number> = {};
+  for (const field of fields) {
+    totals[field] = 0;
+  }
+  for (const row of rows) {
+    for (const field of fields) {
+      totals[field] = (totals[field] ?? 0) + (row[field] ?? 0);
+    }
+  }
+  return totals;
+}
+
+/** Pure: combines this athlete's per-team rollups into overall X-of-Y totals (US3 Acceptance Scenarios 1-3). */
+export function buildAthleteSeasonRollup(
+  athleteInfo: { athleteId: string; firstName: string; lastName: string },
+  teams: TeamRollup[],
+): AthleteSeasonRollup {
+  return {
+    ...athleteInfo,
+    teams,
+    gamesPlayed: teams.reduce((sum, t) => sum + t.gamesPlayed, 0),
+    gamesRecorded: teams.reduce((sum, t) => sum + t.gamesRecorded, 0),
+  };
+}
+
+const INVASION_FIELDS = ["goals", "assists", "shots", "saves"] as const;
+const VOLLEYBALL_FIELDS = [
+  "kills",
+  "assists",
+  "digs",
+  "aces",
+  "blocks",
+] as const;
+const DIAMOND_FIELDS = [
+  "atBats",
+  "hits",
+  "runs",
+  "rbis",
+  "walks",
+  "strikeouts",
+] as const;
+const GOLF_FIELDS = ["strokes", "parRelative"] as const;
+
+async function selectInvasionRows(teamId: string, athleteId: string) {
+  return db
+    .select({
+      goals: gameStatInvasion.goals,
+      assists: gameStatInvasion.assists,
+      shots: gameStatInvasion.shots,
+      saves: gameStatInvasion.saves,
+    })
+    .from(gameStatInvasion)
+    .innerJoin(game, eq(gameStatInvasion.gameId, game.id))
+    .where(
+      and(eq(game.teamId, teamId), eq(gameStatInvasion.athleteId, athleteId)),
+    );
+}
+
+async function selectVolleyballRows(teamId: string, athleteId: string) {
+  return db
+    .select({
+      kills: gameStatVolleyball.kills,
+      assists: gameStatVolleyball.assists,
+      digs: gameStatVolleyball.digs,
+      aces: gameStatVolleyball.aces,
+      blocks: gameStatVolleyball.blocks,
+    })
+    .from(gameStatVolleyball)
+    .innerJoin(game, eq(gameStatVolleyball.gameId, game.id))
+    .where(
+      and(eq(game.teamId, teamId), eq(gameStatVolleyball.athleteId, athleteId)),
+    );
+}
+
+async function selectDiamondRows(teamId: string, athleteId: string) {
+  return db
+    .select({
+      atBats: gameStatDiamond.atBats,
+      hits: gameStatDiamond.hits,
+      runs: gameStatDiamond.runs,
+      rbis: gameStatDiamond.rbis,
+      walks: gameStatDiamond.walks,
+      strikeouts: gameStatDiamond.strikeouts,
+    })
+    .from(gameStatDiamond)
+    .innerJoin(game, eq(gameStatDiamond.gameId, game.id))
+    .where(
+      and(eq(game.teamId, teamId), eq(gameStatDiamond.athleteId, athleteId)),
+    );
+}
+
+async function selectGolfRows(teamId: string, athleteId: string) {
+  return db
+    .select({
+      strokes: gameStatGolf.strokes,
+      parRelative: gameStatGolf.parRelative,
+    })
+    .from(gameStatGolf)
+    .innerJoin(game, eq(gameStatGolf.gameId, game.id))
+    .where(and(eq(game.teamId, teamId), eq(gameStatGolf.athleteId, athleteId)));
+}
+
+async function selectCrossCountryLog(
+  teamId: string,
+  athleteId: string,
+): Promise<SeasonLogEntry[]> {
+  return db
+    .select({
+      gameId: game.id,
+      opponent: game.opponent,
+      date: game.date,
+      resultValue: gameStatCrossCountry.timeSeconds,
+      place: gameStatCrossCountry.place,
+    })
+    .from(gameStatCrossCountry)
+    .innerJoin(game, eq(gameStatCrossCountry.gameId, game.id))
+    .where(
+      and(
+        eq(game.teamId, teamId),
+        eq(gameStatCrossCountry.athleteId, athleteId),
+      ),
+    );
+}
+
+async function selectTrackFieldLog(
+  teamId: string,
+  athleteId: string,
+): Promise<SeasonLogEntry[]> {
+  return db
+    .select({
+      gameId: game.id,
+      opponent: game.opponent,
+      date: game.date,
+      eventName: gameStatTrackField.eventName,
+      resultType: gameStatTrackField.resultType,
+      resultValue: gameStatTrackField.resultValue,
+      place: gameStatTrackField.place,
+    })
+    .from(gameStatTrackField)
+    .innerJoin(game, eq(gameStatTrackField.gameId, game.id))
+    .where(
+      and(eq(game.teamId, teamId), eq(gameStatTrackField.athleteId, athleteId)),
+    );
+}
+
+async function selectSwimmingLog(
+  teamId: string,
+  athleteId: string,
+): Promise<SeasonLogEntry[]> {
+  return db
+    .select({
+      gameId: game.id,
+      opponent: game.opponent,
+      date: game.date,
+      eventName: gameStatSwimming.eventName,
+      resultValue: gameStatSwimming.timeSeconds,
+      place: gameStatSwimming.place,
+    })
+    .from(gameStatSwimming)
+    .innerJoin(game, eq(gameStatSwimming.gameId, game.id))
+    .where(
+      and(eq(game.teamId, teamId), eq(gameStatSwimming.athleteId, athleteId)),
+    );
+}
+
+async function selectTennisRows(teamId: string, athleteId: string) {
+  return db
+    .select({
+      matchResult: gameStatTennis.matchResult,
+      setsWon: gameStatTennis.setsWon,
+      setsLost: gameStatTennis.setsLost,
+    })
+    .from(gameStatTennis)
+    .innerJoin(game, eq(gameStatTennis.gameId, game.id))
+    .where(
+      and(eq(game.teamId, teamId), eq(gameStatTennis.athleteId, athleteId)),
+    );
+}
+
+async function selectWrestlingRows(teamId: string, athleteId: string) {
+  return db
+    .select({ result: gameStatWrestling.result })
+    .from(gameStatWrestling)
+    .innerJoin(game, eq(gameStatWrestling.gameId, game.id))
+    .where(
+      and(eq(game.teamId, teamId), eq(gameStatWrestling.athleteId, athleteId)),
+    );
+}
+
+/** One summary function per stat shape (T049) — queries this athlete's rows for the team, then aggregates. */
+async function summarizeShapeForAthlete(
+  shape: StatShape,
+  teamId: string,
+  athleteId: string,
+): Promise<{ summary: SportSummary; gamesRecorded: number }> {
+  switch (shape) {
+    case "invasion": {
+      const rows = await selectInvasionRows(teamId, athleteId);
+      return {
+        summary: { kind: "totals", totals: sumFlatRows(rows, INVASION_FIELDS) },
+        gamesRecorded: rows.length,
+      };
+    }
+    case "volleyball": {
+      const rows = await selectVolleyballRows(teamId, athleteId);
+      return {
+        summary: {
+          kind: "totals",
+          totals: sumFlatRows(rows, VOLLEYBALL_FIELDS),
+        },
+        gamesRecorded: rows.length,
+      };
+    }
+    case "diamond": {
+      const rows = await selectDiamondRows(teamId, athleteId);
+      return {
+        summary: { kind: "totals", totals: sumFlatRows(rows, DIAMOND_FIELDS) },
+        gamesRecorded: rows.length,
+      };
+    }
+    case "golf": {
+      const rows = await selectGolfRows(teamId, athleteId);
+      return {
+        summary: { kind: "totals", totals: sumFlatRows(rows, GOLF_FIELDS) },
+        gamesRecorded: rows.length,
+      };
+    }
+    case "crossCountry": {
+      const entries = await selectCrossCountryLog(teamId, athleteId);
+      return {
+        summary: { kind: "log", entries },
+        gamesRecorded: entries.length,
+      };
+    }
+    case "trackAndField": {
+      const entries = await selectTrackFieldLog(teamId, athleteId);
+      return {
+        summary: { kind: "log", entries },
+        gamesRecorded: new Set(entries.map((e) => e.gameId)).size,
+      };
+    }
+    case "swimming": {
+      const entries = await selectSwimmingLog(teamId, athleteId);
+      return {
+        summary: { kind: "log", entries },
+        gamesRecorded: new Set(entries.map((e) => e.gameId)).size,
+      };
+    }
+    case "tennis": {
+      const rows = await selectTennisRows(teamId, athleteId);
+      return {
+        summary: {
+          kind: "record",
+          wins: rows.filter((r) => r.matchResult === "win").length,
+          losses: rows.filter((r) => r.matchResult === "loss").length,
+          setsWon: rows.reduce((sum, r) => sum + r.setsWon, 0),
+          setsLost: rows.reduce((sum, r) => sum + r.setsLost, 0),
+        },
+        gamesRecorded: rows.length,
+      };
+    }
+    case "wrestling": {
+      const rows = await selectWrestlingRows(teamId, athleteId);
+      return {
+        summary: {
+          kind: "record",
+          wins: rows.filter((r) => r.result === "win").length,
+          losses: rows.filter((r) => r.result === "loss").length,
+        },
+        gamesRecorded: rows.length,
+      };
+    }
+  }
+}
+
+/** Read path for the athlete profile page (T050) — data-model.md's computed SeasonRollup. */
+export async function getAthleteSeasonRollup(
+  athleteId: string,
+): Promise<AthleteSeasonRollup | null> {
+  const athleteRows = await db
+    .select()
+    .from(athlete)
+    .where(eq(athlete.id, athleteId))
+    .limit(1);
+  const athleteRow = athleteRows[0];
+  if (!athleteRow) {
+    return null;
+  }
+
+  const teamRows = await db
+    .select({ teamId: team.id, sport: team.sport, gender: team.gender })
+    .from(rosterEntry)
+    .innerJoin(team, eq(rosterEntry.teamId, team.id))
+    .where(eq(rosterEntry.athleteId, athleteId));
+
+  const teams: TeamRollup[] = [];
+  for (const row of teamRows) {
+    const sport = row.sport as SportName;
+    const shape = statShapeBySport[sport];
+    const gamesForTeam = await db
+      .select({ status: game.gameStatus, date: game.date })
+      .from(game)
+      .where(eq(game.teamId, row.teamId));
+    const { summary, gamesRecorded } = await summarizeShapeForAthlete(
+      shape,
+      row.teamId,
+      athleteId,
+    );
+    teams.push({
+      teamId: row.teamId,
+      sport,
+      gender: row.gender,
+      shape,
+      gamesPlayed: countGamesPlayed(gamesForTeam),
+      gamesRecorded,
+      summary,
+    });
+  }
+
+  return buildAthleteSeasonRollup(
+    {
+      athleteId,
+      firstName: athleteRow.firstName,
+      lastName: athleteRow.lastName,
+    },
+    teams,
+  );
+}

@@ -9,40 +9,47 @@ type GameStatus =
 export async function seedGame(options: {
   sport: SportName;
   gender: Gender;
+  teamId?: string;
   pin?: string;
   gameStatus?: GameStatus;
   pinRevoked?: boolean;
+  opponent?: string;
+  date?: string;
 }): Promise<{ gameId: string; teamId: string; pin: string }> {
   const pin = options.pin ?? "123456";
-  const [seasonRow] = await db
-    .insert(season)
-    .values({
-      label: "Test Season",
-      startDate: "2020-01-01",
-      endDate: "2099-12-31",
-    })
-    .returning();
-  const [teamRow] = await db
-    .insert(team)
-    .values({
-      sport: options.sport,
-      gender: options.gender,
-      seasonId: seasonRow!.id,
-    })
-    .returning();
+  let teamId = options.teamId;
+  if (!teamId) {
+    const [seasonRow] = await db
+      .insert(season)
+      .values({
+        label: "Test Season",
+        startDate: "2020-01-01",
+        endDate: "2099-12-31",
+      })
+      .returning();
+    const [teamRow] = await db
+      .insert(team)
+      .values({
+        sport: options.sport,
+        gender: options.gender,
+        seasonId: seasonRow!.id,
+      })
+      .returning();
+    teamId = teamRow!.id;
+  }
   const [gameRow] = await db
     .insert(game)
     .values({
-      teamId: teamRow!.id,
-      opponent: "Test Opponent",
-      date: "2026-09-20",
+      teamId,
+      opponent: options.opponent ?? "Test Opponent",
+      date: options.date ?? "2026-09-20",
       homeAway: "home",
       pinHash: hashPin(pin),
       pinRevoked: options.pinRevoked ?? false,
       gameStatus: options.gameStatus ?? "scheduled",
     })
     .returning();
-  return { gameId: gameRow!.id, teamId: teamRow!.id, pin };
+  return { gameId: gameRow!.id, teamId, pin };
 }
 
 export async function seedAthlete(
@@ -58,4 +65,12 @@ export async function seedAthlete(
     .returning();
   await db.insert(rosterEntry).values({ athleteId: athleteRow!.id, teamId });
   return athleteRow!.id;
+}
+
+/** Adds an already-seeded athlete to a second team (multi-sport rollup tests). */
+export async function addToRoster(
+  athleteId: string,
+  teamId: string,
+): Promise<void> {
+  await db.insert(rosterEntry).values({ athleteId, teamId });
 }

@@ -193,17 +193,17 @@ npx playwright test   # 6/6 passing
 
 ### Tests for User Story 3
 
-- [ ] T047 [P] [US3] [CODE] Unit test for the shared stat-aggregation interface (single-sport, multi-sport, partial-season) in `tests/unit/rollup.test.ts`
-- [ ] T048 [P] [US3] [CODE] Integration test: athlete profile page shows correct X-of-Y count in `tests/integration/athlete-rollup.test.ts`
+- [x] T047 [P] [US3] [CODE] Unit test for the shared stat-aggregation interface (single-sport, multi-sport, partial-season) in `tests/unit/rollup.test.ts`
+- [x] T048 [P] [US3] [CODE] Integration test: athlete profile page shows correct X-of-Y count in `tests/integration/athlete-rollup.test.ts`
 
 ### Implementation for User Story 3
 
-- [ ] T049 [US3] [CODE] Implement the shared stat-aggregation interface (one summary function per sport module) in `lib/rollup/index.ts` (depends on T015)
-- [ ] T050 [US3] [CODE] Implement athlete profile page using the rollup interface in `app/(public)/athlete/[athleteId]/page.tsx` (depends on T049)
+- [x] T049 [US3] [CODE] Implement the shared stat-aggregation interface (one summary function per sport module) in `lib/rollup/index.ts` (depends on T015) — pure aggregation helpers (`countGamesPlayed`, `sumFlatRows`, `buildAthleteSeasonRollup`) are unit-tested (T047); the DB-querying `getAthleteSeasonRollup` orchestrates one summary function per `StatShape` (flat-numeric totals for invasion/volleyball/diamond/golf, a season log for crossCountry/trackAndField/swimming, a win-loss record for tennis/wrestling) and is integration-tested (T048) against the real Supabase DB.
+- [x] T050 [US3] [CODE] Implement athlete profile page using the rollup interface in `app/(public)/athlete/[athleteId]/page.tsx` (depends on T049) — `season-summary.tsx` renders whichever of the three summary shapes applies per team; `/team/[teamId]` already links to this route (added while building T042 in Phase 4), so no other page needed updating.
 
 **Checkpoint**: US1, US2, US3 all independently functional.
 
-**Validation** (AI): `npm test` confirms T047–T048 pass.
+**Validation** (AI): **Executed and passing** (2026-09-07). `npm test` — 63/63 (was 52/52 before this phase; +11 for T047's 7 unit cases and T048's 4 integration cases). Also manually verified live: seeded a real multi-sport athlete (soccer + track, one soccer game deliberately left unrecorded) against the real Supabase DB, started the dev server, and fetched `/athlete/[id]` — rendered "2 of 3 games recorded" overall, "1 of 2" for soccer (correctly excluding the unrecorded game) and "1 of 1" for track with both sports' stats correctly attributed to their own section; a nonexistent athlete ID correctly returned 404. Preview data was cleared from the shared DB afterward.
 
 ---
 

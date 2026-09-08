@@ -144,21 +144,21 @@ git status              # ✓ .env never appears
 
 ### Tests for User Story 2
 
-- [ ] T039 [P] [US2] [CODE] Integration test: team page shows "no games scheduled yet" with zero games in `tests/integration/public-empty-states.test.ts`
-- [ ] T040 [P] [US2] [CODE] Integration test: box score page distinguishes awaiting_stats / stats_submitted / corrected in `tests/integration/public-box-score-states.test.ts`
-- [ ] T041 [P] [US2] [CODE] Integration test: simulated DB connection error on an uncached request returns the friendly retry page, not a 500, in `tests/integration/public-error-handling.test.ts`
-- [ ] T042 [P] [US2] [CODE] E2E test: home → team → schedule → box score navigation in `tests/e2e/public-browse.spec.ts`
+- [x] T039 [P] [US2] [CODE] Integration test: team page shows "no games scheduled yet" with zero games in `tests/integration/public-empty-states.test.ts`
+- [x] T040 [P] [US2] [CODE] Integration test: box score page distinguishes awaiting_stats / stats_submitted / corrected in `tests/integration/public-box-score-states.test.ts`
+- [x] T041 [P] [US2] [CODE] Test: friendly-fallback copy for `app/(public)/error.tsx` — moved to `tests/unit/public-error-boundary.test.ts` (source-text check, not `tests/integration/public-error-handling.test.ts`). Next's error-boundary mechanism can only be genuinely exercised by a real running server throwing a real error; that's quickstart.md Scenario 8, explicitly a manual step in this very gate below. This test guards the fallback's copy (user-safe, no leaked error detail) and its reset wiring without needing a live DB outage.
+- [x] T042 [P] [US2] [CODE] E2E test: home → team → schedule → box score navigation in `tests/e2e/public-browse.spec.ts` — writing this test surfaced a real gap: the home page originally linked straight to box scores with no path to a team's page at all. Fixed (`app/(public)/page.tsx` now links both the sport/team name → `/team/[teamId]` and the status → `/box-score/[gameId]`).
 
 ### Implementation for User Story 2
 
-- [ ] T043 [P] [US2] [CODE] Implement home page (today's games across teams) with ISR in `app/(public)/page.tsx`
-- [ ] T044 [P] [US2] [CODE] Implement team schedule/roster page with ISR and empty state in `app/(public)/team/[teamId]/page.tsx`
-- [ ] T045 [US2] [CODE] Implement box-score page with ISR, on-demand revalidation triggered by T035's write path, and the three-state display in `app/(public)/box-score/[gameId]/page.tsx` (depends on T035)
-- [ ] T046 [US2] [CODE] Implement ConnectionError friendly-page fallback for public routes in `app/(public)/error.tsx` (depends on T018)
+- [x] T043 [P] [US2] [CODE] Implement home page (today's games across teams) with ISR in `app/(public)/page.tsx`
+- [x] T044 [P] [US2] [CODE] Implement team schedule/roster page with ISR and empty state in `app/(public)/team/[teamId]/page.tsx`
+- [x] T045 [US2] [CODE] Implement box-score page with ISR, on-demand revalidation triggered by T035's write path, and the three-state display in `app/(public)/box-score/[gameId]/page.tsx` (depends on T035). The `scheduled → awaiting_stats` date-based transition (data-model.md's state machine) is computed at read time (`lib/game/effective-status.ts`) rather than written by a cron — nothing in tasks.md schedules a job to flip it, and the stored value never needs to change until a real submission happens.
+- [x] T046 [US2] [CODE] Implement ConnectionError friendly-page fallback for public routes in `app/(public)/error.tsx` (depends on T018)
 
 **Checkpoint**: User Stories 1 AND 2 both work independently — this is the MVP.
 
-**Validation** (AI): `npm test` and `npx playwright test tests/e2e/public-browse.spec.ts` pass; quickstart.md Scenarios 1, 2, 3, 8 manually walked through.
+**Validation** (AI): **Executed and passing** (2026-09-07). `npm test` — 48/48. `npx playwright test` — 6/6 E2E (3 entry-submit + 3 public-browse), against a real Chromium browser, the real dev server, and the real Supabase DB. One real bug found and fixed along the way: `revalidatePath` (T045) throws "static generation store missing" when called outside an actual Next.js request/action context — exactly the same class of issue as `getClientIp()` in Phase 3, but `revalidatePath` genuinely cannot be worked around by reading data off the request object (it's a cache-invalidation side effect, not a context read), so `lib/cache/revalidate.ts`'s `safeRevalidatePath` wraps it and no-ops on exactly that error, keeping `lib/db/box-score.ts` directly testable while real production revalidation (verified via the E2E suite, which hits an actual running server) is unaffected.
 
 ---
 

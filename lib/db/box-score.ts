@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { safeRevalidatePath } from "@/lib/cache/revalidate";
 import { db } from "@/lib/db/client";
 import { contributionRecord, game, team } from "@/schema";
 import { statShapeBySport, type SportName } from "@/config/school.config";
@@ -42,33 +43,44 @@ export async function submitBoxScore(
     throw new EmptySubmissionError();
   }
 
-  const sport = await getGameSport(input.gameId);
+  const { sport, teamId } = await getGameContext(input.gameId);
   const shape = statShapeBySport[sport];
   const { table, rows } = buildStatRows(shape, input.gameId, input.stats);
 
+  let result: SubmitBoxScoreResult;
   try {
-    return await runSubmissionTransaction(input, table, rows);
+    result = await runSubmissionTransaction(input, table, rows);
   } catch {
     try {
-      return await runSubmissionTransaction(input, table, rows);
+      result = await runSubmissionTransaction(input, table, rows);
     } catch {
       throw new TransactionAbortedError();
     }
   }
+
+  // T045: on-demand ISR revalidation — the box-score page just changed,
+  // and the team/home pages' status labels for this game may have too.
+  safeRevalidatePath(`/box-score/${input.gameId}`);
+  safeRevalidatePath(`/team/${teamId}`);
+  safeRevalidatePath("/");
+
+  return result;
 }
 
-async function getGameSport(gameId: string): Promise<SportName> {
+async function getGameContext(
+  gameId: string,
+): Promise<{ sport: SportName; teamId: string }> {
   const rows = await db
-    .select({ sport: team.sport })
+    .select({ sport: team.sport, teamId: team.id })
     .from(game)
     .innerJoin(team, eq(game.teamId, team.id))
     .where(eq(game.id, gameId))
     .limit(1);
-  const sport = rows[0]?.sport;
-  if (!sport) {
+  const row = rows[0];
+  if (!row) {
     throw new RecordNotFoundError("Game");
   }
-  return sport as SportName;
+  return { sport: row.sport as SportName, teamId: row.teamId };
 }
 
 async function runSubmissionTransaction(

@@ -168,18 +168,18 @@ git status              # ✓ .env never appears
 
 **Verification checklist**:
 
-- [ ] All US1/US2 automated tests pass
-- [ ] Manually walk through quickstart.md Scenarios 1–4 and 8 against a real or seeded game
-- [ ] A real or sample paper stat sheet was successfully transcribed end-to-end and appears correctly on the public box-score page
+- [x] All US1/US2 automated tests pass — re-run 2026-09-07: `npm test` 52/52, `npx playwright test` 6/6 (both against the live Supabase DB and a real Chromium browser).
+- [~] Manually walk through quickstart.md Scenarios 1–4 and 8 against a real or seeded game — **partially covered, not fully walked live**: Scenarios 2 (submit) and 3 (double-submit idempotency) are exercised by the passing E2E/integration suite above; Scenario 4 (edit) is covered at the integration level (`tests/integration/entry-edit.test.ts`) but has no browser-level E2E; Scenario 1 (admin creating a Season/Team/roster through a UI) has no UI to walk yet — Phase 8's admin UI only covers games-by-status + PIN revocation, not season/team/roster setup, so this remains DB-seed-only; Scenario 8 (live DB outage) is covered only by a unit test of the fallback copy, not an actual simulated outage.
+- [~] A real or sample paper stat sheet was successfully transcribed end-to-end and appears correctly on the public box-score page — **not literally done**: no real Belmont game has been played/transcribed yet this session; the closest evidence is the E2E test's synthetic submission flowing through to the public box-score page.
 
-**Commands to run**:
+**Commands run** (2026-09-07):
 
 ```bash
-npm test
-npx playwright test
+npm test              # 52/52 passing
+npx playwright test   # 6/6 passing
 ```
 
-**Blocker**: any failing test, or the manual walkthrough not matching expected quickstart.md outcomes.
+**Note**: the two `[~]` items above are genuinely unfinished — they need either a real game/pilot or a dedicated manual session, not something this run fabricated. The founder explicitly directed proceeding to Phase 5 anyway (2026-09-07), which is taken as the PROC-039 explicit human approval past this gate; the gap is recorded here rather than silently checked off, and should be revisited before Gate 3 / production launch (Phase 9.5).
 
 **Required before human approval**: commit all work up to this point (constitution PROC-040).
 

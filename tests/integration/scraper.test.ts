@@ -4,6 +4,7 @@ import { db } from "@/lib/db/client";
 import { game, season, team } from "@/schema";
 import { syncTeamSchedule } from "@/lib/scraper/sync";
 import type { ExternalScheduleSource } from "@/lib/scraper/types";
+import { resetDb } from "../helpers/db";
 
 /**
  * T028 — requires a real Postgres DATABASE_URL (TEST-014 fresh DB per
@@ -14,9 +15,7 @@ import type { ExternalScheduleSource } from "@/lib/scraper/types";
  */
 describe("syncTeamSchedule", () => {
   beforeEach(async () => {
-    await db.delete(game);
-    await db.delete(team);
-    await db.delete(season);
+    await resetDb();
   });
 
   it("creates a new game row with a hashed pin for a configured team", async () => {

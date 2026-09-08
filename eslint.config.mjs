@@ -17,6 +17,7 @@ const eslintConfig = [
       "playwright-report/**",
       "test-results/**",
       "schema/migrations/meta/**",
+      "next-env.d.ts",
     ],
   },
 ];

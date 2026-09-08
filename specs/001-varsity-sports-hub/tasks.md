@@ -116,23 +116,23 @@ git status              # ✓ .env never appears
 
 ### Tests for User Story 1
 
-- [ ] T029 [P] [US1] [CODE] Contract test for `POST /api/entry/[gameId]` (all validation branches, `contracts/entry-submit.md`) in `tests/contract/entry-submit.test.ts`
-- [ ] T030 [P] [US1] [CODE] Integration test: full submit → DB write → game_status transition in `tests/integration/entry-submit.test.ts`
-- [ ] T031 [P] [US1] [CODE] Integration test: double-submit produces no duplicate rows in `tests/integration/entry-idempotency.test.ts`
-- [ ] T032 [P] [US1] [CODE] Integration test: edit sets game_status to corrected, appends a second ContributionRecord in `tests/integration/entry-edit.test.ts`
-- [ ] T033 [P] [US1] [CODE] E2E test: crew opens entry link, submits stats, sees confirmation in `tests/e2e/entry-submit.spec.ts`
+- [x] T029 [P] [US1] [CODE] Contract test for `POST /api/entry/[gameId]` (all validation branches, `contracts/entry-submit.md`) in `tests/contract/entry-submit.test.ts` — note: `contracts/entry-submit.md` no longer lists a rate-limit validation step (removed per the FR-007 amendment, previous commit)
+- [x] T030 [P] [US1] [CODE] Integration test: full submit → DB write → game_status transition in `tests/integration/entry-submit.test.ts`
+- [x] T031 [P] [US1] [CODE] Integration test: double-submit produces no duplicate rows in `tests/integration/entry-idempotency.test.ts`
+- [x] T032 [P] [US1] [CODE] Integration test: edit sets game_status to corrected, appends a second ContributionRecord in `tests/integration/entry-edit.test.ts`
+- [x] T033 [P] [US1] [CODE] E2E test: crew opens entry link, submits stats, sees confirmation in `tests/e2e/entry-submit.spec.ts`
 
 ### Implementation for User Story 1
 
-- [ ] T034 [US1] [CODE] Implement PIN validation + rate-limit check in `lib/auth/pin.ts` (depends on T014, T019)
-- [ ] T035 [US1] [CODE] Implement box-score write service — transaction-wrapped, idempotent upsert — in `lib/db/box-score.ts` (depends on T015, T016, T034)
-- [ ] T036 [US1] [CODE] Implement `POST /api/entry/[gameId]` route handler in `app/api/entry/[gameId]/route.ts` (depends on T035; thin per ARCH-001)
-- [ ] T037 [US1] [CODE] Implement the entry form UI (per-sport stat fields, contributor-name field, empty-submission client block) in `app/entry/[gameId]/page.tsx`
-- [ ] T038 [US1] [CODE] Wire `TransactionAbortedError` retry-once + form-data preservation in `app/entry/[gameId]/page.tsx` (depends on T018)
+- [x] T034 [US1] [CODE] Implement PIN validation in `lib/auth/pin.ts` (depends on T014) — **no rate-limit check** (FR-007 amendment, PIN rate limiting removed per founder direction)
+- [x] T035 [US1] [CODE] Implement box-score write service — transaction-wrapped, idempotent upsert — in `lib/db/box-score.ts` (depends on T015, T016, T034). Split across `lib/db/stat-shapes.ts` (per-shape row builders) and `lib/db/stat-validation.ts` (shared field validators) to keep each function small (CX-009) and avoid duplicating the 4 flat-numeric shapes' validation logic (DES-016).
+- [x] T036 [US1] [CODE] Implement `POST /api/entry/[gameId]` route handler in `app/api/entry/[gameId]/route.ts` (depends on T035; thin per ARCH-001)
+- [x] T037 [US1] [CODE] Implement the entry form UI (per-sport stat fields, contributor-name field, empty-submission client block) in `app/entry/[gameId]/` (`page.tsx` server component + `entry-form.tsx`/`flat-athlete-fields.tsx`/`event-fields.tsx` client components — track/swimming get a repeating add/remove event-row UI since an athlete can compete in multiple events per meet)
+- [x] T038 [US1] [CODE] Wire `TransactionAbortedError` retry-once + form-data preservation in `app/entry/[gameId]/entry-form.tsx` (depends on T018) — client retries the whole request once on a 409 before showing the error; the write service (T035) also retries its transaction once internally, matching both the contract's stated client behavior and `docs/ceo-review.md`'s "retry once, then show message" decision.
 
 **Checkpoint**: User Story 1 fully functional and independently testable.
 
-**Validation** (AI): `npm test` and `npx playwright test tests/e2e/entry-submit.spec.ts` both pass.
+**Validation** (AI): **Executed and passing** (2026-09-07). `npm test` — 38/38 (unit + integration + contract, all against the real Supabase DB). `npx playwright test` — 3/3 E2E, run against a real Chromium browser and the real dev server/DB (verified the happy path, the empty-submission block, and the invalid-PIN rejection). Found and fixed two real bugs surfaced only by testing against a live server: (1) `getClientIp()` used `next/headers`' `headers()`, which throws outside an active Next.js request context — broke when the route handler was exercised directly in a contract test; fixed by reading `request.headers` directly instead (`lib/http/client-ip.ts`'s new `getClientIpFromHeaders`). (2) Vitest ran test files in parallel by default, and every integration test's `beforeEach` reset the one shared real database — files clobbered each other's in-progress data; fixed via `vitest.config.ts`'s `fileParallelism: false` (and the equivalent in `playwright.config.ts`), since there's no per-file isolated test database in this project's setup.
 
 ---
 

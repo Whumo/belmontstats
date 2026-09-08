@@ -2,7 +2,11 @@ import { and, eq, gte, lte } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { game, season, team } from "@/schema";
 import { generatePin, hashPin } from "@/lib/auth/hash";
-import { schoolConfig, type Gender, type SportName } from "@/config/school.config";
+import {
+  schoolConfig,
+  type Gender,
+  type SportName,
+} from "@/config/school.config";
 import { maxPrepsSource } from "./maxpreps-source";
 import { alertScraperFailure } from "./alert";
 import type { ExternalGame, ExternalScheduleSource } from "./types";
@@ -21,7 +25,12 @@ export async function syncAllSchedules(
       continue; // not configured yet — nothing to sync for this sport
     }
     for (const gender of offering.genders) {
-      await syncTeamSchedule(source, offering.sport, gender, offering.maxPrepsTeamUrl);
+      await syncTeamSchedule(
+        source,
+        offering.sport,
+        gender,
+        offering.maxPrepsTeamUrl,
+      );
     }
   }
 }
@@ -39,7 +48,11 @@ export async function syncTeamSchedule(
   }
 
   try {
-    const externalGames = await source.fetchSchedule({ sport, gender, teamSourceUrl });
+    const externalGames = await source.fetchSchedule({
+      sport,
+      gender,
+      teamSourceUrl,
+    });
     for (const externalGame of externalGames) {
       await upsertGame(teamId, externalGame);
     }
@@ -48,7 +61,10 @@ export async function syncTeamSchedule(
   }
 }
 
-async function findCurrentTeamId(sport: SportName, gender: Gender): Promise<string | null> {
+async function findCurrentTeamId(
+  sport: SportName,
+  gender: Gender,
+): Promise<string | null> {
   const today = new Date().toISOString().slice(0, 10);
   const rows = await db
     .select({ id: team.id })
@@ -73,7 +89,10 @@ async function findCurrentTeamId(sport: SportName, gender: Gender): Promise<stri
  * `pin_hash`, or `pin_revoked` on an update — those belong to the
  * stats-crew write path and the admin, not the schedule sync.
  */
-async function upsertGame(teamId: string, externalGame: ExternalGame): Promise<void> {
+async function upsertGame(
+  teamId: string,
+  externalGame: ExternalGame,
+): Promise<void> {
   const existing = await db
     .select({ id: game.id })
     .from(game)

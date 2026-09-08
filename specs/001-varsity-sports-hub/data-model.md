@@ -59,12 +59,14 @@ in `config/school.config.ts` at the deployment level, not as DB rows.
 ## Entities
 
 ### Season
+
 - `id` (PK)
 - `label` — e.g., "Fall 2026"
 - `start_date`, `end_date`
 - Shared across every team competing in that season.
 
 ### Team
+
 - `id` (PK)
 - `sport` — enum, v1 scope: every Belmont varsity sport **except** football
   and basketball, explicitly including track and cross-country
@@ -74,6 +76,7 @@ in `config/school.config.ts` at the deployment level, not as DB rows.
   for the same sport/gender/season.
 
 ### Athlete
+
 - `id` (PK)
 - `first_name`, `last_name`
 - `grade` (optional)
@@ -82,6 +85,7 @@ in `config/school.config.ts` at the deployment level, not as DB rows.
   external schedule system, never created ad hoc during stat entry.
 
 ### RosterEntry
+
 - `athlete_id` (FK → Athlete)
 - `team_id` (FK → Team)
 - Composite key `(athlete_id, team_id)`. A multi-sport athlete has one
@@ -89,6 +93,7 @@ in `config/school.config.ts` at the deployment level, not as DB rows.
   (see below) joins across these to build a season rollup.
 
 ### Game
+
 - `id` (PK)
 - `team_id` (FK → Team)
 - `opponent`, `date`, `home_away`
@@ -107,17 +112,20 @@ in `config/school.config.ts` at the deployment level, not as DB rows.
 - `pin_revoked` — boolean, settable by the administrator (FR-008)
 
 **State machine** (`game_status`):
+
 ```
 scheduled ──(game date passes, no submission)──▶ awaiting_stats
 awaiting_stats ──(crew submits)──▶ stats_submitted
 stats_submitted ──(crew edits, same PIN)──▶ corrected
 corrected ──(crew edits again)──▶ corrected (stays)
 ```
+
 Invalid transition: a submission can never move a game backward (e.g.,
 `stats_submitted` → `awaiting_stats`) — a rejected/empty submission
 (FR-010) simply doesn't transition the state at all.
 
 ### Per-Sport Stat tables (one per sport category)
+
 - `game_id` (FK → Game), `athlete_id` (FK → Athlete)
 - Sport-specific typed columns (e.g., goals/assists for field hockey,
   time/place for swim events). **Exact column sets for track and
@@ -130,6 +138,7 @@ Invalid transition: a submission can never move a game backward (e.g.,
   succeeds or none of it is persisted.
 
 ### ContributionRecord
+
 - `game_id` (FK → Game)
 - `contributor_name` — self-reported, not authenticated (FR-009)
 - `action` — `submit` | `edit` (research.md #2, ARCH-002)
@@ -142,6 +151,7 @@ Invalid transition: a submission can never move a game backward (e.g.,
   overwrite visible after the fact.
 
 ### AdminSession (not a persisted entity)
+
 - Implemented as a signed, stateless httpOnly cookie issued after a
   successful admin-secret check (research.md #1) — no `admin_sessions`
   table, since there's exactly one administrator and no need to enumerate
@@ -149,6 +159,7 @@ Invalid transition: a submission can never move a game backward (e.g.,
   all sessions at once, which is sufficient at this scale).
 
 ### SeasonRollup (computed, not persisted)
+
 - Derived at read-time by the shared stat-aggregation interface: for a
   given athlete, join their `RosterEntry` rows to their `Game`/per-sport-
   stat rows across every team they're on, and compute the "X of Y games

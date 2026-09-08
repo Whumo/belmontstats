@@ -18,7 +18,10 @@ export function alertScraperFailure(input: {
       event: "scraper_failure",
       sport: input.sport,
       gender: input.gender,
-      message: input.error instanceof Error ? input.error.message : String(input.error),
+      message:
+        input.error instanceof Error
+          ? input.error.message
+          : String(input.error),
       timestamp: new Date().toISOString(),
     }),
   );

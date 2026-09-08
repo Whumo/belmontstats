@@ -10,9 +10,7 @@
 {
   "pin": "123456",
   "contributorName": "J. Smith",
-  "stats": [
-    { "athleteId": "uuid", "statFields": { "goals": 2, "assists": 1 } }
-  ]
+  "stats": [{ "athleteId": "uuid", "statFields": { "goals": 2, "assists": 1 } }]
 }
 ```
 
@@ -49,12 +47,12 @@
 
 ## Failure Responses
 
-| Status | Error | User-visible message | Client behavior |
-|---|---|---|---|
-| 403 | InvalidPinError | "This link is invalid or expired" | Show error, do not clear entered stats yet |
-| 400 | EmptySubmissionError | "Enter at least one statistic before submitting" | Keep form state, inline message |
-| 400 | StatValidationError | Field-specific inline error | Keep form state, highlight field |
-| 409* | TransactionAbortedError | "Something went wrong saving — nothing was saved, please try again" | Retry once automatically, then show message; preserve entered form data |
+| Status | Error                   | User-visible message                                                | Client behavior                                                         |
+| ------ | ----------------------- | ------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| 403    | InvalidPinError         | "This link is invalid or expired"                                   | Show error, do not clear entered stats yet                              |
+| 400    | EmptySubmissionError    | "Enter at least one statistic before submitting"                    | Keep form state, inline message                                         |
+| 400    | StatValidationError     | Field-specific inline error                                         | Keep form state, highlight field                                        |
+| 409*   | TransactionAbortedError | "Something went wrong saving — nothing was saved, please try again" | Retry once automatically, then show message; preserve entered form data |
 
 *Transient — the server retries once internally before surfacing this to
 the client (per `docs/eng-review.md` Section 2 decision).

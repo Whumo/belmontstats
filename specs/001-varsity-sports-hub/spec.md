@@ -19,7 +19,7 @@
 
 - Q: Access codes were lengthened from 4 to 6 digits during implementation. Given that, should repeated wrong access-code attempts still be actively blocked (original FR-007), or is the larger code space (1,000,000 possibilities) sufficient on its own? → A: No active blocking. The 6-digit code space is the sole defense against guessing; FR-007 is removed rather than left unmet by the implementation.
 
-## User Scenarios & Testing *(mandatory)*
+## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 - Stats crew submits a box score after a game (Priority: P1)
 
@@ -232,7 +232,7 @@ takes effect immediately.
   game's box score at nearly the same time? (The most recent submission is
   saved; the contribution record makes the overwrite visible afterward.)
 
-## Requirements *(mandatory)*
+## Requirements _(mandatory)_
 
 ### Functional Requirements
 
@@ -253,9 +253,9 @@ takes effect immediately.
   game's initial stats submission and for later corrections.
 - **FR-007**: System's access codes MUST be long enough (6 digits,
   1,000,000 possibilities) that guessing is impractical without active
-  attempt-blocking. *(Amended 2026-09-07 — originally required temporarily
+  attempt-blocking. _(Amended 2026-09-07 — originally required temporarily
   blocking further attempts after repeated incorrect entries; superseded
-  by the code-length change per the Clarifications entry above.)*
+  by the code-length change per the Clarifications entry above.)_
 - **FR-008**: System MUST allow an administrator to revoke and reissue a
   game's access code at any time.
 - **FR-009**: System MUST record the self-identified name or initials of
@@ -311,7 +311,7 @@ takes effect immediately.
   contribution record (FR-009) to make the overwrite visible after the
   fact rather than detecting or blocking the conflict itself.
 
-### Key Entities *(include if feature involves data)*
+### Key Entities _(include if feature involves data)_
 
 - **School**: One deployed instance's identity — name, branding, and the
   list of sports/teams it offers. v1 has exactly one (Belmont).
@@ -334,7 +334,7 @@ takes effect immediately.
 - **Season Rollup**: A derived, aggregated view of an athlete's statistics
   across all their recorded games, used on the athlete's profile page.
 
-## Success Criteria *(mandatory)*
+## Success Criteria _(mandatory)_
 
 ### Measurable Outcomes
 

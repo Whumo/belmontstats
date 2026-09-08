@@ -8,3 +8,7 @@ playwright-report
 test-results
 schema/migrations/meta
 package-lock.json
+
+# SpecKit tooling scaffolding — not application source
+.claude
+.specify

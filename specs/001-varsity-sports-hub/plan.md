@@ -39,6 +39,7 @@ context injection (no RAG pipeline — unneeded at this data scale).
 **Scale/Scope**: Single school, ~10-15 teams (once football/basketball are excluded), ~15-20 games per team per season — a few hundred to low thousands of rows total; traffic in the tens to low hundreds of concurrent visitors at peak (game night)
 
 **Resolved during Phase 0** (see `research.md`):
+
 - Admin-route authentication mechanism — resolved (research.md #1): single
   admin secret + httpOnly session cookie, checked at layout and route level.
 - Audit-trail field completeness (constitution ARCH-002) — resolved
@@ -47,21 +48,21 @@ context injection (no RAG pipeline — unneeded at this data scale).
 
 ## Constitution Check
 
-*GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
+_GATE: Must pass before Phase 0 research. Re-check after Phase 1 design._
 
-| Rule | Status | Notes |
-|------|--------|-------|
-| SEC-001 SQL Parameterization | ✅ PASS | Drizzle ORM generates parameterized queries by default; no raw string-interpolated SQL planned. |
-| SEC-002 Secrets Handling | ✅ PASS | Supabase connection string, Gemini API key, admin secret all via environment variables, `.env` gitignored. |
-| SEC-003 Auth on Every Route | ✅ PASS (resolved in Phase 0) | Public routes intentionally have no auth (by design — FR-001/002/003). Entry-form routes are protected by per-game PIN. Admin routes: resolved via research.md #1 — single admin secret, httpOnly session cookie, checked at both the `/admin` layout and each route handler/server action (`contracts/admin-auth.md`). |
-| ARCH-001 Service-Layer Boundary | ✅ PASS (design intent) | Route handlers/server actions will call service functions (`lib/*`); no business logic in route handlers, per Project Structure below. |
-| ARCH-002 Audit Trail | ✅ PASS (resolved in Phase 0/1) | Resolved via research.md #2 and `data-model.md` ContributionRecord: actor (contributor_name), action, resource, IP, and timestamp all captured on every box-score mutation and every admin PIN-revocation action. No user-facing behavior change, so spec.md was not reopened. |
-| ARCH-005/006 Transactions | ✅ PASS | Box-score writes wrapped in a single, short DB transaction (per eng-review decision); no external calls (Gemini, scraper) occur inside it. |
-| ARCH-007-009 API Versioning | N/A | No published/external-consumer API exists — all routes are internal to this one application's own frontend. Documented as N/A rather than skipped silently. |
-| DEPLOY-001 Non-Root Containers | N/A | Vercel is a managed serverless platform; this project does not build or run its own containers. |
-| DES-001 YAGNI | ✅ PASS | Shared stat-aggregation interface (data-model below) is a thin read-side contract over correctly-typed per-sport tables, not speculative generality — already litigated across three prior review sessions. |
-| TEST-001–005 | ✅ PASS (design intent) | Vitest for business logic/unit tests, Playwright for the critical E2E journey (crew submits → fan views → rollup updates), per Phase 1 test planning during `/speckit-tasks`. |
-| QA-001 Quality Gates | ✅ PASS (deferred to CI) | Enforced at commit time during implementation, not a planning-phase gate. |
+| Rule                            | Status                          | Notes                                                                                                                                                                                                                                                                                                                   |
+| ------------------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SEC-001 SQL Parameterization    | ✅ PASS                         | Drizzle ORM generates parameterized queries by default; no raw string-interpolated SQL planned.                                                                                                                                                                                                                         |
+| SEC-002 Secrets Handling        | ✅ PASS                         | Supabase connection string, Gemini API key, admin secret all via environment variables, `.env` gitignored.                                                                                                                                                                                                              |
+| SEC-003 Auth on Every Route     | ✅ PASS (resolved in Phase 0)   | Public routes intentionally have no auth (by design — FR-001/002/003). Entry-form routes are protected by per-game PIN. Admin routes: resolved via research.md #1 — single admin secret, httpOnly session cookie, checked at both the `/admin` layout and each route handler/server action (`contracts/admin-auth.md`). |
+| ARCH-001 Service-Layer Boundary | ✅ PASS (design intent)         | Route handlers/server actions will call service functions (`lib/*`); no business logic in route handlers, per Project Structure below.                                                                                                                                                                                  |
+| ARCH-002 Audit Trail            | ✅ PASS (resolved in Phase 0/1) | Resolved via research.md #2 and `data-model.md` ContributionRecord: actor (contributor_name), action, resource, IP, and timestamp all captured on every box-score mutation and every admin PIN-revocation action. No user-facing behavior change, so spec.md was not reopened.                                          |
+| ARCH-005/006 Transactions       | ✅ PASS                         | Box-score writes wrapped in a single, short DB transaction (per eng-review decision); no external calls (Gemini, scraper) occur inside it.                                                                                                                                                                              |
+| ARCH-007-009 API Versioning     | N/A                             | No published/external-consumer API exists — all routes are internal to this one application's own frontend. Documented as N/A rather than skipped silently.                                                                                                                                                             |
+| DEPLOY-001 Non-Root Containers  | N/A                             | Vercel is a managed serverless platform; this project does not build or run its own containers.                                                                                                                                                                                                                         |
+| DES-001 YAGNI                   | ✅ PASS                         | Shared stat-aggregation interface (data-model below) is a thin read-side contract over correctly-typed per-sport tables, not speculative generality — already litigated across three prior review sessions.                                                                                                             |
+| TEST-001–005                    | ✅ PASS (design intent)         | Vitest for business logic/unit tests, Playwright for the critical E2E journey (crew submits → fan views → rollup updates), per Phase 1 test planning during `/speckit-tasks`.                                                                                                                                           |
+| QA-001 Quality Gates            | ✅ PASS (deferred to CI)        | Enforced at commit time during implementation, not a planning-phase gate.                                                                                                                                                                                                                                               |
 
 **Verdict (post-Phase 1)**: All gates pass. The 2 gates open before Phase 0
 (SEC-003 admin auth, ARCH-002 audit-trail completeness) are now resolved —
@@ -132,4 +133,4 @@ logic per ARCH-001 (service-layer boundary); route/page files stay thin.
 
 ## Complexity Tracking
 
-*No unjustified violations — both Constitution Check gates (SEC-003, ARCH-002) are resolved in Phase 0 research, not worked around.*
+_No unjustified violations — both Constitution Check gates (SEC-003, ARCH-002) are resolved in Phase 0 research, not worked around._

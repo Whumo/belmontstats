@@ -1,5 +1,4 @@
 ---
-
 description: "Task list for Varsity Sports Hub (v1)"
 ---
 
@@ -27,14 +26,14 @@ description: "Task list for Varsity Sports Hub (v1)"
 
 **Purpose**: Initialize the Next.js project and tooling. No real credentials needed yet.
 
-- [X] T001 [CODE] Initialize Next.js 15 App Router project with TypeScript at repo root (`package.json`, `tsconfig.json`, `app/` scaffold)
-- [X] T002 [P] [CODE] Install and configure Drizzle ORM + drizzle-kit in `lib/db/` and `schema/`
-- [X] T003 [P] [CODE] Install and configure Vitest in `vitest.config.ts`
-- [X] T004 [P] [CODE] Install and configure Playwright in `playwright.config.ts`
-- [X] T005 [P] [CODE] Configure ESLint + Prettier (constitution QA-002, QA-014)
-- [X] T006 [CODE] Create `.env.example` listing `DATABASE_URL`, `GEMINI_API_KEY`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `ADMIN_SECRET` (also added `CRON_SECRET`, needed by T025's route)
+- [x] T001 [CODE] Initialize Next.js 15 App Router project with TypeScript at repo root (`package.json`, `tsconfig.json`, `app/` scaffold)
+- [x] T002 [P] [CODE] Install and configure Drizzle ORM + drizzle-kit in `lib/db/` and `schema/`
+- [x] T003 [P] [CODE] Install and configure Vitest in `vitest.config.ts`
+- [x] T004 [P] [CODE] Install and configure Playwright in `playwright.config.ts`
+- [x] T005 [P] [CODE] Configure ESLint + Prettier (constitution QA-002, QA-014)
+- [x] T006 [CODE] Create `.env.example` listing `DATABASE_URL`, `GEMINI_API_KEY`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `ADMIN_SECRET` (also added `CRON_SECRET`, needed by T025's route)
 
-**Validation** (AI): `npm run dev` starts with no errors; `npm run lint` and the formatter check both pass on the scaffold. **NOT executed this session** — Node.js/npm are not installed in this environment, so `npm install`/`dev`/`lint`/`test` could not be run. All package versions were verified against the live npm registry (including the Next.js August 2026 security patch line, 15.5.24+) but the install itself is unverified. Run `npm install && npm run dev && npm run lint` on a machine with Node 20+ before trusting this scaffold further.
+**Validation** (AI): `npm run dev` starts with no errors; `npm run lint` and the formatter check both pass on the scaffold. **Executed and passing** (2026-09-07, after Node.js v24.19.0 was installed mid-session): `npm install` (402 packages; two known dev-dependency vulnerabilities documented in `.specify/memory/security-exceptions.md` per SEC-021), `npm run typecheck`, `npm run lint` (zero warnings), `npm run format` (zero issues), and `npm run dev` (server starts, homepage and `/admin/login` both return 200).
 
 ---
 
@@ -42,12 +41,12 @@ description: "Task list for Varsity Sports Hub (v1)"
 
 **Purpose**: Obtain real third-party credentials. An AI agent cannot create these accounts.
 
-- [ ] T007 [HUMAN] Create a Supabase project (free tier), obtain `DATABASE_URL`, add to local `.env`
-- [X] ~~T008 [HUMAN] Create an Upstash Redis database (free tier), obtain REST URL/token, add to local `.env`~~ — **REMOVED 2026-09-07**: founder directed dropping Redis in favor of a Postgres-backed rate limiter (research.md #3 amendment); no Upstash account needed.
-- [X] T009 [HUMAN] Obtain a Gemini API key (Google AI Studio), add to local `.env` — done; key provided in chat and written to local `.env` (never committed — confirmed gitignored).
-- [ ] T010 [HUMAN] Generate a strong `ADMIN_SECRET` value, add to local `.env` (also generate `CRON_SECRET` the same way — needed by T025's cron routes, not in the original list)
+- [x] T007 [HUMAN] Create a Supabase project (free tier), obtain `DATABASE_URL`, add to local `.env` — done (`aws-0-us-east-2.pooler.supabase.com` transaction pooler connection string, project `bftbowuewefgbrfauyvc`).
+- [x] ~~T008 [HUMAN] Create an Upstash Redis database (free tier), obtain REST URL/token, add to local `.env`~~ — **REMOVED 2026-09-07**: founder directed dropping Redis in favor of a Postgres-backed rate limiter (research.md #3 amendment); no Upstash account needed.
+- [x] T009 [HUMAN] Obtain a Gemini API key (Google AI Studio), add to local `.env` — done; key provided in chat and written to local `.env` (never committed — confirmed gitignored).
+- [x] T010 [HUMAN] Generate a strong `ADMIN_SECRET` value, add to local `.env` (also generate `CRON_SECRET` the same way — needed by T025's cron routes, not in the original list) — done; both generated via `openssl rand -hex 32` and written to local `.env`.
 
-**Validation** (Human): remaining credentials (`DATABASE_URL`, `ADMIN_SECRET`, `CRON_SECRET`) present in a local, gitignored `.env`; `git status` shows `.env` as untracked/ignored, never staged.
+**Validation** (Human): all four credentials (`DATABASE_URL`, `GEMINI_API_KEY`, `ADMIN_SECRET`, `CRON_SECRET`) present in a local, gitignored `.env`; confirmed via `git check-ignore -v .env` and `git status` showing it untracked throughout.
 
 ---
 
@@ -57,26 +56,26 @@ description: "Task list for Varsity Sports Hub (v1)"
 
 **⚠️ CRITICAL**: No user story work can begin until this phase and Human Review Gate 1 are complete.
 
-- [X] T011 [CODE] Size Belmont's actual track/cross-country event types (sprints, hurdles, relays, distance, field events); document the resulting schema needs in `schema/design-notes.md` (blocking prerequisite identified in eng-review, task T0)
-- [X] T012 [CODE] Define `Season` and `Team` tables in `schema/migrations/` per `data-model.md`
-- [X] T013 [CODE] Define `Athlete` and `RosterEntry` tables in `schema/migrations/`
-- [X] T014 [CODE] Define `Game` table (game_status enum, external_source_id, pin_hash, pin_revoked) in `schema/migrations/`
-- [X] T015 [CODE] Define per-sport stat tables (informed by T011) in `schema/migrations/`
-- [X] T016 [CODE] Define `ContributionRecord` table (contributor_name, action, resource, ip_address, created_at) in `schema/migrations/`
-- [ ] T017 [CODE] Run `npx drizzle-kit push` against the Supabase DB from T007; verify migrations apply cleanly — **BLOCKED**: requires the real `DATABASE_URL` from T007 (Phase 1.5, HUMAN) plus Node.js/npm, neither available this session. Schema is written and ready; run this once T007 is done.
-- [X] T018 [P] [CODE] Implement shared error classes in `lib/errors/` (InvalidPinError, RateLimitedError, EmptySubmissionError, StatValidationError, TransactionAbortedError, ConnectionError, RecordNotFoundError, RenderError, InvalidAdminSecretError, AISearchUnavailableError)
-- [X] T019 [P] [CODE] Implement rate-limiting helper in `lib/auth/rate-limit.ts` — **AMENDED 2026-09-07**: a Postgres-backed fixed-window counter (`schema/rate-limit-bucket.ts`), not Upstash Redis, per founder direction (research.md #3 amendment). Covers admin-login and (future) AI-search limiting; PIN-attempt limiting was dropped entirely at the founder's direction — spec.md FR-007 was formally revised to match (see its Clarifications entry) rather than left unmet.
-- [X] T020 [CODE] Implement `config/school.config.ts` with Belmont's name, colors, and v1 sport/team list
-- [X] T021 [CODE] Implement admin-secret check + httpOnly session cookie issuance in `lib/auth/admin-session.ts` (research.md #1)
-- [X] T022 [CODE] Implement admin auth check (`app/admin/(protected)/layout.tsx` — a route group, so `/admin/login` itself isn't wrapped by its own guard; redirects to `/admin/login` if session invalid)
-- [X] T023 [CODE] Implement the external schedule/result scraper in `lib/scraper/` — creates/updates `Game` rows, sets `external_source_id`, generates `pin_hash` per new game, sets `game_status`. **Known gap**: the real MaxPreps HTML/data parsing (`lib/scraper/maxpreps-source.ts`) is stubbed and documented rather than guessed — it needs verifying against Belmont's actual MaxPreps team page markup, which wasn't accessible this session. The sync/upsert/alert logic itself is fully implemented and tested (T028) against a fake source.
-- [X] T024 [CODE] Implement scraper failure alerting per FR-015 in `lib/scraper/` (structured ERROR-level log line — no notification service exists in this project's zero-budget scope; intended to be watched via Vercel's own log-alert integrations)
-- [X] T025 [CODE] Implement Supabase keep-alive scheduled ping (cron route) per eng-review Finding 1
-- [X] T026 [P] [CODE] Unit tests for `lib/errors/` rescue-action mapping in `tests/unit/errors.test.ts`
-- [X] T027 [P] [CODE] Tests for `lib/auth/rate-limit.ts` — moved to `tests/integration/rate-limit.test.ts` (was a mocked-Redis unit test; now a real-DB integration test per the Postgres-backed rewrite above)
-- [X] T028 [P] [CODE] Integration test for the scraper's game-creation and failure-alert paths in `tests/integration/scraper.test.ts`
+- [x] T011 [CODE] Size Belmont's actual track/cross-country event types (sprints, hurdles, relays, distance, field events); document the resulting schema needs in `schema/design-notes.md` (blocking prerequisite identified in eng-review, task T0)
+- [x] T012 [CODE] Define `Season` and `Team` tables in `schema/migrations/` per `data-model.md`
+- [x] T013 [CODE] Define `Athlete` and `RosterEntry` tables in `schema/migrations/`
+- [x] T014 [CODE] Define `Game` table (game_status enum, external_source_id, pin_hash, pin_revoked) in `schema/migrations/`
+- [x] T015 [CODE] Define per-sport stat tables (informed by T011) in `schema/migrations/`
+- [x] T016 [CODE] Define `ContributionRecord` table (contributor_name, action, resource, ip_address, created_at) in `schema/migrations/`
+- [x] T017 [CODE] Run `npx drizzle-kit push` against the Supabase DB from T007; verify migrations apply cleanly — done; applied cleanly against the real Supabase DB, no errors.
+- [x] T018 [P] [CODE] Implement shared error classes in `lib/errors/` (InvalidPinError, RateLimitedError, EmptySubmissionError, StatValidationError, TransactionAbortedError, ConnectionError, RecordNotFoundError, RenderError, InvalidAdminSecretError, AISearchUnavailableError)
+- [x] T019 [P] [CODE] Implement rate-limiting helper in `lib/auth/rate-limit.ts` — **AMENDED 2026-09-07**: a Postgres-backed fixed-window counter (`schema/rate-limit-bucket.ts`), not Upstash Redis, per founder direction (research.md #3 amendment). Covers admin-login and (future) AI-search limiting; PIN-attempt limiting was dropped entirely at the founder's direction — spec.md FR-007 was formally revised to match (see its Clarifications entry) rather than left unmet.
+- [x] T020 [CODE] Implement `config/school.config.ts` with Belmont's name, colors, and v1 sport/team list
+- [x] T021 [CODE] Implement admin-secret check + httpOnly session cookie issuance in `lib/auth/admin-session.ts` (research.md #1)
+- [x] T022 [CODE] Implement admin auth check (`app/admin/(protected)/layout.tsx` — a route group, so `/admin/login` itself isn't wrapped by its own guard; redirects to `/admin/login` if session invalid)
+- [x] T023 [CODE] Implement the external schedule/result scraper in `lib/scraper/` — creates/updates `Game` rows, sets `external_source_id`, generates `pin_hash` per new game, sets `game_status`. **Known gap**: the real MaxPreps HTML/data parsing (`lib/scraper/maxpreps-source.ts`) is stubbed and documented rather than guessed — it needs verifying against Belmont's actual MaxPreps team page markup, which wasn't accessible this session. The sync/upsert/alert logic itself is fully implemented and tested (T028) against a fake source.
+- [x] T024 [CODE] Implement scraper failure alerting per FR-015 in `lib/scraper/` (structured ERROR-level log line — no notification service exists in this project's zero-budget scope; intended to be watched via Vercel's own log-alert integrations)
+- [x] T025 [CODE] Implement Supabase keep-alive scheduled ping (cron route) per eng-review Finding 1
+- [x] T026 [P] [CODE] Unit tests for `lib/errors/` rescue-action mapping in `tests/unit/errors.test.ts`
+- [x] T027 [P] [CODE] Tests for `lib/auth/rate-limit.ts` — moved to `tests/integration/rate-limit.test.ts` (was a mocked-Redis unit test; now a real-DB integration test per the Postgres-backed rewrite above)
+- [x] T028 [P] [CODE] Integration test for the scraper's game-creation and failure-alert paths in `tests/integration/scraper.test.ts`
 
-**Validation** (AI): `npm test` passes T026–T028; `npx drizzle-kit push` succeeded against the real DB (T017). **NOT executed this session** (no Node.js in this environment, no real DB yet). T026/T027 are true unit tests with no DB dependency and are expected to pass as written; T028 requires a real `DATABASE_URL` to run at all (TEST-014) and could not be verified here.
+**Validation** (AI): `npm test` passes T026–T028; `npx drizzle-kit push` succeeded against the real DB (T017). **Executed and passing** (2026-09-07): all 18 tests pass (`npm test`), including both integration suites running against the live Supabase DB.
 
 ---
 
@@ -85,21 +84,27 @@ description: "Task list for Varsity Sports Hub (v1)"
 **Why here**: the database schema is expensive to change once real games/rosters exist — this is the last point before user-story code starts writing to it.
 
 **Verification checklist**:
-- [ ] `npx drizzle-kit push` applied cleanly, no errors
-- [ ] A manual admin-login attempt and a manual scraper dry-run both succeed against the real credentials
-- [ ] `npm test` passes for T026–T028
-- [ ] `.env` is not staged (`git status` clean of secrets)
 
-**Commands to run**:
+- [x] `npx drizzle-kit push` applied cleanly, no errors
+- [x] A manual admin-login attempt and a manual scraper dry-run both succeed against the real credentials — verified via a real browser (Playwright, ad hoc, not a committed test): wrong password shows "Incorrect password," correct password sets the `admin_session` httpOnly cookie and redirects to `/admin/games` (404s only because that page doesn't exist yet — Phase 8). Cron routes verified via curl: `/api/cron/keep-alive` and `/api/cron/sync-schedule` both return 401 without `CRON_SECRET` and 200 with it; the sync route completed cleanly against the live DB (a no-op, since no MaxPreps team URLs are configured yet).
+- [x] `npm test` passes for T026–T028 — all 18 tests pass.
+- [x] `.env` is not staged (`git status` clean of secrets) — confirmed gitignored throughout.
+
+**Commands run**:
+
 ```bash
-npx drizzle-kit push
-npm test
-git status
+npx drizzle-kit push   # ✓ applied cleanly
+npm test                # ✓ 18/18 passing
+git status              # ✓ .env never appears
 ```
 
-**Blocker**: any migration error, failing test, or a staged `.env` file.
+**Blocker**: any migration error, failing test, or a staged `.env` file. **None occurred.**
+
+**Status: PASSED 2026-09-07.** Two known, non-critical, documented vulnerability exceptions exist (`.specify/memory/security-exceptions.md`) — dev-tooling-only, not a blocker per SEC-021/SEC-026.
 
 **Required before human approval**: commit all work up to this point (constitution PROC-040).
+
+**⚠️ Awaiting explicit human approval to proceed to Phase 3** per constitution PROC-039 — all verification passed, but Claude must not continue past this gate without the human saying so.
 
 ---
 
@@ -162,11 +167,13 @@ git status
 **Why here**: this is the actual validated core loop (crew submits → fans view) the entire product's demand hypothesis rests on. Per every prior review session, this is the highest-value point to confirm it's real before investing in more scope.
 
 **Verification checklist**:
+
 - [ ] All US1/US2 automated tests pass
 - [ ] Manually walk through quickstart.md Scenarios 1–4 and 8 against a real or seeded game
 - [ ] A real or sample paper stat sheet was successfully transcribed end-to-end and appears correctly on the public box-score page
 
 **Commands to run**:
+
 ```bash
 npm test
 npx playwright test
@@ -272,12 +279,14 @@ npx playwright test
 **Why here**: the next step is deploying somewhere real students/families will see it — the last easy point to catch anything before it's public.
 
 **Verification checklist**:
+
 - [ ] Full quickstart.md (Scenarios 1–8) walked through end-to-end without deviation
 - [ ] `npm test` and `npx playwright test` both fully green
 - [ ] No secrets found in git history for the four credential values
 - [ ] Belmont athletic department buy-in conversation (TODOS.md P1 item) has at least been attempted
 
 **Commands to run**:
+
 ```bash
 npm test
 npx playwright test

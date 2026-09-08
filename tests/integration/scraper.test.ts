@@ -22,19 +22,38 @@ describe("syncTeamSchedule", () => {
   it("creates a new game row with a hashed pin for a configured team", async () => {
     const [seasonRow] = await db
       .insert(season)
-      .values({ label: "Test Season", startDate: "2020-01-01", endDate: "2099-12-31" })
+      .values({
+        label: "Test Season",
+        startDate: "2020-01-01",
+        endDate: "2099-12-31",
+      })
       .returning();
-    await db.insert(team).values({ sport: "soccer", gender: "boys", seasonId: seasonRow!.id });
+    await db
+      .insert(team)
+      .values({ sport: "soccer", gender: "boys", seasonId: seasonRow!.id });
 
     const fakeSource: ExternalScheduleSource = {
       fetchSchedule: vi.fn().mockResolvedValue([
-        { externalSourceId: "mp-123", opponent: "Rival High", date: "2026-09-20", homeAway: "home" },
+        {
+          externalSourceId: "mp-123",
+          opponent: "Rival High",
+          date: "2026-09-20",
+          homeAway: "home",
+        },
       ]),
     };
 
-    await syncTeamSchedule(fakeSource, "soccer", "boys", "https://example.com/soccer");
+    await syncTeamSchedule(
+      fakeSource,
+      "soccer",
+      "boys",
+      "https://example.com/soccer",
+    );
 
-    const rows = await db.select().from(game).where(eq(game.externalSourceId, "mp-123"));
+    const rows = await db
+      .select()
+      .from(game)
+      .where(eq(game.externalSourceId, "mp-123"));
     expect(rows).toHaveLength(1);
     expect(rows[0]?.opponent).toBe("Rival High");
     expect(rows[0]?.gameStatus).toBe("scheduled");
@@ -44,7 +63,11 @@ describe("syncTeamSchedule", () => {
   it("updates opponent/date on an existing game without touching its pin or status", async () => {
     const [seasonRow] = await db
       .insert(season)
-      .values({ label: "Test Season", startDate: "2020-01-01", endDate: "2099-12-31" })
+      .values({
+        label: "Test Season",
+        startDate: "2020-01-01",
+        endDate: "2099-12-31",
+      })
       .returning();
     const [teamRow] = await db
       .insert(team)
@@ -65,13 +88,26 @@ describe("syncTeamSchedule", () => {
 
     const fakeSource: ExternalScheduleSource = {
       fetchSchedule: vi.fn().mockResolvedValue([
-        { externalSourceId: "mp-456", opponent: "New Opponent", date: "2026-09-21", homeAway: "away" },
+        {
+          externalSourceId: "mp-456",
+          opponent: "New Opponent",
+          date: "2026-09-21",
+          homeAway: "away",
+        },
       ]),
     };
 
-    await syncTeamSchedule(fakeSource, "soccer", "boys", "https://example.com/soccer");
+    await syncTeamSchedule(
+      fakeSource,
+      "soccer",
+      "boys",
+      "https://example.com/soccer",
+    );
 
-    const [updated] = await db.select().from(game).where(eq(game.id, existingGame!.id));
+    const [updated] = await db
+      .select()
+      .from(game)
+      .where(eq(game.id, existingGame!.id));
     expect(updated?.opponent).toBe("New Opponent");
     expect(updated?.homeAway).toBe("away");
     expect(updated?.pinHash).toBe("unchanged-hash");
@@ -81,17 +117,32 @@ describe("syncTeamSchedule", () => {
   it("alerts on fetch failure without throwing, and writes no game rows", async () => {
     const [seasonRow] = await db
       .insert(season)
-      .values({ label: "Test Season", startDate: "2020-01-01", endDate: "2099-12-31" })
+      .values({
+        label: "Test Season",
+        startDate: "2020-01-01",
+        endDate: "2099-12-31",
+      })
       .returning();
-    await db.insert(team).values({ sport: "soccer", gender: "boys", seasonId: seasonRow!.id });
+    await db
+      .insert(team)
+      .values({ sport: "soccer", gender: "boys", seasonId: seasonRow!.id });
 
     const failingSource: ExternalScheduleSource = {
-      fetchSchedule: vi.fn().mockRejectedValue(new Error("site layout changed")),
+      fetchSchedule: vi
+        .fn()
+        .mockRejectedValue(new Error("site layout changed")),
     };
-    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const consoleErrorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
 
     await expect(
-      syncTeamSchedule(failingSource, "soccer", "boys", "https://example.com/soccer"),
+      syncTeamSchedule(
+        failingSource,
+        "soccer",
+        "boys",
+        "https://example.com/soccer",
+      ),
     ).resolves.toBeUndefined();
 
     expect(consoleErrorSpy).toHaveBeenCalledWith(
@@ -106,7 +157,12 @@ describe("syncTeamSchedule", () => {
   it("does nothing when no team exists for the current season", async () => {
     const fakeSource: ExternalScheduleSource = { fetchSchedule: vi.fn() };
 
-    await syncTeamSchedule(fakeSource, "soccer", "boys", "https://example.com/soccer");
+    await syncTeamSchedule(
+      fakeSource,
+      "soccer",
+      "boys",
+      "https://example.com/soccer",
+    );
 
     expect(fakeSource.fetchSchedule).not.toHaveBeenCalled();
   });

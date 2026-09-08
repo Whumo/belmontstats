@@ -1,4 +1,10 @@
-import { integer, pgEnum, pgTable, primaryKey, uuid } from "drizzle-orm/pg-core";
+import {
+  integer,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  uuid,
+} from "drizzle-orm/pg-core";
 import { athlete } from "../athlete";
 import { game } from "../game";
 

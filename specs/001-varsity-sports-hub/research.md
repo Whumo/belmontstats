@@ -20,6 +20,7 @@ depth" principle in current guidance and satisfies constitution SEC-003
 infrastructure the spec never asked for. [WorkOS, 2026](https://workos.com/blog/nextjs-app-router-authentication-guide-2026)
 
 **Alternatives considered**:
+
 - Full auth provider (NextAuth.js, Auth0, WorkOS) — rejected: massive
   overkill for a single, fixed administrator; adds a real dependency and
   configuration surface for zero functional benefit at this scale.
@@ -45,6 +46,7 @@ reaffirmed decision to avoid login accounts — it's automatic, server-side,
 and doesn't add friction to the crew's flow.
 
 **Alternatives considered**:
+
 - Leave the audit trail as name/initials + timestamp only, documenting the
   gap as an accepted constitution exception — rejected: the missing fields
   cost nothing to add and there's no competing constraint (like added user
@@ -85,6 +87,7 @@ just against infrastructure already in the stack. At this project's scale
 DB round-trip has no measurable cost.
 
 **Alternatives considered**:
+
 - In-memory counter — rejected: does not work correctly across serverless
   invocations; would silently fail to actually rate-limit anything.
 - Vercel Firewall/WAF built-in rate limiting — rejected for v1: requires a
@@ -133,7 +136,8 @@ for datasets this small. Re-confirmed here as still correct; no new
 research needed since the underlying data-scale assumption hasn't changed.
 
 **Alternatives considered**: Already evaluated in the eng review (embeddings
-+ vector search rejected as overkill at this scale); not re-litigated here.
+
+- vector search rejected as overkill at this scale); not re-litigated here.
 
 ## 6. Testing stack (Vitest + Playwright)
 

@@ -45,7 +45,7 @@ Scenario 4).
    a blank page (spec.md User Story 2, Acceptance Scenario 3).
 3. Visit `/entry/[gameId]`, enter the game's PIN, fill in stats for 2+
    athletes, enter a contributor name, submit. See `contracts/entry-
-   submit.md` for the exact request shape.
+submit.md` for the exact request shape.
 
 **Expected**: `game_status` becomes `stats_submitted`; the public box-score
 page now shows the full statistical record (User Story 2, Scenario 2); a

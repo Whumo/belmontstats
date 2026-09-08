@@ -23,7 +23,5 @@ export const gameStatSwimming = pgTable(
     timeSeconds: numeric("time_seconds", { mode: "number" }).notNull(),
     place: integer("place"),
   },
-  (table) => [
-    unique().on(table.gameId, table.athleteId, table.eventName),
-  ],
+  (table) => [unique().on(table.gameId, table.athleteId, table.eventName)],
 );

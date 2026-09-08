@@ -76,7 +76,11 @@ export class ConnectionError extends AppError {
 
 export class RecordNotFoundError extends AppError {
   constructor(resource: string) {
-    super(`${resource} not found`, 404, "The requested item could not be found");
+    super(
+      `${resource} not found`,
+      404,
+      "The requested item could not be found",
+    );
   }
 }
 

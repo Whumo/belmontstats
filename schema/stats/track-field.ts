@@ -34,7 +34,5 @@ export const gameStatTrackField = pgTable(
     resultValue: numeric("result_value", { mode: "number" }).notNull(),
     place: integer("place"),
   },
-  (table) => [
-    unique().on(table.gameId, table.athleteId, table.eventName),
-  ],
+  (table) => [unique().on(table.gameId, table.athleteId, table.eventName)],
 );

@@ -23,11 +23,11 @@ export const maxPrepsSource: ExternalScheduleSource = {
         `MaxPreps request failed: ${response.status} ${response.statusText}`,
       );
     }
-    return parseMaxPrepsSchedule(await response.text());
+    return parseMaxPrepsSchedule();
   },
 };
 
-function parseMaxPrepsSchedule(_html: string): ExternalGame[] {
+function parseMaxPrepsSchedule(): ExternalGame[] {
   throw new Error(
     "MaxPreps HTML parsing is not yet implemented — see the KNOWN GAP note in lib/scraper/maxpreps-source.ts",
   );

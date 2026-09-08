@@ -9,7 +9,10 @@ export interface RateLimitRule {
 }
 
 /** Per IP, guards against brute-forcing the single admin secret. */
-export const adminLoginRule: RateLimitRule = { limit: 5, windowSeconds: 5 * 60 };
+export const adminLoginRule: RateLimitRule = {
+  limit: 5,
+  windowSeconds: 5 * 60,
+};
 
 /** Per visitor, protects Gemini's free-tier daily quota (FR-022). */
 export const searchRule: RateLimitRule = { limit: 20, windowSeconds: 60 * 60 };

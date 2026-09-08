@@ -85,8 +85,16 @@ export const schoolConfig = {
     { sport: "volleyball", genders: ["girls"], maxPrepsTeamUrl: null },
     { sport: "baseball", genders: ["boys"], maxPrepsTeamUrl: null },
     { sport: "softball", genders: ["girls"], maxPrepsTeamUrl: null },
-    { sport: "cross_country", genders: ["boys", "girls"], maxPrepsTeamUrl: null },
-    { sport: "track_and_field", genders: ["boys", "girls"], maxPrepsTeamUrl: null },
+    {
+      sport: "cross_country",
+      genders: ["boys", "girls"],
+      maxPrepsTeamUrl: null,
+    },
+    {
+      sport: "track_and_field",
+      genders: ["boys", "girls"],
+      maxPrepsTeamUrl: null,
+    },
     { sport: "swimming", genders: ["boys", "girls"], maxPrepsTeamUrl: null },
     { sport: "golf", genders: ["boys", "girls"], maxPrepsTeamUrl: null },
     { sport: "tennis", genders: ["boys", "girls"], maxPrepsTeamUrl: null },

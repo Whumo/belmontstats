@@ -20,11 +20,16 @@ function requireAdminSecret(): string {
 }
 
 function sign(payload: string): string {
-  return crypto.createHmac("sha256", requireAdminSecret()).update(payload).digest("hex");
+  return crypto
+    .createHmac("sha256", requireAdminSecret())
+    .update(payload)
+    .digest("hex");
 }
 
 /** Verifies `providedSecret` and, on success, issues the session cookie. */
-export async function createAdminSession(providedSecret: string): Promise<void> {
+export async function createAdminSession(
+  providedSecret: string,
+): Promise<void> {
   if (!constantTimeEqual(providedSecret, requireAdminSecret())) {
     throw new InvalidAdminSecretError();
   }

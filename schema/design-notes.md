@@ -43,17 +43,17 @@ this is still a rigid, typed-column design per research.md #4 (no EAV);
 it just recognizes that "goals/assists/shots/saves" is the same shape
 whether the sport is soccer, field hockey, lacrosse, or ice hockey.
 
-| Table | Sports | Columns |
-|---|---|---|
-| `game_stat_invasion` | soccer, field_hockey, lacrosse, ice_hockey | goals, assists, shots, saves |
-| `game_stat_volleyball` | volleyball | kills, assists, digs, aces, blocks |
-| `game_stat_diamond` | baseball, softball | at_bats, hits, runs, rbis, walks, strikeouts |
-| `game_stat_cross_country` | cross_country | time_seconds, place |
-| `game_stat_track_field` | track_and_field | event_name, result_type (time/distance), result_value, place |
-| `game_stat_swimming` | swimming | event_name, time_seconds, place |
-| `game_stat_golf` | golf | strokes, par_relative |
-| `game_stat_tennis` | tennis | sets_won, sets_lost, match_result |
-| `game_stat_wrestling` | wrestling | weight_class, result, method |
+| Table                     | Sports                                     | Columns                                                      |
+| ------------------------- | ------------------------------------------ | ------------------------------------------------------------ |
+| `game_stat_invasion`      | soccer, field_hockey, lacrosse, ice_hockey | goals, assists, shots, saves                                 |
+| `game_stat_volleyball`    | volleyball                                 | kills, assists, digs, aces, blocks                           |
+| `game_stat_diamond`       | baseball, softball                         | at_bats, hits, runs, rbis, walks, strikeouts                 |
+| `game_stat_cross_country` | cross_country                              | time_seconds, place                                          |
+| `game_stat_track_field`   | track_and_field                            | event_name, result_type (time/distance), result_value, place |
+| `game_stat_swimming`      | swimming                                   | event_name, time_seconds, place                              |
+| `game_stat_golf`          | golf                                       | strokes, par_relative                                        |
+| `game_stat_tennis`        | tennis                                     | sets_won, sets_lost, match_result                            |
+| `game_stat_wrestling`     | wrestling                                  | weight_class, result, method                                 |
 
 Each sport maps to exactly one shape via `config/school.config.ts`'s
 `statShapeBySport`, which the write path (`lib/db/box-score.ts`) and the

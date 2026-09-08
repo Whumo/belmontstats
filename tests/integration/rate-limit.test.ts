@@ -32,7 +32,9 @@ describe("assertNotRateLimited", () => {
     await expect(assertNotRateLimited("test", "1.1.1.1", rule)).rejects.toThrow(
       RateLimitedError,
     );
-    await expect(assertNotRateLimited("test", "2.2.2.2", rule)).resolves.toBeUndefined();
+    await expect(
+      assertNotRateLimited("test", "2.2.2.2", rule),
+    ).resolves.toBeUndefined();
   });
 
   it("tracks different scopes independently for the same identifier", async () => {

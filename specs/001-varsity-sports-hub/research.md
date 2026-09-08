@@ -119,15 +119,22 @@ same Drizzle queries the public pages already use, and pass it directly in
 the prompt to Gemini Flash alongside the user's question.
 
 **AMENDED 2026-09-07** (founder direction): the specific model is
-`gemini-3.5-flash-lite` via `@google/genai`'s Interactions API
+`gemini-3.1-flash-lite` via `@google/genai`'s Interactions API
 (`client.interactions.create`), not the plain Flash tier — Flash-Lite is
 cheaper/faster and this feature's per-query workload (a small amount of
 public data plus one question, answered in a sentence or two) doesn't need
 Flash's extra capability. The founder initially asked for a "3.8
 Flash-Lite" variant; no such model exists as of this writing — the current
-Flash-Lite line tops out at `gemini-3.5-flash-lite` (`gemini-3.8-flash`,
+Flash-Lite line tops out at `gemini-3.1-flash-lite` (`gemini-3.8-flash`,
 without "-lite", is the newest plain-Flash release), so that's the model
-pinned here instead.
+pinned here instead. **CORRECTED 2026-09-07, same day, during Phase 6
+implementation**: this section originally named `gemini-3.5-flash-lite`,
+which doesn't exist — the installed `@google/genai@2.21.0` SDK's own typed
+model list (`node_modules/@google/genai/dist/genai.d.ts`) enumerates the
+real Flash-Lite lineup as topping out at `gemini-3.1-flash-lite` (there's
+also a `gemini-flash-lite-latest` floating alias, not used here since the
+founder's intent was a deliberate pin, not an auto-rotating one). Caught
+before any code shipped against the wrong name.
 
 **Rationale**: Already decided in `/plan-eng-review` — a single school's
 season is a few hundred rows, well within a single prompt's context window,

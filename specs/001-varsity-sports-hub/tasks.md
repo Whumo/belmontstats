@@ -215,19 +215,19 @@ npx playwright test   # 6/6 passing
 
 ### Tests for User Story 4
 
-- [ ] T051 [P] [US4] [CODE] Contract test for `POST /api/search` per `contracts/ai-search.md` (grounded answer, out-of-scope question, rate-limit) in `tests/contract/ai-search.test.ts`
-- [ ] T052 [P] [US4] [CODE] Integration test confirming search context never includes `pin_hash`, admin session data, or `ContributionRecord` fields in `tests/integration/ai-search-data-boundary.test.ts`
+- [x] T051 [P] [US4] [CODE] Contract test for `POST /api/search` per `contracts/ai-search.md` (grounded answer, out-of-scope question, rate-limit) in `tests/contract/ai-search.test.ts` — mocks only `lib/ai-search/gemini`'s `askGemini` (same DI-via-`vi.mock` pattern as the scraper's fake source), so the test never makes a real Gemini API call.
+- [x] T052 [P] [US4] [CODE] Integration test confirming search context never includes `pin_hash`, admin session data, or `ContributionRecord` fields in `tests/integration/ai-search-data-boundary.test.ts`
 
 ### Implementation for User Story 4
 
-- [ ] T053 [US4] [CODE] Implement Gemini Flash client wrapper in `lib/ai-search/gemini.ts`
-- [ ] T054 [US4] [CODE] Implement public-data-only context builder in `lib/ai-search/context.ts` (depends on T043–T045, T049 read paths)
-- [ ] T055 [US4] [CODE] Implement `POST /api/search` route with rate limiting in `app/api/search/route.ts` (depends on T019, T053, T054)
-- [ ] T056 [US4] [CODE] Implement search UI with source-link display in `app/(public)/search/page.tsx`
+- [x] T053 [US4] [CODE] Implement Gemini Flash client wrapper in `lib/ai-search/gemini.ts` — **found and fixed a research.md error while implementing this**: research.md #5 named the model `gemini-3.5-flash-lite`, which doesn't exist; the installed `@google/genai@2.21.0` SDK's own typed model list tops out its Flash-Lite lineup at `gemini-3.1-flash-lite`, which is what's actually pinned here (research.md corrected in place, same commit).
+- [x] T054 [US4] [CODE] Implement public-data-only context builder in `lib/ai-search/context.ts` (depends on T043–T045, T049 read paths) — built entirely from `getTeamSchedule`/`getBoxScoreStats`/`getAthleteSeasonRollup`'s already-public-projected return shapes, never raw table rows, which is what keeps T052 passing.
+- [x] T055 [US4] [CODE] Implement `POST /api/search` route with rate limiting in `app/api/search/route.ts` (depends on T019, T053, T054) — `lib/ai-search/search.ts` sits between the route and the Gemini client: builds the prompt, asks the model for a strict `{answer, sourceUrl}` JSON object, and discards any `sourceUrl` that isn't one of the real URLs just given to it (defends against a hallucinated link, FR-020's "working source link").
+- [x] T056 [US4] [CODE] Implement search UI with source-link display in `app/(public)/search/page.tsx`
 
 **Checkpoint**: US1–US4 independently functional.
 
-**Validation** (AI): `npm test` confirms T051–T052 pass, including the FR-021 data-boundary check.
+**Validation** (AI): **Executed and passing** (2026-09-07). `npm test` — 70/70 (was 63/63 before this phase; +7 for T051's 6 contract cases and T052's 1 data-boundary case). `npm run typecheck`, `npm run lint`, and `npm run format` all clean.
 
 ---
 

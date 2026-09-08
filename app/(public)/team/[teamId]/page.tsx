@@ -5,6 +5,7 @@ import { getTeamSchedule } from "@/lib/db/public-reads";
 import { formatSportLabel } from "@/lib/game/labels";
 import { Avatar } from "@/components/avatar";
 import { StatusPill } from "@/components/status-pill";
+import { EditGameButton } from "@/components/edit-game-button";
 
 export const revalidate = 300;
 
@@ -45,7 +46,10 @@ export default async function TeamPage({
                 >
                   {g.date} vs. {g.opponent} ({g.homeAway})
                 </Link>
-                <StatusPill status={g.status} />
+                <div className="flex items-center gap-2">
+                  <StatusPill status={g.status} />
+                  <EditGameButton gameId={g.gameId} />
+                </div>
               </li>
             ))}
           </ul>

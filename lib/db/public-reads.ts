@@ -46,6 +46,26 @@ export async function getTodaysGames(): Promise<TodayGame[]> {
   }));
 }
 
+export interface TeamListing {
+  teamId: string;
+  sport: SportName;
+  gender: Gender;
+}
+
+/** Teams index page: every team, so every team page is reachable without knowing its URL. */
+export async function getAllTeams(): Promise<TeamListing[]> {
+  const rows = await db
+    .select({ teamId: team.id, sport: team.sport, gender: team.gender })
+    .from(team)
+    .orderBy(team.sport, team.gender);
+
+  return rows.map((r) => ({
+    teamId: r.teamId,
+    sport: r.sport as SportName,
+    gender: r.gender,
+  }));
+}
+
 export interface TeamScheduleGame {
   gameId: string;
   opponent: string;

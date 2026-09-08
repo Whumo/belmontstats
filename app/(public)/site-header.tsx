@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Search } from "lucide-react";
+import { Search, Shield } from "lucide-react";
 import { Logo } from "@/components/logo";
 
 /** Sticky nav per docs/design.md "Header/nav" — only links to pages that actually exist in v1. */
@@ -16,6 +16,13 @@ export function SiteHeader() {
             className="py-1 text-gray-300 transition hover:text-maroon-light"
           >
             Home
+          </Link>
+          <Link
+            href="/teams"
+            className="flex items-center gap-1.5 py-1 text-gray-300 transition hover:text-maroon-light"
+          >
+            <Shield size={14} />
+            Teams
           </Link>
           <Link
             href="/search"

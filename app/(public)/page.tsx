@@ -3,6 +3,7 @@ import { Calendar } from "lucide-react";
 import { schoolConfig } from "@/config/school.config";
 import { getTodaysGames } from "@/lib/db/public-reads";
 import { formatSportLabel, formatStatusLabel } from "@/lib/game/labels";
+import { EditGameButton } from "@/components/edit-game-button";
 import { HeroSlideshow } from "./hero-slideshow";
 
 export const revalidate = 300;
@@ -58,12 +59,15 @@ export default async function HomePage() {
                 <span className="text-gray-500">
                   vs. {g.opponent} ({g.homeAway})
                 </span>
-                <Link
-                  href={`/box-score/${g.gameId}`}
-                  className="font-mono text-xs font-bold tracking-wide text-maroon uppercase hover:underline"
-                >
-                  {formatStatusLabel(g.status)}
-                </Link>
+                <div className="flex items-center gap-2">
+                  <Link
+                    href={`/box-score/${g.gameId}`}
+                    className="font-mono text-xs font-bold tracking-wide text-maroon uppercase hover:underline"
+                  >
+                    {formatStatusLabel(g.status)}
+                  </Link>
+                  <EditGameButton gameId={g.gameId} />
+                </div>
               </li>
             ))}
           </ul>

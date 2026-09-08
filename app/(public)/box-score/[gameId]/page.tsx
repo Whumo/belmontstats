@@ -3,6 +3,7 @@ import { getBoxScoreMeta, getBoxScoreStats } from "@/lib/db/box-score-read";
 import type { StatShape } from "@/config/school.config";
 import { formatSportLabel } from "@/lib/game/labels";
 import { StatusPill } from "@/components/status-pill";
+import { EditGameButton } from "@/components/edit-game-button";
 import { BoxScoreTable } from "./box-score-table";
 import { ShareCardButton } from "./share-card-button";
 
@@ -31,7 +32,10 @@ export default async function BoxScorePage({
               {meta.date} ({meta.homeAway})
             </p>
           </div>
-          <StatusPill status={meta.status} />
+          <div className="flex items-center gap-2">
+            <StatusPill status={meta.status} />
+            <EditGameButton gameId={gameId} />
+          </div>
         </div>
 
         {meta.status === "scheduled" && (

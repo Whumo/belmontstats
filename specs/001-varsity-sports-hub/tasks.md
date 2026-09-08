@@ -239,16 +239,16 @@ npx playwright test   # 6/6 passing
 
 ### Tests for User Story 5
 
-- [ ] T057 [P] [US5] [CODE] Unit test for share-card generation success and failure (RenderError) paths in `tests/unit/share-card.test.ts`
+- [x] T057 [P] [US5] [CODE] Unit test for share-card generation success and failure (RenderError) paths in `tests/unit/share-card.test.ts`
 
 ### Implementation for User Story 5
 
-- [ ] T058 [US5] [CODE] Implement share-card image generator in `lib/share-card/index.ts` (depends on T045 box-score data shape)
-- [ ] T059 [US5] [CODE] Wire the share button + RenderError-hides-button behavior into `app/(public)/box-score/[gameId]/page.tsx` (depends on T058, T018)
+- [x] T058 [US5] [CODE] Implement share-card image generator in `lib/share-card/index.ts` (depends on T045 box-score data shape) — built on Next's bundled `next/og` `ImageResponse` (no new dependency). **Written with `React.createElement` instead of JSX**: a `.tsx` version failed under Vitest ("jsx: preserve" in `tsconfig.json`, needed by Next's own SWC build, isn't something Vite's transform will compile) — plain `createElement` calls sidestep the mismatch and work identically under both toolchains, confirmed by both `npm run typecheck` and the unit test passing.
+- [x] T059 [US5] [CODE] Wire the share button + RenderError-hides-button behavior into `app/(public)/box-score/[gameId]/page.tsx` (depends on T058, T018) — `share-image/route.ts` (a sibling route under the game's own segment) fetches the same box-score data the page shows and calls `renderShareCard`; `share-card-button.tsx` renders it as an `<img>` whose `onError` hides the whole share section (image + download link) with no error text, matching `RenderError`'s empty `userMessage`.
 
 **Checkpoint**: US1–US5 independently functional.
 
-**Validation** (AI): `npm test` confirms T057 passes; manually confirms a forced render failure hides the button without breaking the page.
+**Validation** (AI): **Executed and passing** (2026-09-07). `npm test` — 72/72 (was 70/70; +2 for T057's success/failure cases). `npm run typecheck`, `npm run lint` (one `@next/next/no-img-element` warning suppressed inline with justification — `next/image` can't drive the required `onError`-hides-itself behavior for a dynamically-generated, possibly-failing image), and `npm run format` all clean. Manually verified live: seeded a real recorded game, started the dev server, confirmed `/box-score/[id]/share-image` returns a real 1200×630 PNG with the correct sport/opponent/date/stat line rendered, and that the same route 404s for a nonexistent game (which triggers the client's `onError` hide). Preview data was cleared from the shared DB afterward.
 
 ---
 

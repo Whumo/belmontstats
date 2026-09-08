@@ -3,6 +3,7 @@ import { getBoxScoreMeta, getBoxScoreStats } from "@/lib/db/box-score-read";
 import type { StatShape } from "@/config/school.config";
 import { formatSportLabel, formatStatusLabel } from "@/lib/game/labels";
 import { BoxScoreTable } from "./box-score-table";
+import { ShareCardButton } from "./share-card-button";
 
 export const revalidate = 300;
 
@@ -37,7 +38,10 @@ export default async function BoxScorePage({
         </p>
       )}
       {(meta.status === "stats_submitted" || meta.status === "corrected") && (
-        <BoxScoreStatsSection shape={meta.shape} gameId={gameId} />
+        <>
+          <BoxScoreStatsSection shape={meta.shape} gameId={gameId} />
+          <ShareCardButton gameId={gameId} />
+        </>
       )}
     </main>
   );

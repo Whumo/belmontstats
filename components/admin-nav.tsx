@@ -8,11 +8,16 @@ import { Menu, X } from "lucide-react";
 /**
  * Persistent admin nav bar (FR-040, FR-044, FR-045, T010): desktop shows
  * the full horizontal link row inline in the header; mobile collapses to
- * a hamburger toggle that opens the same links in a `<dialog>` — reusing
- * the native `<dialog>` element for its built-in focus-trap and
- * Escape-to-close behavior, the same pattern already established by
- * `EditGameButton`/`RevokePinButton`, rather than hand-rolling focus
- * management for FR-045's requirements.
+ * a hamburger toggle that opens the same links in a `<dialog>`, reusing
+ * the native `<dialog>` element for Escape-to-close and for making the
+ * rest of the page inert (unclickable/untabbable) while open — the same
+ * pattern `EditGameButton`/`RevokePinButton` already use. Native
+ * `<dialog>` does NOT, on its own, wrap Tab back into itself once focus
+ * reaches the last focusable element inside it — Tab instead escapes to
+ * the browser's own UI (confirmed via a Playwright test that caught this
+ * during Human Review Gate 2's manual-verification pass). The
+ * `onKeyDown` handler below adds that wrap-around explicitly, which is
+ * what FR-045's "focus-trap" requirement actually needs.
  */
 export interface AdminNavLink {
   href: string;
@@ -32,6 +37,28 @@ export function AdminNav({ links }: { links: AdminNavLink[] }) {
   function closeMenu() {
     setOpen(false);
     dialogRef.current?.close();
+  }
+
+  /** Manual Tab-wrap focus trap — see the component doc comment above. */
+  function handleDialogKeyDown(e: React.KeyboardEvent<HTMLDialogElement>) {
+    if (e.key !== "Tab" || !dialogRef.current) {
+      return;
+    }
+    const focusable = dialogRef.current.querySelectorAll<HTMLElement>(
+      "button, a[href]",
+    );
+    if (focusable.length === 0) {
+      return;
+    }
+    const first = focusable[0]!;
+    const last = focusable[focusable.length - 1]!;
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
   }
 
   const isActive = (href: string) => pathname.startsWith(href);
@@ -69,6 +96,7 @@ export function AdminNav({ links }: { links: AdminNavLink[] }) {
         id="admin-nav-menu"
         ref={dialogRef}
         onClose={() => setOpen(false)}
+        onKeyDown={handleDialogKeyDown}
         className="m-0 mt-0 w-full max-w-none border-b-2 border-maroon bg-navy p-0 text-white backdrop:bg-black/40"
       >
         <div className="flex items-center justify-between px-4 py-3">

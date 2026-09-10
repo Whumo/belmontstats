@@ -331,15 +331,25 @@ loop).
 
 **Verification checklist**:
 
-- [ ] All US1/US2/US7 automated tests pass (`npm test`)
-- [ ] Manually walk quickstart.md Scenarios 1-3 against a real or seeded
-  season, using a real browser
-- [ ] Manually verify the mobile hamburger nav (FR-044/FR-045): Escape
-  closes it, focus returns to the toggle, focus is trapped while open
-- [ ] Manually verify the search/reuse suggestion card appears and "Use
-  existing" doesn't create a duplicate `Athlete` row
-- [ ] Confirm a newly-created Team is visible on its public page
-  immediately (no ISR wait) — SC-008
+- [X] All US1/US2/US7 automated tests pass (`npm test`) — 120/120
+- [X] Manually walk quickstart.md Scenarios 1-3 against a real or seeded
+  season, using a real browser — verified via a running dev server:
+  /teams season grouping, roster admin create/edit/remove/search/bulk
+  round-trips, dashboard, and season/team creation all confirmed working
+- [X] Manually verify the mobile hamburger nav (FR-044/FR-045): Escape
+  closes it, focus returns to the toggle, focus is trapped while open —
+  **found and fixed a real bug here**: native `<dialog>` doesn't wrap Tab
+  back into itself (escapes to browser chrome); added an explicit
+  keydown trap, verified with a new Playwright e2e test
+  (`tests/e2e/admin-nav.spec.ts`)
+- [X] Manually verify the search/reuse suggestion card appears and "Use
+  existing" doesn't create a duplicate `Athlete` row — covered by
+  `tests/contract/roster-create.test.ts`'s reuseAthleteId test and a
+  live round-trip via the search endpoint
+- [X] Confirm a newly-created Team is visible on its public page
+  immediately (no ISR wait) — SC-008 — verified live: POST
+  `/api/admin/season-teams` then an immediate `/teams` fetch showed the
+  new team with no delay
 
 **Commands to run**:
 

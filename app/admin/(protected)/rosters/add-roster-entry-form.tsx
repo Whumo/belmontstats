@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 const LABEL = "flex flex-col gap-1 text-xs font-semibold text-gray-600";
@@ -8,8 +8,23 @@ const INPUT =
   "min-h-11 rounded-lg border border-gray-200 bg-gray-50 px-3 text-base outline-none focus:border-maroon";
 const PRIMARY_BUTTON =
   "font-display min-h-11 rounded-lg bg-maroon px-6 text-xs font-semibold tracking-widest text-white uppercase shadow-md transition hover:bg-maroon-light disabled:opacity-50";
+const SECONDARY_BUTTON =
+  "font-display min-h-11 rounded-lg border border-gray-200 bg-white px-4 text-xs font-semibold tracking-widest text-navy uppercase hover:bg-gray-50";
 
-/** One-at-a-time add-athlete form (T021, FR-007, FR-021) — team picked via the parent page's team picker. */
+interface SearchMatch {
+  athleteId: string;
+  firstName: string;
+  lastName: string;
+  grade: number | null;
+}
+
+/**
+ * One-at-a-time add-athlete form (T021, T029, FR-007, FR-021, FR-022
+ * AMENDED). Fires the search/reuse check on name-blur/debounce once
+ * grade is filled — a match shows a suggestion card ("Use existing"
+ * immediately adds and clears the form; "Create new instead" dismisses
+ * it and creates a new Athlete as normal).
+ */
 export function AddRosterEntryForm({ teamId }: { teamId: string }) {
   const router = useRouter();
   const [firstName, setFirstName] = useState("");
@@ -17,9 +32,35 @@ export function AddRosterEntryForm({ teamId }: { teamId: string }) {
   const [grade, setGrade] = useState("9");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [match, setMatch] = useState<SearchMatch | null>(null);
+  const [dismissed, setDismissed] = useState(false);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  function scheduleSearch(nextFirst: string, nextLast: string, nextGrade: string) {
+    if (debounceRef.current) {
+      clearTimeout(debounceRef.current);
+    }
+    setDismissed(false);
+    debounceRef.current = setTimeout(async () => {
+      if (nextFirst.trim().length === 0 || nextLast.trim().length === 0) {
+        setMatch(null);
+        return;
+      }
+      const params = new URLSearchParams({
+        name: `${nextFirst} ${nextLast}`,
+        grade: nextGrade,
+      });
+      try {
+        const response = await fetch(`/api/admin/rosters/search?${params}`);
+        const body = await response.json();
+        setMatch(body.match ?? null);
+      } catch {
+        setMatch(null);
+      }
+    }, 400);
+  }
+
+  async function createNew(reuseAthleteId: string | null) {
     setError(null);
     setSubmitting(true);
     try {
@@ -31,7 +72,7 @@ export function AddRosterEntryForm({ teamId }: { teamId: string }) {
           firstName,
           lastName,
           grade: Number(grade),
-          reuseAthleteId: null,
+          reuseAthleteId,
         }),
       });
       const body = await response.json();
@@ -41,6 +82,8 @@ export function AddRosterEntryForm({ teamId }: { teamId: string }) {
       setFirstName("");
       setLastName("");
       setGrade("9");
+      setMatch(null);
+      setDismissed(false);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
@@ -49,57 +92,102 @@ export function AddRosterEntryForm({ teamId }: { teamId: string }) {
     }
   }
 
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    await createNew(null);
+  }
+
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_auto_auto]"
-    >
-      <label htmlFor="firstName" className={LABEL}>
-        First name
-        <input
-          id="firstName"
-          value={firstName}
-          onChange={(e) => setFirstName(e.target.value)}
-          required
-          className={INPUT}
-        />
-      </label>
-      <label htmlFor="lastName" className={LABEL}>
-        Last name
-        <input
-          id="lastName"
-          value={lastName}
-          onChange={(e) => setLastName(e.target.value)}
-          required
-          className={INPUT}
-        />
-      </label>
-      <label htmlFor="grade" className={LABEL}>
-        Grade
-        <select
-          id="grade"
-          value={grade}
-          onChange={(e) => setGrade(e.target.value)}
-          className={INPUT}
-        >
-          <option value="9">9</option>
-          <option value="10">10</option>
-          <option value="11">11</option>
-          <option value="12">12</option>
-        </select>
-      </label>
-      <button
-        type="submit"
-        disabled={submitting}
-        className={`${PRIMARY_BUTTON} self-end`}
+    <div className="space-y-3">
+      <form
+        onSubmit={handleSubmit}
+        className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_auto_auto]"
       >
-        {submitting ? "Adding..." : "Add"}
-      </button>
-      {error && (
-        <p role="alert" className="col-span-full text-sm text-red-600">
-          {error}
-        </p>
+        <label htmlFor="firstName" className={LABEL}>
+          First name
+          <input
+            id="firstName"
+            value={firstName}
+            onChange={(e) => {
+              setFirstName(e.target.value);
+              scheduleSearch(e.target.value, lastName, grade);
+            }}
+            required
+            className={INPUT}
+          />
+        </label>
+        <label htmlFor="lastName" className={LABEL}>
+          Last name
+          <input
+            id="lastName"
+            value={lastName}
+            onChange={(e) => {
+              setLastName(e.target.value);
+              scheduleSearch(firstName, e.target.value, grade);
+            }}
+            required
+            className={INPUT}
+          />
+        </label>
+        <label htmlFor="grade" className={LABEL}>
+          Grade
+          <select
+            id="grade"
+            value={grade}
+            onChange={(e) => {
+              setGrade(e.target.value);
+              scheduleSearch(firstName, lastName, e.target.value);
+            }}
+            className={INPUT}
+          >
+            <option value="9">9</option>
+            <option value="10">10</option>
+            <option value="11">11</option>
+            <option value="12">12</option>
+          </select>
+        </label>
+        <button
+          type="submit"
+          disabled={submitting}
+          className={`${PRIMARY_BUTTON} self-end`}
+        >
+          {submitting ? "Adding..." : "Add"}
+        </button>
+        {error && (
+          <p role="alert" className="col-span-full text-sm text-red-600">
+            {error}
+          </p>
+        )}
+      </form>
+
+      {match && !dismissed && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3">
+          <p className="text-sm text-gray-700">
+            Found an existing athlete:{" "}
+            <span className="font-semibold text-navy">
+              {match.firstName} {match.lastName}
+            </span>{" "}
+            (Grade {match.grade ?? "—"})
+          </p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => createNew(match.athleteId)}
+              disabled={submitting}
+              className={SECONDARY_BUTTON}
+            >
+              Use existing
+            </button>
+            <button
+              type="button"
+              onClick={() => setDismissed(true)}
+              className={SECONDARY_BUTTON}
+            >
+              Create new instead
+            </button>
+          </div>
+        </div>
       )}
-    </form>
+    </div>
   );
 }

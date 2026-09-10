@@ -1,8 +1,10 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db/client";
-import { athlete, contributionRecord, rosterEntry } from "@/schema";
+import { athlete, contributionRecord, rosterEntry, team } from "@/schema";
 import { EmptyNameError, InvalidGradeError, RecordNotFoundError } from "@/lib/errors";
 import { safeRevalidatePath } from "@/lib/cache/revalidate";
+import { formatSportLabel } from "@/lib/game/labels";
+import type { SportName } from "@/config/school.config";
 
 export interface AdminRosterEntry {
   athleteId: string;
@@ -171,6 +173,150 @@ export async function editRosterEntry(input: EditRosterEntryInput): Promise<void
     });
   });
   safeRevalidatePath(`/team/${input.teamId}`);
+}
+
+export interface SearchAthleteMatch {
+  athleteId: string;
+  firstName: string;
+  lastName: string;
+  grade: number | null;
+}
+
+/**
+ * T027 (US7, FR-022, Section 2A): exact, case-insensitive, whitespace-
+ * trimmed match on `(firstName + " " + lastName, grade)`. 2+ matches are
+ * treated identically to zero matches (contracts/roster-admin.md) — the
+ * caller never receives a disambiguation list.
+ */
+export async function searchAthlete(
+  name: string,
+  grade: number,
+): Promise<SearchAthleteMatch | null> {
+  const normalizedName = name.trim().toLowerCase().replace(/\s+/g, " ");
+  const matches = await db
+    .select({
+      athleteId: athlete.id,
+      firstName: athlete.firstName,
+      lastName: athlete.lastName,
+      grade: athlete.grade,
+    })
+    .from(athlete)
+    .where(
+      and(
+        sql`lower(trim(${athlete.firstName}) || ' ' || trim(${athlete.lastName})) = ${normalizedName}`,
+        eq(athlete.grade, grade),
+      ),
+    );
+  return matches.length === 1 ? matches[0]! : null;
+}
+
+export interface BulkImportLine {
+  line: string;
+  status: "added" | "failed";
+  athleteId?: string;
+  reason?: string;
+}
+
+/**
+ * T030 (US7, FR-021 AMENDED): one `name,grade` line per athlete, no
+ * header row. Each line is validated and committed independently — NOT
+ * one all-or-nothing transaction (plan.md's ARCH-005/006 Constitution
+ * Check) — a malformed line never blocks a valid one elsewhere in the
+ * same paste. No search/reuse step: every valid line always creates a
+ * new Athlete (FR-021, FR-022's carve-out).
+ */
+export async function bulkImportRoster(
+  teamId: string,
+  paste: string,
+  ipAddress: string,
+): Promise<BulkImportLine[]> {
+  const lines = paste
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0);
+
+  const results: BulkImportLine[] = [];
+  for (const line of lines) {
+    try {
+      const commaIndex = line.lastIndexOf(",");
+      if (commaIndex === -1) {
+        throw new Error("Missing comma");
+      }
+      const namePart = line.slice(0, commaIndex).trim();
+      const gradePart = line.slice(commaIndex + 1).trim();
+      const spaceIndex = namePart.lastIndexOf(" ");
+      if (spaceIndex === -1) {
+        throw new Error("Name must include first and last name");
+      }
+      const firstName = namePart.slice(0, spaceIndex).trim();
+      const lastName = namePart.slice(spaceIndex + 1).trim();
+      const grade = Number(gradePart);
+
+      validateName(firstName, lastName);
+      validateGrade(grade);
+
+      const { athleteId } = await createRosterEntry({
+        teamId,
+        firstName,
+        lastName,
+        grade,
+        reuseAthleteId: null,
+        ipAddress,
+      });
+      results.push({ line, status: "added", athleteId });
+    } catch (error) {
+      const reason =
+        error instanceof EmptyNameError || error instanceof InvalidGradeError
+          ? error.userMessage
+          : error instanceof Error
+            ? error.message
+            : "Invalid line";
+      results.push({ line, status: "failed", reason });
+    }
+  }
+  return results;
+}
+
+export interface RosterDashboardTeam {
+  teamId: string;
+  label: string;
+  count: number;
+}
+
+export interface RosterDashboard {
+  needsRoster: RosterDashboardTeam[];
+  started: RosterDashboardTeam[];
+}
+
+/** T036 (US7, FR-023): groups every Team by zero vs. ≥1 RosterEntry. */
+export async function getRosterDashboard(): Promise<RosterDashboard> {
+  const rows = await db
+    .select({
+      teamId: team.id,
+      sport: team.sport,
+      gender: team.gender,
+      count: sql<number>`count(${rosterEntry.athleteId})::int`,
+    })
+    .from(team)
+    .leftJoin(rosterEntry, eq(rosterEntry.teamId, team.id))
+    .groupBy(team.id, team.sport, team.gender)
+    .orderBy(team.sport, team.gender);
+
+  const needsRoster: RosterDashboardTeam[] = [];
+  const started: RosterDashboardTeam[] = [];
+  for (const row of rows) {
+    const entry = {
+      teamId: row.teamId,
+      label: formatSportLabel(row.sport as SportName, row.gender),
+      count: row.count,
+    };
+    if (row.count === 0) {
+      needsRoster.push(entry);
+    } else {
+      started.push(entry);
+    }
+  }
+  return { needsRoster, started };
 }
 
 export interface RemoveRosterEntryInput {

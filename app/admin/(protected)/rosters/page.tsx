@@ -1,9 +1,12 @@
 import Link from "next/link";
+import { schoolConfig } from "@/config/school.config";
 import { getAllTeams, type SeasonType } from "@/lib/db/public-reads";
-import { getTeamRosterForAdmin } from "@/lib/db/roster-admin";
+import { getRosterDashboard, getTeamRosterForAdmin } from "@/lib/db/roster-admin";
 import { formatSportLabel } from "@/lib/game/labels";
-import { AddRosterEntryForm } from "./add-roster-entry-form";
+import { AddTeamForm } from "./add-team-form";
+import { RosterEntryPanel } from "./roster-entry-panel";
 import { RosterEntryRow } from "./roster-entry-row";
+import { RosterDashboardSection } from "./roster-dashboard";
 
 export const dynamic = "force-dynamic";
 
@@ -14,10 +17,11 @@ const SEASON_HEADINGS: Record<SeasonType, string> = {
 };
 
 /**
- * Admin roster entry (T021, FR-007, FR-041): team picker + one-at-a-time
- * add-athlete form + edit/remove per existing entry. Bulk paste, search/
- * reuse, season/team creation, and the completion dashboard are US7
- * additions (Phase 5) to this same route.
+ * Admin roster entry (T021/T029/T032/T035/T038, FR-007, FR-019, FR-021,
+ * FR-022, FR-023, FR-041): team picker, one-at-a-time + bulk-paste entry
+ * (with search/reuse), season/team creation, and the roster-completion
+ * dashboard, all on this one screen (per contracts/roster-admin.md and
+ * `docs/v2/v2-design.md`'s "4 capabilities, 2 routes" framing).
  */
 export default async function RostersPage({
   searchParams,
@@ -25,13 +29,27 @@ export default async function RostersPage({
   searchParams: Promise<{ teamId?: string }>;
 }) {
   const { teamId } = await searchParams;
-  const teams = await getAllTeams();
+  const [teams, dashboard] = await Promise.all([
+    getAllTeams(),
+    getRosterDashboard(),
+  ]);
   const selectedTeam = teamId ? teams.find((t) => t.teamId === teamId) : null;
   const roster = selectedTeam ? await getTeamRosterForAdmin(selectedTeam.teamId) : [];
 
   return (
     <>
       <h1 className="athletic-title text-2xl font-bold text-navy">Rosters</h1>
+
+      <RosterDashboardSection dashboard={dashboard} />
+
+      <section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+        <h2 className="font-display text-sm font-semibold tracking-wider text-navy uppercase">
+          Add a team
+        </h2>
+        <div className="mt-3">
+          <AddTeamForm sports={schoolConfig.sports} />
+        </div>
+      </section>
 
       <section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
         <h2 className="font-display text-sm font-semibold tracking-wider text-navy uppercase">
@@ -59,10 +77,10 @@ export default async function RostersPage({
         <>
           <section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
             <h2 className="font-display text-sm font-semibold tracking-wider text-navy uppercase">
-              Add an athlete — {formatSportLabel(selectedTeam.sport, selectedTeam.gender)}
+              Add athletes — {formatSportLabel(selectedTeam.sport, selectedTeam.gender)}
             </h2>
             <div className="mt-3">
-              <AddRosterEntryForm teamId={selectedTeam.teamId} />
+              <RosterEntryPanel teamId={selectedTeam.teamId} />
             </div>
           </section>
 

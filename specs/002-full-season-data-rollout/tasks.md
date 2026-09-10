@@ -260,57 +260,57 @@ full admin surface an administrator uses every season, not just this one.
 
 ### Tests for User Story 7
 
-- [ ] T023 [P] [US7] [CODE] Contract test for `POST /api/admin/
+- [X] T023 [P] [US7] [CODE] Contract test for `POST /api/admin/
   rosters/bulk` (per-line result list, one malformed line among valid
   ones) in `tests/contract/roster-bulk.test.ts`
-- [ ] T024 [P] [US7] [CODE] Contract test for `GET /api/admin/
+- [X] T024 [P] [US7] [CODE] Contract test for `GET /api/admin/
   rosters/search` (exact match, no-match, 2+-ambiguous-treated-as-no-match)
   in `tests/contract/roster-search.test.ts`
-- [ ] T025 [P] [US7] [CODE] Contract test for `POST /api/admin/
+- [X] T025 [P] [US7] [CODE] Contract test for `POST /api/admin/
   season-teams` (create, duplicate rejection, invalid-sport rejection,
   on-demand revalidation) in `tests/contract/season-team-create.test.ts`
-- [ ] T026 [P] [US7] [CODE] Integration test: roster-completion dashboard
+- [X] T026 [P] [US7] [CODE] Integration test: roster-completion dashboard
   correctly lists a zero-entry team as "needs a roster" and shows positive
   confirmation copy once all teams have ≥1 entry, in `tests/integration/
   roster-dashboard.test.ts`
 
 ### Implementation for User Story 7
 
-- [ ] T027 [US7] [CODE] Add `searchAthlete` to `lib/db/roster-admin.ts`:
+- [X] T027 [US7] [CODE] Add `searchAthlete` to `lib/db/roster-admin.ts`:
   exact case-insensitive, whitespace-trimmed name+grade match; 2+ matches
   treated as no-match (FR-022, Section 2A) — depends on T019
-- [ ] T028 [US7] [CODE] Implement `GET /api/admin/rosters/search` route
+- [X] T028 [US7] [CODE] Implement `GET /api/admin/rosters/search` route
   per `contracts/roster-admin.md`
-- [ ] T029 [US7] [CODE] Wire the search/reuse suggestion card into
+- [X] T029 [US7] [CODE] Wire the search/reuse suggestion card into
   `app/admin/(protected)/rosters/page.tsx`'s one-at-a-time form: fires on
   name-blur/debounce + grade filled; "Use existing" immediately adds and
   clears the form, "Create new instead" dismisses (FR-022 AMENDED,
   `docs/v2/v2-design.md`)
-- [ ] T030 [US7] [CODE] Add `bulkImportRoster` to `lib/db/roster-admin.ts`:
+- [X] T030 [US7] [CODE] Add `bulkImportRoster` to `lib/db/roster-admin.ts`:
   per-line independent validation and commit — each row's own writes
   (Athlete + RosterEntry) are one short transaction, but the batch as a
   whole is deliberately NOT one transaction (ARCH-005/006-compliant per
   plan.md's Constitution Check, not an exception to it — a bad row must
   not block valid ones, FR-021), returns the per-line result list — no
   search/reuse step
-- [ ] T031 [US7] [CODE] Implement `POST /api/admin/rosters/bulk` route
-- [ ] T032 [US7] [CODE] Add the one-at-a-time/bulk-paste segmented toggle
+- [X] T031 [US7] [CODE] Implement `POST /api/admin/rosters/bulk` route
+- [X] T032 [US7] [CODE] Add the one-at-a-time/bulk-paste segmented toggle
   and bulk-paste textarea + line-by-line result list to `rosters/page.tsx`
   (FR-021 AMENDED)
-- [ ] T033 [US7] [CODE] Add `createSeasonTeam` to `lib/db/
+- [X] T033 [US7] [CODE] Add `createSeasonTeam` to `lib/db/
   season-team-admin.ts`: validates sport/gender against `schoolConfig`,
   creates/reuses `Season` by `(label, seasonType)`, creates `Team`, calls
   `safeRevalidatePath` for the affected public pages (FR-019, FR-020
   AMENDED)
-- [ ] T034 [US7] [CODE] Implement `POST /api/admin/season-teams` route
-- [ ] T035 [US7] [CODE] Add the "add a team" action + inline "created and
+- [X] T034 [US7] [CODE] Implement `POST /api/admin/season-teams` route
+- [X] T035 [US7] [CODE] Add the "add a team" action + inline "created and
   live" success message (no redirect) to `rosters/page.tsx`
-- [ ] T036 [US7] [CODE] Add `getRosterDashboard` to `lib/db/
+- [X] T036 [US7] [CODE] Add `getRosterDashboard` to `lib/db/
   roster-admin.ts`: groups every Team by zero vs. ≥1 `RosterEntry`
   (FR-023)
-- [ ] T037 [US7] [CODE] Implement `GET /api/admin/rosters/dashboard`
+- [X] T037 [US7] [CODE] Implement `GET /api/admin/rosters/dashboard`
   route
-- [ ] T038 [US7] [CODE] Add the dashboard section to `rosters/page.tsx`:
+- [X] T038 [US7] [CODE] Add the dashboard section to `rosters/page.tsx`:
   "Needs a roster"/"Started" grouped team pills, positive confirmation
   copy when empty, each pill clickable to jump into that team's entry
   form pre-selected (FR-023 AMENDED, design review Pass 7)

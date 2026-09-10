@@ -168,4 +168,92 @@ describe("syncTeamSchedule", () => {
 
     expect(fakeSource.fetchSchedule).not.toHaveBeenCalled();
   });
+
+  // T048 (US8 IRON RULE, eng-review Finding 2): a manual "sync now"
+  // trigger racing the cron for the same team can make two concurrent
+  // upserts see no existing row for the same new externalSourceId, then
+  // both attempt to INSERT — one wins, one hits a real unique-constraint
+  // violation. The old code wrapped the *entire* per-team game loop in
+  // one try/catch, so that one violation would silently drop every
+  // other game in whichever run hit it. Per-row isolation means each
+  // upsert's failure is independent.
+  it("a concurrent-race unique-constraint failure on one game doesn't drop that run's other games", async () => {
+    const [seasonRow] = await db
+      .insert(season)
+      .values({
+        label: "Test Season",
+        startDate: "2020-01-01",
+        endDate: "2099-12-31",
+        seasonType: "fall",
+      })
+      .returning();
+    await db
+      .insert(team)
+      .values({ sport: "soccer", gender: "boys", seasonId: seasonRow!.id });
+
+    const sourceA: ExternalScheduleSource = {
+      fetchSchedule: vi.fn().mockResolvedValue([
+        {
+          externalSourceId: "race-dup",
+          opponent: "Racing Opponent",
+          date: "2026-09-20",
+          homeAway: "home",
+        },
+        {
+          externalSourceId: "call-a-good",
+          opponent: "Call A's Own Game",
+          date: "2026-09-21",
+          homeAway: "home",
+        },
+      ]),
+    };
+    const sourceB: ExternalScheduleSource = {
+      fetchSchedule: vi.fn().mockResolvedValue([
+        {
+          externalSourceId: "race-dup",
+          opponent: "Racing Opponent",
+          date: "2026-09-20",
+          homeAway: "home",
+        },
+        {
+          externalSourceId: "call-b-good",
+          opponent: "Call B's Own Game",
+          date: "2026-09-22",
+          homeAway: "home",
+        },
+      ]),
+    };
+    const consoleErrorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+
+    await Promise.all([
+      syncTeamSchedule(sourceA, "soccer", "boys", "https://example.com/a"),
+      syncTeamSchedule(sourceB, "soccer", "boys", "https://example.com/b"),
+    ]);
+
+    // Both calls' own unique game must exist despite one of the two
+    // calls hitting a real race failure on "race-dup".
+    const callAGame = await db
+      .select()
+      .from(game)
+      .where(eq(game.externalSourceId, "call-a-good"));
+    const callBGame = await db
+      .select()
+      .from(game)
+      .where(eq(game.externalSourceId, "call-b-good"));
+    expect(callAGame).toHaveLength(1);
+    expect(callBGame).toHaveLength(1);
+
+    // Exactly one "race-dup" game exists — the race resolved to one
+    // winner, not zero (both failed) or two (the unique constraint was
+    // bypassed).
+    const raceGame = await db
+      .select()
+      .from(game)
+      .where(eq(game.externalSourceId, "race-dup"));
+    expect(raceGame).toHaveLength(1);
+
+    consoleErrorSpy.mockRestore();
+  });
 });

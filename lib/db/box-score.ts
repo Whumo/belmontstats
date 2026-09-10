@@ -2,9 +2,18 @@ import { eq } from "drizzle-orm";
 import { safeRevalidatePath } from "@/lib/cache/revalidate";
 import { db } from "@/lib/db/client";
 import { contributionRecord, game, team } from "@/schema";
+import { gameStatSwimming } from "@/schema/stats/swimming";
+import { gameStatDiving } from "@/schema/stats/diving";
+import { gameStatCrossCountry } from "@/schema/stats/cross-country";
+import { gameStatTrackField } from "@/schema/stats/track-field";
 import { statShapeBySport, type SportName } from "@/config/school.config";
 import {
+  canEnterStats,
+  getEffectiveGameStatus,
+} from "@/lib/game/effective-status";
+import {
   EmptySubmissionError,
+  EntryNotEligibleError,
   RecordNotFoundError,
   TransactionAbortedError,
 } from "@/lib/errors";
@@ -23,7 +32,7 @@ export interface SubmitBoxScoreInput {
 
 export interface SubmitBoxScoreResult {
   gameId: string;
-  gameStatus: "stats_submitted" | "corrected";
+  gameStatus: "stats_submitted" | "corrected" | "stats_synced";
   contributionId: string;
 }
 
@@ -44,6 +53,9 @@ export async function submitBoxScore(
   }
 
   const { sport, teamId } = await getGameContext(input.gameId);
+  // FR-031/FR-047 defense-in-depth: entry-page-data.ts already blocks
+  // the read path (404), but the write path re-checks independently in
+  // case a request bypasses the page (e.g. a replayed/direct API call).
   const shape = statShapeBySport[sport];
   const { table, rows } = buildStatRows(shape, input.gameId, input.stats);
 
@@ -71,7 +83,12 @@ async function getGameContext(
   gameId: string,
 ): Promise<{ sport: SportName; teamId: string }> {
   const rows = await db
-    .select({ sport: team.sport, teamId: team.id })
+    .select({
+      sport: team.sport,
+      teamId: team.id,
+      gameStatus: game.gameStatus,
+      date: game.date,
+    })
     .from(game)
     .innerJoin(team, eq(game.teamId, team.id))
     .where(eq(game.id, gameId))
@@ -80,7 +97,12 @@ async function getGameContext(
   if (!row) {
     throw new RecordNotFoundError("Game");
   }
-  return { sport: row.sport as SportName, teamId: row.teamId };
+  const sport = row.sport as SportName;
+  const effectiveStatus = getEffectiveGameStatus(row.gameStatus, row.date, sport);
+  if (!canEnterStats(effectiveStatus, sport)) {
+    throw new EntryNotEligibleError();
+  }
+  return { sport, teamId: row.teamId };
 }
 
 async function runSubmissionTransaction(
@@ -94,17 +116,37 @@ async function runSubmissionTransaction(
       .from(game)
       .where(eq(game.id, input.gameId))
       .limit(1);
+    const isSyncedEdit = currentGame?.gameStatus === "stats_synced";
     const isEdit =
+      isSyncedEdit ||
       currentGame?.gameStatus === "stats_submitted" ||
       currentGame?.gameStatus === "corrected";
-    const newStatus = isEdit ? "corrected" : "stats_submitted";
+    // T069 (contracts/stat-sync.md "Sync vs. edit precedence"): a human
+    // edit of an already-synced game stays stats_synced, not corrected —
+    // that value is reserved for a human's own initial submission.
+    const newStatus = isSyncedEdit
+      ? "stats_synced"
+      : isEdit
+        ? "corrected"
+        : "stats_submitted";
 
-    await tx.delete(table).where(eq(table.gameId, input.gameId));
-    if (rows.length > 0) {
-      // `rows` is shaped correctly for whichever table `buildStatRows` chose
-      // (lib/db/stat-shapes.ts) — the cast just bridges the union-table type
-      // Drizzle can't narrow generically across `StatTable`.
-      await tx.insert(table).values(rows as never[]);
+    if (isSyncedEdit) {
+      // Per-row upsert, not delete-then-insert-all: a synced game's
+      // correction touches one athlete's line at a time (FR-047), and a
+      // full replace would silently wipe every other athlete's already-
+      // synced result the human didn't happen to re-enter in this
+      // submission.
+      for (const row of rows) {
+        await upsertSyncedRow(tx, table, row);
+      }
+    } else {
+      await tx.delete(table).where(eq(table.gameId, input.gameId));
+      if (rows.length > 0) {
+        // `rows` is shaped correctly for whichever table `buildStatRows`
+        // chose (lib/db/stat-shapes.ts) — the cast just bridges the
+        // union-table type Drizzle can't narrow generically across `StatTable`.
+        await tx.insert(table).values(rows as never[]);
+      }
     }
 
     await tx
@@ -129,4 +171,70 @@ async function runSubmissionTransaction(
       contributionId: contribution!.id,
     };
   });
+}
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/**
+ * Upserts one row for a `stats_synced` game's correction (T069) — keyed
+ * on each auto-synced shape's natural conflict target, the same targets
+ * `lib/scraper/stat-sync.ts` upserts against. Only the 4 auto-synced
+ * shapes can ever reach `stats_synced` (FR-031), so this only needs to
+ * handle those four.
+ */
+async function upsertSyncedRow(
+  tx: Tx,
+  table: StatTable,
+  row: Record<string, unknown>,
+): Promise<void> {
+  if (table === gameStatSwimming) {
+    await tx
+      .insert(gameStatSwimming)
+      .values(row as never)
+      .onConflictDoUpdate({
+        target: [
+          gameStatSwimming.gameId,
+          gameStatSwimming.athleteId,
+          gameStatSwimming.eventName,
+        ],
+        set: { timeSeconds: row.timeSeconds as number, place: row.place as number | null },
+      });
+  } else if (table === gameStatDiving) {
+    await tx
+      .insert(gameStatDiving)
+      .values(row as never)
+      .onConflictDoUpdate({
+        target: [
+          gameStatDiving.gameId,
+          gameStatDiving.athleteId,
+          gameStatDiving.eventName,
+        ],
+        set: { judgedScore: row.judgedScore as number, place: row.place as number | null },
+      });
+  } else if (table === gameStatCrossCountry) {
+    await tx
+      .insert(gameStatCrossCountry)
+      .values(row as never)
+      .onConflictDoUpdate({
+        target: [gameStatCrossCountry.gameId, gameStatCrossCountry.athleteId],
+        set: { timeSeconds: row.timeSeconds as number, place: row.place as number | null },
+      });
+  } else if (table === gameStatTrackField) {
+    await tx
+      .insert(gameStatTrackField)
+      .values(row as never)
+      .onConflictDoUpdate({
+        target: [
+          gameStatTrackField.gameId,
+          gameStatTrackField.athleteId,
+          gameStatTrackField.eventName,
+        ],
+        set: {
+          resultType: row.resultType as "time" | "distance",
+          resultValue: row.resultValue as number,
+          place: row.place as number | null,
+        },
+      });
+  }
+  // No other shape can reach stats_synced (FR-031) — nothing else to handle.
 }

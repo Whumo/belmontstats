@@ -421,35 +421,35 @@ MaxPreps adapter" decision.
 
 ### Tests for User Story 8
 
-- [ ] T045 [P] [US8] [CODE] Unit test: `sync_status` atomic lock
+- [X] T045 [P] [US8] [CODE] Unit test: `sync_status` atomic lock
   acquisition (`UPDATE ... WHERE locked_at IS NULL`) correctly serializes
   two concurrent callers — one succeeds, one gets zero rows — in `tests/
   unit/sync-lock.test.ts` (research.md #1)
-- [ ] T046 [P] [US8] [CODE] Integration test: a fake `ExternalStatSource`
+- [X] T046 [P] [US8] [CODE] Integration test: a fake `ExternalStatSource`
   result matching an existing Game attaches stats and sets
   `stats_synced`; a result with no matching Game creates nothing, in
   `tests/integration/stat-sync.test.ts` (SC-013, FR-027/028)
-- [ ] T047 [P] [US8] [CODE] Integration test: the 3 call sites (AI search
+- [X] T047 [P] [US8] [CODE] Integration test: the 3 call sites (AI search
   context, public box-score page, admin games list) correctly treat
   `stats_synced` as "has stats," in `tests/integration/
   stats-synced-gating.test.ts` (`contracts/stat-sync.md`)
-- [ ] T048 [P] [US8] [CODE] Regression test (IRON RULE): restructured
+- [X] T048 [P] [US8] [CODE] Regression test (IRON RULE): restructured
   `syncTeamSchedule`/`upsertGame` proves the existing single-cron-trigger
   behavior from 001 is unchanged, in `tests/integration/scraper.test.ts`
-- [ ] T049 [P] [US8] [CODE] Integration test: a human edit of a
+- [X] T049 [P] [US8] [CODE] Integration test: a human edit of a
   `stats_synced` game via the FR-047 flow succeeds, keeps status
   `stats_synced` (not `corrected`), and survives a later re-sync of the
   same event without being overwritten, in `tests/integration/
   synced-game-edit.test.ts` (`contracts/stat-sync.md` "Sync vs. edit
   precedence")
-- [ ] T050 [P] [US8] [CODE] Integration test: `/entry/[gameId]` returns
+- [X] T050 [P] [US8] [CODE] Integration test: `/entry/[gameId]` returns
   404/blocked for a `no_data_available` game on one of the 4 auto-synced
   sports; `EditGameButton` does not render for it, in `tests/
   integration/entry-page-eligibility.test.ts` (FR-031, FR-047)
 
 ### Implementation for User Story 8 — Schema & Status Machine
 
-- [ ] T051 [US8] [CODE] Document Belmont's indoor track standard event
+- [X] T051 [US8] [CODE] Document Belmont's indoor track standard event
   list (excludes events requiring outdoor space, e.g. throws/some jumps;
   adds indoor-specific events, e.g. a 55m/300m dash), distinct from the
   existing outdoor list, in `schema/design-notes.md` (mirrors 001's T011
@@ -457,76 +457,76 @@ MaxPreps adapter" decision.
   (T059/`stat-sync.ts` and T081's real parser) produces; drives no
   manual entry-form UI since none exists for track under this feature
   (closes `/speckit-analyze` finding E1)
-- [ ] T052 [US8] [CODE] Add `"diving"` to `StatShape` in
+- [X] T052 [US8] [CODE] Add `"diving"` to `StatShape` in
   `config/school.config.ts`
-- [ ] T053 [US8] [CODE] Extend `GameStatus` type in `lib/game/
+- [X] T053 [US8] [CODE] Extend `GameStatus` type in `lib/game/
   effective-status.ts` to include `no_data_available`, `stats_synced`;
   add their labels ("No data available", "Auto-synced") to `lib/game/
   labels.ts` (FR-034, FR-036)
-- [ ] T054 [US8] [CODE] Update the 3 call sites named in `contracts/
+- [X] T054 [US8] [CODE] Update the 3 call sites named in `contracts/
   stat-sync.md`: `lib/ai-search/context.ts:42`, `app/(public)/box-score/
   [gameId]/page.tsx:54`, `app/admin/(protected)/games/page.tsx`'s
   `STATUS_ORDER`/`groupByStatus` — each also accepts `stats_synced`
   (FR-036)
-- [ ] T055 [US8] [CODE] Add `buildDivingRows` (mirrors
+- [X] T055 [US8] [CODE] Add `buildDivingRows` (mirrors
   `buildSwimmingRows`, substitutes `judgedScore` for `timeSeconds`) to
   `lib/db/stat-shapes.ts`; add matching `selectDivingLog` to `lib/rollup/
   index.ts`
 
 ### Implementation for User Story 8 — Sync Pipeline
 
-- [ ] T056 [US8] [CODE] Implement `lib/scraper/sync-lock.ts`: `acquireLock`
+- [X] T056 [US8] [CODE] Implement `lib/scraper/sync-lock.ts`: `acquireLock`
   (conditional UPDATE), `releaseLock`, `recordSuccess` against
   `sync_status` (research.md #1)
-- [ ] T057 [US8] [CODE] Restructure `syncTeamSchedule`/`upsertGame` in
+- [X] T057 [US8] [CODE] Restructure `syncTeamSchedule`/`upsertGame` in
   `lib/scraper/sync.ts` for per-row failure isolation (FR-046) — depends
   on T048's regression test existing first
-- [ ] T058 [US8] [CODE] Add `ExternalStatSource`/`ExternalStatResult` to
+- [X] T058 [US8] [CODE] Add `ExternalStatSource`/`ExternalStatResult` to
   `lib/scraper/types.ts` per `data-model.md` (FR-035)
-- [ ] T059 [US8] [CODE] Implement `lib/scraper/stat-sync.ts`: matches by
+- [X] T059 [US8] [CODE] Implement `lib/scraper/stat-sync.ts`: matches by
   `(team, date)`, never creates a Game, applies the sync-vs-edit
   precedence rule (`contracts/stat-sync.md`), spaced by FR-048's fixed
   request delay — depends on T058
-- [ ] T060 [P] [US8] [CODE] Stub `lib/scraper/swimcloud-source.ts`
+- [X] T060 [P] [US8] [CODE] Stub `lib/scraper/swimcloud-source.ts`
   implementing `ExternalStatSource` (KNOWN GAP pattern, matching
   `maxpreps-source.ts` — real markup parsing deferred to Phase 8, closed
   by US9's T085)
-- [ ] T061 [P] [US8] [CODE] Stub `lib/scraper/milesplit-source.ts`
+- [X] T061 [P] [US8] [CODE] Stub `lib/scraper/milesplit-source.ts`
   implementing `ExternalStatSource` (same KNOWN GAP pattern; per-meet
   enumeration logic per CEO review cross-model tension 3)
-- [ ] T062 [US8] [CODE] Implement `POST /api/admin/sync/[source]`
+- [X] T062 [US8] [CODE] Implement `POST /api/admin/sync/[source]`
   (manual trigger, lock-guarded, inline success/failure) and `GET /api/
   admin/sync/status` per `contracts/sync-status.md`
-- [ ] T063 [US8] [CODE] Implement `/api/cron/sync-swimcloud` and `/api/
+- [X] T063 [US8] [CODE] Implement `/api/cron/sync-swimcloud` and `/api/
   cron/sync-milesplit` routes (`CRON_SECRET`-guarded, same pattern as
   `/api/cron/sync-schedule`); add both to `vercel.json`'s `crons` array
   on a weekly schedule (FR-029)
 
 ### Implementation for User Story 8 — Admin UI & Entry-Form Extension
 
-- [ ] T064 [US8] [CODE] Build `app/admin/(protected)/sync/page.tsx`:
+- [X] T064 [US8] [CODE] Build `app/admin/(protected)/sync/page.tsx`:
   SwimCloud/MileSplit manual-trigger buttons with inline loading/success/
   failure state, sync-health warning banner (FR-030 AMENDED, FR-038
   AMENDED, `docs/v2/v2-design.md`)
-- [ ] T065 [US8] [CODE] Add "Sync" link to the admin nav bar (T010) now
+- [X] T065 [US8] [CODE] Add "Sync" link to the admin nav bar (T010) now
   that `/admin/sync` exists
-- [ ] T066 [US8] [CODE] Add `"diving"` as a third `EventFieldsProps`
+- [X] T066 [US8] [CODE] Add `"diving"` as a third `EventFieldsProps`
   shape value in `app/entry/[gameId]/event-fields.tsx`: no time/distance
   toggle, value label becomes "Judged Score" (research.md #3); add
   `"diving"` to `entry-form.tsx`'s `EVENT_SHAPES`
-- [ ] T067 [US8] [CODE] Add the FR-047 eligibility check to `lib/db/
+- [X] T067 [US8] [CODE] Add the FR-047 eligibility check to `lib/db/
   entry-page-data.ts`: for the 4 auto-synced sports, return `null` when
   `gameStatus` is `no_data_available` (or `scheduled`, meaning never
   synced) — allowed when `stats_synced`
-- [ ] T068 [US8] [CODE] Update `EditGameButton` (or its call sites) to
+- [X] T068 [US8] [CODE] Update `EditGameButton` (or its call sites) to
   not render for a `no_data_available`/never-synced game on the 4
   auto-synced sports (FR-047, mirrors T067's page-level check as
   defense-in-depth at the link level)
-- [ ] T069 [US8] [CODE] Update `lib/db/box-score.ts`'s write path: for a
+- [X] T069 [US8] [CODE] Update `lib/db/box-score.ts`'s write path: for a
   `stats_synced` game, an edit keeps status `stats_synced` (not
   `corrected`) — sport/current-status-aware branch, per `contracts/
   stat-sync.md`'s divergence note
-- [ ] T070 [US8] [CODE] Update the box-score page to render swimming and
+- [X] T070 [US8] [CODE] Update the box-score page to render swimming and
   diving as two independent sections for swim & dive games (FR-037)
 
 **Checkpoint**: All P1/P2 user stories complete — the full live-season

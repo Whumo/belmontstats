@@ -39,7 +39,11 @@ export async function buildSearchContext(): Promise<SearchContextEntry[]> {
 
     const shape = statShapeBySport[schedule.sport];
     for (const g of schedule.games) {
-      if (g.status !== "stats_submitted" && g.status !== "corrected") {
+      if (
+        g.status !== "stats_submitted" &&
+        g.status !== "corrected" &&
+        g.status !== "stats_synced"
+      ) {
         continue;
       }
       const stats = await getBoxScoreStats(shape, g.gameId);

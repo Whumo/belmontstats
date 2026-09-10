@@ -16,7 +16,7 @@ export interface EntryFormProps {
 type FlatState = Record<string, Record<string, string>>; // athleteId -> fieldName -> raw value
 type EventsState = Record<string, EventEntry[]>; // athleteId -> events
 
-const EVENT_SHAPES = new Set<StatShape>(["trackAndField", "swimming"]);
+const EVENT_SHAPES = new Set<StatShape>(["trackAndField", "swimming", "diving"]);
 
 const CARD = "rounded-2xl border border-gray-100 bg-white p-6 shadow-sm";
 const LABEL = "flex flex-col gap-1 text-xs font-semibold text-gray-600";
@@ -67,7 +67,7 @@ export function EntryForm({ gameId, shape, roster }: EntryFormProps) {
     e.preventDefault();
     setError(null);
 
-    const stats = buildStats(isEventShape, roster, flatState, eventsState);
+    const stats = buildStats(shape, isEventShape, roster, flatState, eventsState);
     if (stats.length === 0) {
       setError("Enter at least one statistic before submitting");
       return;
@@ -98,7 +98,7 @@ export function EntryForm({ gameId, shape, roster }: EntryFormProps) {
         role="status"
         className={`${CARD} text-center font-semibold text-navy`}
       >
-        {success.gameStatus === "corrected"
+        {success.gameStatus === "corrected" || success.gameStatus === "stats_synced"
           ? "Correction saved."
           : "Box score saved."}{" "}
         Thank you!
@@ -154,7 +154,7 @@ export function EntryForm({ gameId, shape, roster }: EntryFormProps) {
           </legend>
           {isEventShape ? (
             <EventFields
-              shape={shape as "trackAndField" | "swimming"}
+              shape={shape as "trackAndField" | "swimming" | "diving"}
               events={eventsState[a.id] ?? []}
               onChange={(events) =>
                 setEventsState((s) => ({ ...s, [a.id]: events }))
@@ -190,6 +190,7 @@ export function EntryForm({ gameId, shape, roster }: EntryFormProps) {
 }
 
 function buildStats(
+  shape: StatShape,
   isEventShape: boolean,
   roster: EntryPageAthlete[],
   flatState: FlatState,
@@ -207,12 +208,23 @@ function buildStats(
         {
           athleteId: a.id,
           statFields: {
-            events: events.map((ev) => ({
-              eventName: ev.eventName,
-              resultType: ev.resultType,
-              resultValue: Number(ev.resultValue),
-              ...(ev.place ? { place: Number(ev.place) } : {}),
-            })),
+            events: events.map((ev) =>
+              // Diving has no resultType toggle — always a judged score,
+              // matching buildDivingRows's expected field name
+              // (lib/db/stat-shapes.ts).
+              shape === "diving"
+                ? {
+                    eventName: ev.eventName,
+                    judgedScore: Number(ev.resultValue),
+                    ...(ev.place ? { place: Number(ev.place) } : {}),
+                  }
+                : {
+                    eventName: ev.eventName,
+                    resultType: ev.resultType,
+                    resultValue: Number(ev.resultValue),
+                    ...(ev.place ? { place: Number(ev.place) } : {}),
+                  },
+            ),
           },
         },
       ];
@@ -246,7 +258,7 @@ interface SubmitInput {
 
 interface SubmitResult {
   gameId: string;
-  gameStatus: "stats_submitted" | "corrected";
+  gameStatus: "stats_submitted" | "corrected" | "stats_synced";
   contributionId: string;
 }
 

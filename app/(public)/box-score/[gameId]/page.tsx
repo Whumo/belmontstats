@@ -34,7 +34,7 @@ export default async function BoxScorePage({
           </div>
           <div className="flex items-center gap-2">
             <StatusPill status={meta.status} />
-            <EditGameButton gameId={gameId} status={meta.status} />
+            <EditGameButton gameId={gameId} status={meta.status} sport={meta.sport} />
           </div>
         </div>
 
@@ -62,11 +62,34 @@ export default async function BoxScorePage({
         )}
       </section>
 
-      {(meta.status === "stats_submitted" || meta.status === "corrected") && (
+      {(meta.status === "stats_submitted" ||
+        meta.status === "corrected" ||
+        meta.status === "stats_synced") && (
         <>
-          <section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
-            <BoxScoreStatsSection shape={meta.shape} gameId={gameId} />
-          </section>
+          {meta.sport === "swimming" ? (
+            // FR-037: swim & dive needs both shapes simultaneously for one
+            // Team, rendered as two independent sections — not routed
+            // through the single-shape-per-sport `meta.shape` lookup every
+            // other sport uses (data-model.md gameStatDiving section).
+            <>
+              <section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+                <h2 className="font-display mb-3 text-sm font-semibold tracking-wider text-navy uppercase">
+                  Swimming
+                </h2>
+                <BoxScoreStatsSection shape="swimming" gameId={gameId} />
+              </section>
+              <section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+                <h2 className="font-display mb-3 text-sm font-semibold tracking-wider text-navy uppercase">
+                  Diving
+                </h2>
+                <BoxScoreStatsSection shape="diving" gameId={gameId} />
+              </section>
+            </>
+          ) : (
+            <section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+              <BoxScoreStatsSection shape={meta.shape} gameId={gameId} />
+            </section>
+          )}
           <ShareCardButton gameId={gameId} />
         </>
       )}

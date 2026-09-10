@@ -102,6 +102,16 @@ interface SportOffering {
    * team URLs — see the KNOWN GAP note in lib/scraper/maxpreps-source.ts.
    */
   maxPrepsTeamUrl: string | null;
+  /**
+   * NEW (002-full-season-data-rollout, FR-017/SC-003, Phase 8 T072/T073):
+   * only meaningful for cross_country/track/outdoor_track
+   * (mileSplitTeamUrl) and swimming (swimCloudTeamUrl) respectively —
+   * `null` everywhere else. Left blank until Phase 8 resolves Belmont's
+   * real team/meet-page URLs, same deferred-URL-resolution pattern as
+   * `maxPrepsTeamUrl`.
+   */
+  mileSplitTeamUrl?: string | null;
+  swimCloudTeamUrl?: string | null;
 }
 
 export const schoolConfig = {
@@ -133,16 +143,28 @@ export const schoolConfig = {
       sport: "cross_country",
       genders: ["boys", "girls"],
       maxPrepsTeamUrl: null,
+      mileSplitTeamUrl: null,
     },
     // Indoor/outdoor Track split (FR-002, FR-049) — two independent teams,
     // not one team competing in two seasons.
-    { sport: "track", genders: ["boys", "girls"], maxPrepsTeamUrl: null },
+    {
+      sport: "track",
+      genders: ["boys", "girls"],
+      maxPrepsTeamUrl: null,
+      mileSplitTeamUrl: null,
+    },
     {
       sport: "outdoor_track",
       genders: ["boys", "girls"],
       maxPrepsTeamUrl: null,
+      mileSplitTeamUrl: null,
     },
-    { sport: "swimming", genders: ["boys", "girls"], maxPrepsTeamUrl: null },
+    {
+      sport: "swimming",
+      genders: ["boys", "girls"],
+      maxPrepsTeamUrl: null,
+      swimCloudTeamUrl: null,
+    },
     { sport: "tennis", genders: ["boys", "girls"], maxPrepsTeamUrl: null },
     { sport: "rugby", genders: ["boys", "girls"], maxPrepsTeamUrl: null },
   ] satisfies SportOffering[],

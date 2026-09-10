@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Pencil } from "lucide-react";
 import { canEnterStats, type GameStatus } from "@/lib/game/effective-status";
+import type { SportName } from "@/config/school.config";
 
 /**
  * A small edit icon shown wherever a game appears (home, team schedule,
@@ -12,14 +13,18 @@ import { canEnterStats, type GameStatus } from "@/lib/game/effective-status";
  * the full entry page (lib/auth/pin.ts's real check runs there too).
  *
  * Renders nothing for a `no_data_available`/`final_score_only` game
- * (T015, FR-006/FR-018/FR-047) — no PIN-entry flow ever exists for these.
+ * (T015, FR-006/FR-018), or for any status but `stats_synced` on the 4
+ * auto-synced sports (T068, FR-031/FR-047) — no from-scratch PIN-entry
+ * flow exists for those sports at all, only the post-sync correction path.
  */
 export function EditGameButton({
   gameId,
   status,
+  sport,
 }: {
   gameId: string;
   status: GameStatus;
+  sport: SportName;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const router = useRouter();
@@ -27,7 +32,7 @@ export function EditGameButton({
   const [error, setError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
 
-  if (!canEnterStats(status)) {
+  if (!canEnterStats(status, sport)) {
     return null;
   }
 

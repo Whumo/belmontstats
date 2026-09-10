@@ -48,7 +48,11 @@ export default async function TeamPage({
                 </Link>
                 <div className="flex items-center gap-2">
                   <StatusPill status={g.status} />
-                  <EditGameButton gameId={g.gameId} status={g.status} />
+                  <EditGameButton
+                    gameId={g.gameId}
+                    status={g.status}
+                    sport={data.sport}
+                  />
                 </div>
               </li>
             ))}

@@ -1,0 +1,79 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
+import { db } from "@/lib/db/client";
+import { game } from "@/schema";
+import { buildSearchContext } from "@/lib/ai-search/context";
+import { getBoxScoreMeta } from "@/lib/db/box-score-read";
+import { syncStatsForTeam } from "@/lib/scraper/stat-sync";
+import { resetDb } from "../helpers/db";
+import { seedAthlete, seedGame } from "../helpers/seed";
+
+/**
+ * T047 (US8, contracts/stat-sync.md's 3-call-site list): a `stats_synced`
+ * game is treated as "has stats," same as `stats_submitted`/`corrected`.
+ * Covers `lib/ai-search/context.ts` and `lib/db/box-score-read.ts`'s
+ * status computation directly; the box-score page's own JSX branch and
+ * the admin games page's 7-value grouping (already exercised structurally
+ * since Phase 2) are verified manually against a running dev server.
+ */
+describe("stats_synced gating", () => {
+  beforeEach(async () => {
+    await resetDb();
+  });
+
+  it("buildSearchContext includes a stats_synced game's box score", async () => {
+    const { gameId, teamId } = await seedGame({
+      sport: "swimming",
+      gender: "girls",
+      gameStatus: "scheduled",
+      date: "2026-09-20",
+    });
+    await seedAthlete(teamId, { firstName: "Jane", lastName: "Doe" });
+
+    await syncStatsForTeam(teamId, "swimming", [
+      {
+        date: "2026-09-20",
+        opponent: "Test Opponent",
+        athleteResults: [
+          {
+            athleteName: "Jane Doe",
+            eventName: "100m Freestyle",
+            resultValue: 58.2,
+            resultType: "time",
+          },
+        ],
+      },
+    ]);
+
+    const [updatedGame] = await db.select().from(game).where(eq(game.id, gameId));
+    expect(updatedGame?.gameStatus).toBe("stats_synced");
+
+    const context = await buildSearchContext();
+    const serialized = JSON.stringify(context);
+    expect(serialized).toContain("Jane");
+    expect(serialized).toContain("100m Freestyle");
+  });
+
+  it("getBoxScoreMeta reports stats_synced (not scheduled/no_data_available) after a sync attaches results", async () => {
+    const { gameId, teamId } = await seedGame({
+      sport: "cross_country",
+      gender: "boys",
+      gameStatus: "scheduled",
+      date: "2026-10-01",
+    });
+    await seedAthlete(teamId, { firstName: "Known", lastName: "Runner" });
+
+    await syncStatsForTeam(teamId, "cross_country", [
+      {
+        date: "2026-10-01",
+        opponent: "Test Opponent",
+        athleteResults: [
+          { athleteName: "Known Runner", eventName: "5K", resultValue: 1020 },
+        ],
+      },
+    ]);
+
+    const meta = await getBoxScoreMeta(gameId);
+    expect(meta?.status).toBe("stats_synced");
+  });
+});

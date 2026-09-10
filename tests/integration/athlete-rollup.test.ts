@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { submitBoxScore } from "@/lib/db/box-score";
 import { getAthleteSeasonRollup } from "@/lib/rollup";
+import { syncStatsForTeam } from "@/lib/scraper/stat-sync";
 import { resetDb } from "../helpers/db";
 import { addToRoster, seedAthlete, seedGame } from "../helpers/seed";
 
@@ -65,12 +66,17 @@ describe("getAthleteSeasonRollup", () => {
       firstName: "Alex",
       lastName: "Multi",
     });
-    const trackGame = await seedGame({
-      sport: "track",
+    // Tennis, not Track — Track/Outdoor Track/swimming/cross_country are
+    // all auto-synced sports as of this feature (FR-031) and can no
+    // longer receive a crew's manual submitBoxScore entry at all; this
+    // test is about multi-sport attribution generically, not Track
+    // specifically (that's covered by the indoor/outdoor Track test below).
+    const tennisGame = await seedGame({
+      sport: "tennis",
       gender: "girls",
       gameStatus: "awaiting_stats",
     });
-    await addToRoster(athleteId, trackGame.teamId);
+    await addToRoster(athleteId, tennisGame.teamId);
 
     await submitBoxScore({
       gameId: soccerGame.gameId,
@@ -81,16 +87,12 @@ describe("getAthleteSeasonRollup", () => {
       ipAddress: "127.0.0.1",
     });
     await submitBoxScore({
-      gameId: trackGame.gameId,
+      gameId: tennisGame.gameId,
       contributorName: "Coach",
       stats: [
         {
           athleteId,
-          statFields: {
-            events: [
-              { eventName: "100m", resultType: "time", resultValue: 12.5 },
-            ],
-          },
+          statFields: { matchResult: "win", setsWon: 2, setsLost: 0 },
         },
       ],
       ipAddress: "127.0.0.1",
@@ -103,12 +105,18 @@ describe("getAthleteSeasonRollup", () => {
     expect(rollup!.gamesRecorded).toBe(2);
 
     const soccer = rollup!.teams.find((t) => t.sport === "soccer");
-    const track = rollup!.teams.find((t) => t.sport === "track");
+    const tennis = rollup!.teams.find((t) => t.sport === "tennis");
     expect(soccer?.summary).toEqual({
       kind: "totals",
       totals: { goals: 1, assists: 0, shots: 2, saves: 0 },
     });
-    expect(track?.summary.kind).toBe("log");
+    expect(tennis?.summary).toEqual({
+      kind: "record",
+      wins: 1,
+      losses: 0,
+      setsWon: 2,
+      setsLost: 0,
+    });
   });
 
   it("partial season: states the true X-of-Y rather than presenting a partial record as complete", async () => {
@@ -191,13 +199,16 @@ describe("getAthleteSeasonRollup", () => {
   // T016 (US1, FR-002, Acceptance Scenario 2): indoor Track and Outdoor
   // Track are independent SportName values / Team rows — no special-case
   // code exists to combine them, so this just confirms that structural
-  // fact holds for a real multi-sport athlete.
+  // fact holds for a real multi-sport athlete. Both are auto-synced
+  // sports (FR-031) — results arrive via syncStatsForTeam, never a
+  // crew's manual submitBoxScore entry.
   it("treats indoor Track and Outdoor Track as two independent team memberships, never combined", async () => {
     const indoorGame = await seedGame({
       sport: "track",
       gender: "girls",
-      gameStatus: "awaiting_stats",
+      gameStatus: "scheduled",
       seasonType: "winter",
+      date: "2027-01-10",
     });
     const athleteId = await seedAthlete(indoorGame.teamId, {
       firstName: "Riley",
@@ -206,41 +217,40 @@ describe("getAthleteSeasonRollup", () => {
     const outdoorGame = await seedGame({
       sport: "outdoor_track",
       gender: "girls",
-      gameStatus: "awaiting_stats",
+      gameStatus: "scheduled",
       seasonType: "spring",
+      date: "2027-04-10",
     });
     await addToRoster(athleteId, outdoorGame.teamId);
 
-    await submitBoxScore({
-      gameId: indoorGame.gameId,
-      contributorName: "Coach",
-      stats: [
-        {
-          athleteId,
-          statFields: {
-            events: [
-              { eventName: "55m", resultType: "time", resultValue: 7.2 },
-            ],
+    await syncStatsForTeam(indoorGame.teamId, "track", [
+      {
+        date: "2027-01-10",
+        opponent: "Test Opponent",
+        athleteResults: [
+          {
+            athleteName: "Riley Sprinter",
+            eventName: "55m",
+            resultValue: 7.2,
+            resultType: "time",
           },
-        },
-      ],
-      ipAddress: "127.0.0.1",
-    });
-    await submitBoxScore({
-      gameId: outdoorGame.gameId,
-      contributorName: "Coach",
-      stats: [
-        {
-          athleteId,
-          statFields: {
-            events: [
-              { eventName: "100m", resultType: "time", resultValue: 12.9 },
-            ],
+        ],
+      },
+    ]);
+    await syncStatsForTeam(outdoorGame.teamId, "outdoor_track", [
+      {
+        date: "2027-04-10",
+        opponent: "Test Opponent",
+        athleteResults: [
+          {
+            athleteName: "Riley Sprinter",
+            eventName: "100m",
+            resultValue: 12.9,
+            resultType: "time",
           },
-        },
-      ],
-      ipAddress: "127.0.0.1",
-    });
+        ],
+      },
+    ]);
 
     const rollup = await getAthleteSeasonRollup(athleteId);
     expect(rollup).not.toBeNull();

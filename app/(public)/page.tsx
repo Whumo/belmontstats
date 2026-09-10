@@ -66,7 +66,11 @@ export default async function HomePage() {
                   >
                     {formatStatusLabel(g.status)}
                   </Link>
-                  <EditGameButton gameId={g.gameId} status={g.status} />
+                  <EditGameButton
+                    gameId={g.gameId}
+                    status={g.status}
+                    sport={g.sport}
+                  />
                 </div>
               </li>
             ))}

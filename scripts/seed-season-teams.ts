@@ -15,16 +15,16 @@
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
-import { season, team } from "../schema";
+import { season, syncStatus, team } from "../schema";
 import type { Gender, SportName } from "../config/school.config";
 
 // Inlined rather than importing lib/db/client.ts: that module (and the
 // rest of app code) uses the `@/*` tsconfig path alias, which Next.js's
 // bundler resolves but a plain `node` process running this standalone
-// script does not — this feature adds no new dependency (plan.md
-// Constitution Check), so no tsx/ts-node/path-alias loader is added
-// just to make scripts/ resolve `@/`. Scripts import schema/config by
-// relative path instead, which don't use the alias internally.
+// script does not. Scripts run under `tsx` (a dev-only exception to
+// plan.md's "no new dependency" claim, approved mid-implementation —
+// see git history) but still import schema/config by relative path for
+// consistency with the other scripts in this directory.
 if (!process.env.DATABASE_URL) {
   throw new Error("DATABASE_URL environment variable is required");
 }
@@ -133,6 +133,14 @@ async function seedTeam(assignment: TeamAssignment): Promise<"created" | "skippe
   return "created";
 }
 
+/** T005's other seed step: sync_status's 2 fixed rows (one per source), both starting unlocked/never-synced. */
+async function seedSyncStatus(): Promise<void> {
+  await db
+    .insert(syncStatus)
+    .values([{ source: "swimcloud" }, { source: "milesplit" }])
+    .onConflictDoNothing();
+}
+
 async function main() {
   let created = 0;
   let skipped = 0;
@@ -147,8 +155,9 @@ async function main() {
       `${result === "created" ? "Created" : "Skipped (exists)"}: ${assignment.gender} ${assignment.sport} (${assignment.seasonType})`,
     );
   }
+  await seedSyncStatus();
   console.log(
-    `\nDone: ${created} team(s) created, ${skipped} already existed. ${ASSIGNMENTS.length} total combinations.`,
+    `\nDone: ${created} team(s) created, ${skipped} already existed. ${ASSIGNMENTS.length} total combinations. sync_status rows ensured.`,
   );
   process.exit(0);
 }

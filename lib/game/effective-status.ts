@@ -50,12 +50,19 @@ export function getEffectiveGameStatus(
 }
 
 /**
- * Whether a game's PIN-protected stat-entry flow (crew's initial
- * submission, or FR-047's synced-game correction) should ever be offered
- * for its current effective status. `no_data_available` and
- * `final_score_only` are both permanent, no-entry states (T015).
+ * Whether a game's PIN-protected stat-entry flow should ever be offered
+ * for its current effective status (T015, T068, FR-031/FR-047).
+ * `no_data_available` and `final_score_only` are both permanent,
+ * no-entry states regardless of sport. The 4 auto-synced sports are
+ * stricter still: FR-031 disallows a human's *initial* from-scratch
+ * entry for them entirely — only `stats_synced` (a script populated
+ * this game; FR-047's correction path) is ever enterable, never
+ * `scheduled`/`awaiting_stats` the way every other sport allows.
  */
-export function canEnterStats(status: GameStatus): boolean {
+export function canEnterStats(status: GameStatus, sport: SportName): boolean {
+  if (AUTO_SYNCED_SPORTS.has(sport)) {
+    return status === "stats_synced";
+  }
   return status !== "no_data_available" && status !== "final_score_only";
 }
 

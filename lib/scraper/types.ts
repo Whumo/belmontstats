@@ -15,7 +15,7 @@ export interface ExternalGame {
  * — the actually-specifiable, testable part of FR-013/014/015 — can be unit
  * and integration tested against a fake source, without depending on a
  * real external site's markup (research.md scope: MaxPreps per
- * docs/eng-review.md).
+ * docs/v1/v1-eng-review.md).
  */
 export interface ExternalScheduleSource {
   fetchSchedule(input: {
@@ -23,4 +23,46 @@ export interface ExternalScheduleSource {
     gender: Gender;
     teamSourceUrl: string;
   }): Promise<ExternalGame[]>;
+}
+
+/** NEW (FR-046, research.md #1, 002-full-season-data-rollout) — matches schema/sync-status.ts's `sync_source` enum. */
+export type SyncSource = "swimcloud" | "milesplit";
+
+/**
+ * NEW (FR-035, 002-full-season-data-rollout, data-model.md
+ * ExternalStatSource section): per-athlete result from an ongoing sync
+ * OR a historical backfill. Never implies creating a Game — that
+ * decision belongs to the consumer (`stat-sync.ts` never creates one;
+ * the backfill scripts do, per contracts/stat-sync.md).
+ */
+export interface ExternalStatResult {
+  /** Joins to Game via (team, date) per FR-026's dedup key. */
+  date: string;
+  opponent: string;
+  athleteResults: {
+    /** Matched against RosterEntry by name; unmatched → logged, not blocking (Edge Cases). */
+    athleteName: string;
+    eventName: string;
+    resultValue: number;
+    /** Omitted for diving (always a judged score, never a time/distance choice). */
+    resultType?: "time" | "distance";
+    place?: number;
+  }[];
+}
+
+/**
+ * Boundary interface for "wherever per-athlete stat results come from"
+ * (SwimCloud, MileSplit) — mirrors `ExternalScheduleSource`'s shape
+ * exactly, same testable-against-a-fake-source reasoning (research.md
+ * #2). Both `swimcloud-source.ts` and `milesplit-source.ts` implement
+ * this once for two different consumers: the ongoing sync
+ * (`stat-sync.ts`, attach-only) and the historical backfill scripts
+ * (create-if-missing) — see contracts/stat-sync.md.
+ */
+export interface ExternalStatSource {
+  fetchResults(input: {
+    sport: SportName;
+    gender: Gender;
+    teamSourceUrl: string;
+  }): Promise<ExternalStatResult[]>;
 }

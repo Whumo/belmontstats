@@ -64,16 +64,27 @@ describe("getEffectiveGameStatus", () => {
 });
 
 describe("canEnterStats", () => {
-  it("disallows entry for final_score_only and no_data_available", () => {
-    expect(canEnterStats("final_score_only")).toBe(false);
-    expect(canEnterStats("no_data_available")).toBe(false);
+  it("disallows entry for final_score_only and no_data_available on a normal sport", () => {
+    expect(canEnterStats("final_score_only", "field_hockey")).toBe(false);
+    expect(canEnterStats("no_data_available", "soccer")).toBe(false);
   });
 
-  it("allows entry for every other status", () => {
-    expect(canEnterStats("scheduled")).toBe(true);
-    expect(canEnterStats("awaiting_stats")).toBe(true);
-    expect(canEnterStats("stats_submitted")).toBe(true);
-    expect(canEnterStats("corrected")).toBe(true);
-    expect(canEnterStats("stats_synced")).toBe(true);
+  it("allows entry for every other status on a normal crew-entry sport", () => {
+    expect(canEnterStats("scheduled", "soccer")).toBe(true);
+    expect(canEnterStats("awaiting_stats", "soccer")).toBe(true);
+    expect(canEnterStats("stats_submitted", "soccer")).toBe(true);
+    expect(canEnterStats("corrected", "soccer")).toBe(true);
+  });
+
+  // T068 (US8, FR-031/FR-047): the 4 auto-synced sports never allow a
+  // human's initial from-scratch entry — only the post-sync correction
+  // path (stats_synced) is ever enterable.
+  it("only allows entry for stats_synced on the 4 auto-synced sports", () => {
+    for (const sport of ["swimming", "cross_country", "track", "outdoor_track"] as const) {
+      expect(canEnterStats("scheduled", sport)).toBe(false);
+      expect(canEnterStats("awaiting_stats", sport)).toBe(false);
+      expect(canEnterStats("no_data_available", sport)).toBe(false);
+      expect(canEnterStats("stats_synced", sport)).toBe(true);
+    }
   });
 });

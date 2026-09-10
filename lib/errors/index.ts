@@ -25,6 +25,17 @@ export class InvalidPinError extends AppError {
   }
 }
 
+/** FR-031/FR-047: the 4 auto-synced sports have no from-scratch entry — only a stats_synced game is ever editable. */
+export class EntryNotEligibleError extends AppError {
+  constructor() {
+    super(
+      "This game's status does not allow stat entry",
+      403,
+      "This game cannot be edited",
+    );
+  }
+}
+
 export class RateLimitedError extends AppError {
   constructor() {
     super(

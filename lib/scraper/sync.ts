@@ -35,7 +35,19 @@ export async function syncAllSchedules(
   }
 }
 
-/** Exported for direct per-team testing/resync, independent of schoolConfig's URL list. */
+/**
+ * Exported for direct per-team testing/resync, independent of
+ * schoolConfig's URL list.
+ *
+ * T057 (US8 IRON RULE, eng-review Finding 2): the per-team fetch and
+ * each game's upsert are now separate failure domains. Previously one
+ * try/catch wrapped the whole `for` loop, so a single upsert throwing
+ * (e.g. a unique-constraint race between two overlapping sync runs for
+ * the same team) silently dropped every other game in that run. Each
+ * upsert is now independently caught and alerted, matching the same
+ * "one bad row doesn't block the rest" principle FR-021 already applies
+ * to bulk roster import.
+ */
 export async function syncTeamSchedule(
   source: ExternalScheduleSource,
   sport: SportName,
@@ -47,21 +59,25 @@ export async function syncTeamSchedule(
     return; // no team configured for the current season yet — not a failure
   }
 
+  let externalGames;
   try {
-    const externalGames = await source.fetchSchedule({
-      sport,
-      gender,
-      teamSourceUrl,
-    });
-    for (const externalGame of externalGames) {
-      await upsertGame(teamId, externalGame);
-    }
+    externalGames = await source.fetchSchedule({ sport, gender, teamSourceUrl });
   } catch (error) {
     alertScraperFailure({ sport, gender, error });
+    return;
+  }
+
+  for (const externalGame of externalGames) {
+    try {
+      await upsertGame(teamId, externalGame);
+    } catch (error) {
+      alertScraperFailure({ sport, gender, error });
+    }
   }
 }
 
-async function findCurrentTeamId(
+/** Exported for reuse by run-sync.ts (the SwimCloud/MileSplit stat pipeline) — same "current season's team" lookup. */
+export async function findCurrentTeamId(
   sport: SportName,
   gender: Gender,
 ): Promise<string | null> {

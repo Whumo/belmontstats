@@ -6,6 +6,7 @@ import {
   type SportName,
   type StatShape,
 } from "@/config/school.config";
+import { canEnterStats, getEffectiveGameStatus } from "@/lib/game/effective-status";
 
 export interface EntryPageAthlete {
   id: string;
@@ -22,7 +23,15 @@ export interface EntryPageData {
   roster: EntryPageAthlete[];
 }
 
-/** Read-side data for the PIN-gated entry form — never exposes pin_hash. */
+/**
+ * Read-side data for the PIN-gated entry form — never exposes pin_hash.
+ * T067 (FR-047): for the 4 auto-synced sports, returns `null` (→ 404)
+ * for a `no_data_available`/never-synced game — no from-scratch entry
+ * exists for these sports at all, only the post-sync correction path
+ * once a game reaches `stats_synced`. This is the page-level check;
+ * `EditGameButton` (T068) is the link-level defense-in-depth for the
+ * same rule.
+ */
 export async function getEntryPageData(
   gameId: string,
 ): Promise<EntryPageData | null> {
@@ -30,6 +39,7 @@ export async function getEntryPageData(
     .select({
       opponent: game.opponent,
       date: game.date,
+      gameStatus: game.gameStatus,
       sport: team.sport,
       teamId: team.id,
     })
@@ -43,6 +53,16 @@ export async function getEntryPageData(
     return null;
   }
 
+  const sport = gameRow.sport as SportName;
+  const effectiveStatus = getEffectiveGameStatus(
+    gameRow.gameStatus,
+    gameRow.date,
+    sport,
+  );
+  if (!canEnterStats(effectiveStatus, sport)) {
+    return null;
+  }
+
   const roster = await db
     .select({
       id: athlete.id,
@@ -53,7 +73,6 @@ export async function getEntryPageData(
     .innerJoin(athlete, eq(rosterEntry.athleteId, athlete.id))
     .where(eq(rosterEntry.teamId, gameRow.teamId));
 
-  const sport = gameRow.sport as SportName;
   return {
     gameId,
     opponent: gameRow.opponent,

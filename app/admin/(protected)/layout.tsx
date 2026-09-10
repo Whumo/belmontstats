@@ -8,7 +8,10 @@ import { AdminNav, type AdminNavLink } from "@/components/admin-nav";
  * Sync), not 4 — added here once their routes exist (US2/US7's T022,
  * US8's T065), not all at once.
  */
-const ADMIN_NAV_LINKS: AdminNavLink[] = [{ href: "/admin/games", label: "Games" }];
+const ADMIN_NAV_LINKS: AdminNavLink[] = [
+  { href: "/admin/games", label: "Games" },
+  { href: "/admin/rosters", label: "Rosters" },
+];
 
 /**
  * Wraps every admin route except /admin/login (a sibling outside this

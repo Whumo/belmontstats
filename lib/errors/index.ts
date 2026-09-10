@@ -107,6 +107,68 @@ export class AISearchUnavailableError extends AppError {
   }
 }
 
+export class EmptyNameError extends AppError {
+  constructor() {
+    super("Roster entry name was empty", 400, "Name required");
+  }
+}
+
+export class InvalidGradeError extends AppError {
+  constructor() {
+    super("Grade must be 9-12", 400, "Grade must be 9-12");
+  }
+}
+
+export class InvalidSportError extends AppError {
+  constructor() {
+    super(
+      "Sport/gender combination not in schoolConfig",
+      400,
+      "That sport/gender combination isn't configured yet",
+    );
+  }
+}
+
+export class DuplicateTeamError extends AppError {
+  constructor() {
+    super(
+      "A team for this sport/gender/season already exists",
+      409,
+      "This team already exists for that season",
+    );
+  }
+}
+
+export class SyncInProgressError extends AppError {
+  constructor() {
+    super(
+      "A sync for this source is already running",
+      409,
+      "A sync for this source is already running — try again in a moment",
+    );
+  }
+}
+
+export class SourceUnreachableError extends AppError {
+  constructor(sourceName: string) {
+    super(
+      `Could not reach ${sourceName}`,
+      502,
+      `Couldn't reach ${sourceName} — try again later`,
+    );
+  }
+}
+
+export class SourceParseError extends AppError {
+  constructor(sourceName: string) {
+    super(
+      `${sourceName}'s page format could not be parsed`,
+      502,
+      `${sourceName}'s page format has changed and couldn't be read`,
+    );
+  }
+}
+
 /**
  * Maps any thrown error to an API-safe `{ status, body }` pair. Unknown
  * (non-AppError) errors never leak their message to the client (SEC-002/

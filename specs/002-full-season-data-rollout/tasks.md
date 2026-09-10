@@ -219,28 +219,28 @@ import and search/reuse land in US7).
 
 ### Tests for User Story 2
 
-- [ ] T017 [P] [US2] [CODE] Contract test for `POST /api/admin/rosters`
+- [X] T017 [P] [US2] [CODE] Contract test for `POST /api/admin/rosters`
   (one-at-a-time create) in `tests/contract/roster-create.test.ts`
   (`contracts/roster-admin.md`)
-- [ ] T018 [P] [US2] [CODE] Integration test: adding an athlete via the
+- [X] T018 [P] [US2] [CODE] Integration test: adding an athlete via the
   admin screen makes them appear on the team's public roster page, in
   `tests/integration/roster-entry.test.ts`
 
 ### Implementation for User Story 2
 
-- [ ] T019 [US2] [CODE] Implement `lib/db/roster-admin.ts`:
+- [X] T019 [US2] [CODE] Implement `lib/db/roster-admin.ts`:
   `createRosterEntry` (one-at-a-time, no search/reuse yet — that's US7),
   `editRosterEntry`, `removeRosterEntry`, each writing a
   `ContributionRecord` (ARCH-002)
-- [ ] T020 [US2] [CODE] Implement `POST /api/admin/rosters` route in
+- [X] T020 [US2] [CODE] Implement `POST /api/admin/rosters` route in
   `app/api/admin/rosters/route.ts` per `contracts/roster-admin.md`
   (create-only for now)
-- [ ] T021 [US2] [CODE] Build `app/admin/(protected)/rosters/page.tsx`:
+- [X] T021 [US2] [CODE] Build `app/admin/(protected)/rosters/page.tsx`:
   team picker, one-at-a-time add-athlete form (name + grade select),
   edit/remove per existing entry — reuses the existing card-shell/button
   vocabulary (FR-043), mobile vs. desktop layouts per FR-044/`docs/v2/
   v2-design.md`
-- [ ] T022 [US2] [CODE] Add "Rosters" link to the admin nav bar (T010) now
+- [X] T022 [US2] [CODE] Add "Rosters" link to the admin nav bar (T010) now
   that `/admin/rosters` exists
 
 **Checkpoint**: US1 + US2 — an administrator can build a full fall roster

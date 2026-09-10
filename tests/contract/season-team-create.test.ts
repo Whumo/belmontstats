@@ -21,10 +21,8 @@ function postSeasonTeam(body: unknown, cookieValue?: string): Promise<Response> 
 const VALID_BODY = {
   sport: "soccer",
   gender: "girls",
-  seasonLabel: "Fall 2027",
   seasonType: "fall" as const,
-  startDate: "2027-09-01",
-  endDate: "2027-11-15",
+  year: 2027,
 };
 
 describe("POST /api/admin/season-teams", () => {

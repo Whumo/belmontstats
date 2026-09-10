@@ -15,9 +15,16 @@ export interface SportOption {
   genders: Gender[];
 }
 
+const CURRENT_YEAR = new Date().getFullYear();
+const YEAR_OPTIONS = [CURRENT_YEAR - 1, CURRENT_YEAR, CURRENT_YEAR + 1, CURRENT_YEAR + 2];
+
 /**
  * "Add a team" action (T035, FR-019, FR-020 AMENDED): season/team
- * creation for an already-configured sport/gender. Shows an inline
+ * creation for an already-configured sport/gender. Takes a season type
+ * + year rather than a free-typed label and exact dates — a mistyped
+ * label previously created a same-season duplicate Team since it didn't
+ * match the existing season's exact label (requested fix mid-
+ * implementation; see lib/season/season-dates.ts). Shows an inline
  * "created and live" success message and stays on the form — no
  * redirect (FR-020 AMENDED).
  */
@@ -26,10 +33,8 @@ export function AddTeamForm({ sports }: { sports: SportOption[] }) {
   const [sport, setSport] = useState(sports[0]?.sport ?? "");
   const genders = sports.find((s) => s.sport === sport)?.genders ?? [];
   const [gender, setGender] = useState(genders[0] ?? "");
-  const [seasonLabel, setSeasonLabel] = useState("");
   const [seasonType, setSeasonType] = useState<"fall" | "winter" | "spring">("fall");
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
+  const [year, setYear] = useState(CURRENT_YEAR);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -43,14 +48,7 @@ export function AddTeamForm({ sports }: { sports: SportOption[] }) {
       const response = await fetch("/api/admin/season-teams", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          sport,
-          gender,
-          seasonLabel,
-          seasonType,
-          startDate,
-          endDate,
-        }),
+        body: JSON.stringify({ sport, gender, seasonType, year }),
       });
       const body = await response.json();
       if (!response.ok) {
@@ -101,17 +99,7 @@ export function AddTeamForm({ sports }: { sports: SportOption[] }) {
         </select>
       </label>
       <label className={LABEL}>
-        Season label
-        <input
-          value={seasonLabel}
-          onChange={(e) => setSeasonLabel(e.target.value)}
-          placeholder="Fall 2027"
-          required
-          className={INPUT}
-        />
-      </label>
-      <label className={LABEL}>
-        Season type
+        Season
         <select
           value={seasonType}
           onChange={(e) => setSeasonType(e.target.value as typeof seasonType)}
@@ -123,24 +111,18 @@ export function AddTeamForm({ sports }: { sports: SportOption[] }) {
         </select>
       </label>
       <label className={LABEL}>
-        Start date
-        <input
-          type="date"
-          value={startDate}
-          onChange={(e) => setStartDate(e.target.value)}
-          required
+        Year
+        <select
+          value={year}
+          onChange={(e) => setYear(Number(e.target.value))}
           className={INPUT}
-        />
-      </label>
-      <label className={LABEL}>
-        End date
-        <input
-          type="date"
-          value={endDate}
-          onChange={(e) => setEndDate(e.target.value)}
-          required
-          className={INPUT}
-        />
+        >
+          {YEAR_OPTIONS.map((y) => (
+            <option key={y} value={y}>
+              {y}
+            </option>
+          ))}
+        </select>
       </label>
       <button
         type="submit"

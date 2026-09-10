@@ -4,14 +4,18 @@ import { season, team } from "@/schema";
 import { safeRevalidatePath } from "@/lib/cache/revalidate";
 import { schoolConfig, type Gender, type SportName } from "@/config/school.config";
 import { DuplicateTeamError, InvalidSportError } from "@/lib/errors";
+import {
+  deriveSeasonDates,
+  deriveSeasonLabel,
+  type SeasonType,
+} from "@/lib/season/season-dates";
 
 export interface CreateSeasonTeamInput {
   sport: string;
   gender: string;
-  seasonLabel: string;
-  seasonType: "fall" | "winter" | "spring";
-  startDate: string;
-  endDate: string;
+  seasonType: SeasonType;
+  /** Fall/spring: that season's own calendar year. Winter: its starting year (label shows both). */
+  year: number;
 }
 
 export interface CreateSeasonTeamResult {
@@ -42,6 +46,8 @@ export async function createSeasonTeam(
   }
   const sport = input.sport as SportName;
   const gender = input.gender as Gender;
+  const seasonLabel = deriveSeasonLabel(input.seasonType, input.year);
+  const { startDate, endDate } = deriveSeasonDates(input.seasonType, input.year);
 
   const result = await db.transaction(async (tx) => {
     let seasonRow = (
@@ -50,7 +56,7 @@ export async function createSeasonTeam(
         .from(season)
         .where(
           and(
-            eq(season.label, input.seasonLabel),
+            eq(season.label, seasonLabel),
             eq(season.seasonType, input.seasonType),
           ),
         )
@@ -61,10 +67,10 @@ export async function createSeasonTeam(
       const [inserted] = await tx
         .insert(season)
         .values({
-          label: input.seasonLabel,
+          label: seasonLabel,
           seasonType: input.seasonType,
-          startDate: input.startDate,
-          endDate: input.endDate,
+          startDate,
+          endDate,
         })
         .returning({ id: season.id });
       seasonRow = inserted!;

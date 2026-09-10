@@ -85,4 +85,33 @@ describe("POST /api/admin/rosters/bulk", () => {
     // Bulk import has no search/reuse step (FR-021/FR-022's carve-out) —
     // two separate Athlete rows are expected here, not deduped.
   });
+
+  it("accepts an optional third field for jersey number", async () => {
+    const teamId = await seedTeam();
+    const response = await postBulk(
+      { teamId, paste: "Sarah Chen,11,7\nJordan Lee,10" },
+      buildSessionCookieValue(),
+    );
+    const body = await response.json();
+    expect(body.results[0].status).toBe("added");
+    expect(body.results[1].status).toBe("added");
+
+    const rows = await db
+      .select()
+      .from(rosterEntry)
+      .where(eq(rosterEntry.teamId, teamId));
+    const jerseyNumbers = rows.map((r) => r.jerseyNumber);
+    expect(jerseyNumbers).toContain(7);
+    expect(jerseyNumbers).toContain(null);
+  });
+
+  it("rejects a non-integer jersey number as a per-line failure", async () => {
+    const teamId = await seedTeam();
+    const response = await postBulk(
+      { teamId, paste: "Sarah Chen,11,not-a-number" },
+      buildSessionCookieValue(),
+    );
+    const body = await response.json();
+    expect(body.results[0].status).toBe("failed");
+  });
 });

@@ -119,4 +119,27 @@ describe("POST /api/admin/rosters", () => {
     expect(second.status).toBe(201);
     expect(secondBody.athleteId).toBe(firstBody.athleteId);
   });
+
+  it("accepts an optional jerseyNumber at creation", async () => {
+    const teamId = await seedTeam();
+    const response = await postRoster(
+      {
+        teamId,
+        firstName: "Sarah",
+        lastName: "Chen",
+        grade: 11,
+        reuseAthleteId: null,
+        jerseyNumber: 7,
+      },
+      buildSessionCookieValue(),
+    );
+    const body = await response.json();
+    expect(response.status).toBe(201);
+
+    const rows = await db
+      .select()
+      .from(rosterEntry)
+      .where(eq(rosterEntry.athleteId, body.athleteId));
+    expect(rows[0]?.jerseyNumber).toBe(7);
+  });
 });

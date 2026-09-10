@@ -9,32 +9,33 @@ import { InvalidAdminSecretError, toErrorResponse } from "@/lib/errors";
 interface CreateSeasonTeamBody {
   sport: string;
   gender: string;
-  seasonLabel: string;
   seasonType: "fall" | "winter" | "spring";
-  startDate: string;
-  endDate: string;
+  year: number;
 }
 
 function parseBody(body: unknown): CreateSeasonTeamBody | null {
   if (typeof body !== "object" || body === null) {
     return null;
   }
-  const { sport, gender, seasonLabel, seasonType, startDate, endDate } =
-    body as Record<string, unknown>;
+  const { sport, gender, seasonType, year } = body as Record<string, unknown>;
   if (
     typeof sport !== "string" ||
     typeof gender !== "string" ||
-    typeof seasonLabel !== "string" ||
     (seasonType !== "fall" && seasonType !== "winter" && seasonType !== "spring") ||
-    typeof startDate !== "string" ||
-    typeof endDate !== "string"
+    typeof year !== "number" ||
+    !Number.isInteger(year)
   ) {
     return null;
   }
-  return { sport, gender, seasonLabel, seasonType, startDate, endDate };
+  return { sport, gender, seasonType, year };
 }
 
-/** Thin per ARCH-001 (contracts/roster-admin.md `POST /api/admin/season-teams`). */
+/**
+ * Thin per ARCH-001 (contracts/roster-admin.md `POST /api/admin/season-teams`).
+ * Takes `seasonType` + `year` instead of a free-typed label and exact
+ * dates — see lib/season/season-dates.ts for why (a mistyped label/date
+ * created an accidental duplicate Team, requested fix mid-implementation).
+ */
 export async function POST(request: NextRequest): Promise<NextResponse> {
   const sessionValue = request.cookies.get(ADMIN_SESSION_COOKIE_NAME)?.value;
   if (!isValidSessionValue(sessionValue)) {

@@ -30,6 +30,7 @@ export function AddRosterEntryForm({ teamId }: { teamId: string }) {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [grade, setGrade] = useState("9");
+  const [jerseyNumber, setJerseyNumber] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [match, setMatch] = useState<SearchMatch | null>(null);
@@ -73,6 +74,7 @@ export function AddRosterEntryForm({ teamId }: { teamId: string }) {
           lastName,
           grade: Number(grade),
           reuseAthleteId,
+          jerseyNumber: jerseyNumber.trim() === "" ? null : Number(jerseyNumber),
         }),
       });
       const body = await response.json();
@@ -82,6 +84,7 @@ export function AddRosterEntryForm({ teamId }: { teamId: string }) {
       setFirstName("");
       setLastName("");
       setGrade("9");
+      setJerseyNumber("");
       setMatch(null);
       setDismissed(false);
       router.refresh();
@@ -101,7 +104,7 @@ export function AddRosterEntryForm({ teamId }: { teamId: string }) {
     <div className="space-y-3">
       <form
         onSubmit={handleSubmit}
-        className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_auto_auto]"
+        className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_auto_auto_auto]"
       >
         <label htmlFor="firstName" className={LABEL}>
           First name
@@ -145,6 +148,16 @@ export function AddRosterEntryForm({ teamId }: { teamId: string }) {
             <option value="11">11</option>
             <option value="12">12</option>
           </select>
+        </label>
+        <label htmlFor="jerseyNumber" className={LABEL}>
+          # (optional)
+          <input
+            id="jerseyNumber"
+            type="number"
+            value={jerseyNumber}
+            onChange={(e) => setJerseyNumber(e.target.value)}
+            className={`${INPUT} w-20`}
+          />
         </label>
         <button
           type="submit"

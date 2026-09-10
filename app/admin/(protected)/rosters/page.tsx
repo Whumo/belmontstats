@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { schoolConfig } from "@/config/school.config";
-import { getAllTeams, type SeasonType } from "@/lib/db/public-reads";
+import { getAllTeams } from "@/lib/db/public-reads";
 import { getRosterDashboard, getTeamRosterForAdmin } from "@/lib/db/roster-admin";
 import { formatSportLabel } from "@/lib/game/labels";
 import { AddTeamForm } from "./add-team-form";
@@ -9,12 +9,6 @@ import { RosterEntryRow } from "./roster-entry-row";
 import { RosterDashboardSection } from "./roster-dashboard";
 
 export const dynamic = "force-dynamic";
-
-const SEASON_HEADINGS: Record<SeasonType, string> = {
-  fall: "Fall",
-  winter: "Winter",
-  spring: "Spring",
-};
 
 /**
  * Admin roster entry (T021/T029/T032/T035/T038, FR-007, FR-019, FR-021,
@@ -66,7 +60,7 @@ export default async function RostersPage({
                     : "bg-surface-muted text-navy hover:bg-gray-200"
                 }`}
               >
-                {formatSportLabel(t.sport, t.gender)} ({SEASON_HEADINGS[t.seasonType]})
+                {formatSportLabel(t.sport, t.gender)} ({t.seasonLabel})
               </Link>
             </li>
           ))}

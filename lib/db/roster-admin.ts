@@ -51,6 +51,8 @@ export interface CreateRosterEntryInput {
   grade: number;
   /** Present → link this existing Athlete instead of creating a new one (contracts/roster-admin.md). */
   reuseAthleteId: string | null;
+  /** Optional, per-team (requested mid-implementation alongside the jerseyNumber column). */
+  jerseyNumber?: number | null;
   ipAddress: string;
 }
 
@@ -88,7 +90,11 @@ export async function createRosterEntry(
       athleteId = row!.id;
     }
 
-    await tx.insert(rosterEntry).values({ athleteId, teamId: input.teamId });
+    await tx.insert(rosterEntry).values({
+      athleteId,
+      teamId: input.teamId,
+      jerseyNumber: input.jerseyNumber ?? null,
+    });
 
     await tx.insert(contributionRecord).values({
       gameId: null,
@@ -218,12 +224,14 @@ export interface BulkImportLine {
 }
 
 /**
- * T030 (US7, FR-021 AMENDED): one `name,grade` line per athlete, no
- * header row. Each line is validated and committed independently — NOT
- * one all-or-nothing transaction (plan.md's ARCH-005/006 Constitution
- * Check) — a malformed line never blocks a valid one elsewhere in the
- * same paste. No search/reuse step: every valid line always creates a
- * new Athlete (FR-021, FR-022's carve-out).
+ * T030 (US7, FR-021 AMENDED): one `name,grade` line per athlete (an
+ * optional third field, jersey number, requested mid-implementation
+ * alongside the roster_entry.jerseyNumber column — `Name,Grade,Number`),
+ * no header row. Each line is validated and committed independently —
+ * NOT one all-or-nothing transaction (plan.md's ARCH-005/006
+ * Constitution Check) — a malformed line never blocks a valid one
+ * elsewhere in the same paste. No search/reuse step: every valid line
+ * always creates a new Athlete (FR-021, FR-022's carve-out).
  */
 export async function bulkImportRoster(
   teamId: string,
@@ -238,12 +246,11 @@ export async function bulkImportRoster(
   const results: BulkImportLine[] = [];
   for (const line of lines) {
     try {
-      const commaIndex = line.lastIndexOf(",");
-      if (commaIndex === -1) {
-        throw new Error("Missing comma");
+      const parts = line.split(",").map((p) => p.trim());
+      if (parts.length < 2 || parts.length > 3) {
+        throw new Error('Expected "Name,Grade" or "Name,Grade,Number"');
       }
-      const namePart = line.slice(0, commaIndex).trim();
-      const gradePart = line.slice(commaIndex + 1).trim();
+      const [namePart, gradePart, jerseyPart] = parts as [string, string, string?];
       const spaceIndex = namePart.lastIndexOf(" ");
       if (spaceIndex === -1) {
         throw new Error("Name must include first and last name");
@@ -251,6 +258,13 @@ export async function bulkImportRoster(
       const firstName = namePart.slice(0, spaceIndex).trim();
       const lastName = namePart.slice(spaceIndex + 1).trim();
       const grade = Number(gradePart);
+      let jerseyNumber: number | null = null;
+      if (jerseyPart !== undefined && jerseyPart.length > 0) {
+        jerseyNumber = Number(jerseyPart);
+        if (!Number.isInteger(jerseyNumber)) {
+          throw new Error("Jersey number must be a whole number");
+        }
+      }
 
       validateName(firstName, lastName);
       validateGrade(grade);
@@ -261,6 +275,7 @@ export async function bulkImportRoster(
         lastName,
         grade,
         reuseAthleteId: null,
+        jerseyNumber,
         ipAddress,
       });
       results.push({ line, status: "added", athleteId });

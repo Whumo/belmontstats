@@ -376,25 +376,25 @@ flat-field pattern end-to-end.
 
 ### Tests for User Story 3
 
-- [ ] T039 [P] [US3] [CODE] Contract test: submitting tries/conversions/
+- [X] T039 [P] [US3] [CODE] Contract test: submitting tries/conversions/
   penalty-goals for a Rugby game via `POST /api/entry/[gameId]` in
   `tests/contract/rugby-entry.test.ts`, including an all-zero submission
   (Edge Cases)
-- [ ] T040 [P] [US3] [CODE] Unit test: `buildStatRows("rugby", ...)` and
+- [X] T040 [P] [US3] [CODE] Unit test: `buildStatRows("rugby", ...)` and
   `sumFlatRows` rollup for Rugby fields, in `tests/unit/stat-shapes.test.ts`
   and `tests/unit/rollup.test.ts`
 
 ### Implementation for User Story 3
 
-- [ ] T041 [US3] [CODE] Add `"rugby"` to `StatShape` in
+- [X] T041 [US3] [CODE] Add `"rugby"` to `StatShape` in
   `config/school.config.ts`; map `statShapeBySport.rugby = "rugby"` —
   depends on T003 (Rugby `SportName` already added there)
-- [ ] T042 [US3] [CODE] Add `buildFlatNumericRows`-based `RUGBY_FIELDS =
+- [X] T042 [US3] [CODE] Add `buildFlatNumericRows`-based `RUGBY_FIELDS =
   ["tries", "conversions", "penaltyGoals"]` case to `lib/db/
   stat-shapes.ts`'s `buildStatRows`
-- [ ] T043 [US3] [CODE] Add the matching `selectRugbyRows` +
+- [X] T043 [US3] [CODE] Add the matching `selectRugbyRows` +
   `summarizeShapeForAthlete` case to `lib/rollup/index.ts`
-- [ ] T044 [US3] [CODE] Add a `rugby` entry to `FLAT_SHAPE_FIELDS` in
+- [X] T044 [US3] [CODE] Add a `rugby` entry to `FLAT_SHAPE_FIELDS` in
   `app/entry/[gameId]/field-descriptors.ts` (Tries, Conversions, Penalty
   Goals) — zero new UI component, per research.md #3's established reuse
   pattern

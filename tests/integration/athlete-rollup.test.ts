@@ -144,6 +144,50 @@ describe("getAthleteSeasonRollup", () => {
     expect(rollup!.gamesRecorded).toBe(1);
   });
 
+  // T040 (US3, FR-004): rugby's flat-numeric shape sums across games via
+  // the same selectRugbyRows/sumFlatRows path every other flat shape uses.
+  it("rugby: sums tries/conversions/penaltyGoals across two games", async () => {
+    const g1 = await seedGame({
+      sport: "rugby",
+      gender: "boys",
+      gameStatus: "awaiting_stats",
+    });
+    const athleteId = await seedAthlete(g1.teamId, {
+      firstName: "Sam",
+      lastName: "Ruck",
+    });
+    const g2 = await seedGame({
+      sport: "rugby",
+      gender: "boys",
+      teamId: g1.teamId,
+      gameStatus: "awaiting_stats",
+      opponent: "Second Opponent",
+    });
+
+    await submitBoxScore({
+      gameId: g1.gameId,
+      contributorName: "Coach",
+      stats: [
+        { athleteId, statFields: { tries: 2, conversions: 1, penaltyGoals: 0 } },
+      ],
+      ipAddress: "127.0.0.1",
+    });
+    await submitBoxScore({
+      gameId: g2.gameId,
+      contributorName: "Coach",
+      stats: [
+        { athleteId, statFields: { tries: 1, conversions: 0, penaltyGoals: 2 } },
+      ],
+      ipAddress: "127.0.0.1",
+    });
+
+    const rollup = await getAthleteSeasonRollup(athleteId);
+    expect(rollup!.teams[0]!.summary).toEqual({
+      kind: "totals",
+      totals: { tries: 3, conversions: 1, penaltyGoals: 2 },
+    });
+  });
+
   // T016 (US1, FR-002, Acceptance Scenario 2): indoor Track and Outdoor
   // Track are independent SportName values / Team rows — no special-case
   // code exists to combine them, so this just confirms that structural

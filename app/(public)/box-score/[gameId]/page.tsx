@@ -34,7 +34,7 @@ export default async function BoxScorePage({
           </div>
           <div className="flex items-center gap-2">
             <StatusPill status={meta.status} />
-            <EditGameButton gameId={gameId} />
+            <EditGameButton gameId={gameId} status={meta.status} />
           </div>
         </div>
 
@@ -47,6 +47,17 @@ export default async function BoxScorePage({
           <p className="mt-4 text-gray-500">
             The stats crew hasn&apos;t submitted this game&apos;s box score yet
             — check back soon.
+          </p>
+        )}
+        {meta.status === "final_score_only" && (
+          <p className="mt-4 text-gray-500">
+            No per-athlete stats are tracked for this game — final score
+            only.
+          </p>
+        )}
+        {meta.status === "no_data_available" && (
+          <p className="mt-4 text-gray-500">
+            No results are available for this game yet.
           </p>
         )}
       </section>

@@ -75,6 +75,19 @@ export const AUTO_SYNCED_SPORTS: ReadonlySet<SportName> = new Set([
 ]);
 
 /**
+ * Field hockey never gets a box score — no PIN-protected entry link, no
+ * stat-entry form, ever (FR-006, FR-018). A past-date `scheduled` game
+ * for this sport computes to `final_score_only`, not `awaiting_stats`
+ * (that label is reserved for sports where a live crew submission is
+ * genuinely still pending — FR-018). Distinct from `AUTO_SYNCED_SPORTS`:
+ * those sports still get stats, just via automated sync instead of a
+ * crew; field hockey never gets per-athlete stats at all.
+ */
+export const NO_STAT_ENTRY_SPORTS: ReadonlySet<SportName> = new Set([
+  "field_hockey",
+]);
+
+/**
  * Belmont's v1 sport offering: every varsity sport except football and
  * basketball (spec.md Assumptions), explicitly including track and
  * cross-country. `genders` lists which gendered teams actually exist for

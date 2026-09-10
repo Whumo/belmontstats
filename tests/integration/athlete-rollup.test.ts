@@ -144,6 +144,79 @@ describe("getAthleteSeasonRollup", () => {
     expect(rollup!.gamesRecorded).toBe(1);
   });
 
+  // T016 (US1, FR-002, Acceptance Scenario 2): indoor Track and Outdoor
+  // Track are independent SportName values / Team rows — no special-case
+  // code exists to combine them, so this just confirms that structural
+  // fact holds for a real multi-sport athlete.
+  it("treats indoor Track and Outdoor Track as two independent team memberships, never combined", async () => {
+    const indoorGame = await seedGame({
+      sport: "track",
+      gender: "girls",
+      gameStatus: "awaiting_stats",
+      seasonType: "winter",
+    });
+    const athleteId = await seedAthlete(indoorGame.teamId, {
+      firstName: "Riley",
+      lastName: "Sprinter",
+    });
+    const outdoorGame = await seedGame({
+      sport: "outdoor_track",
+      gender: "girls",
+      gameStatus: "awaiting_stats",
+      seasonType: "spring",
+    });
+    await addToRoster(athleteId, outdoorGame.teamId);
+
+    await submitBoxScore({
+      gameId: indoorGame.gameId,
+      contributorName: "Coach",
+      stats: [
+        {
+          athleteId,
+          statFields: {
+            events: [
+              { eventName: "55m", resultType: "time", resultValue: 7.2 },
+            ],
+          },
+        },
+      ],
+      ipAddress: "127.0.0.1",
+    });
+    await submitBoxScore({
+      gameId: outdoorGame.gameId,
+      contributorName: "Coach",
+      stats: [
+        {
+          athleteId,
+          statFields: {
+            events: [
+              { eventName: "100m", resultType: "time", resultValue: 12.9 },
+            ],
+          },
+        },
+      ],
+      ipAddress: "127.0.0.1",
+    });
+
+    const rollup = await getAthleteSeasonRollup(athleteId);
+    expect(rollup).not.toBeNull();
+    expect(rollup!.teams).toHaveLength(2);
+    expect(rollup!.teams.map((t) => t.teamId).sort()).toEqual(
+      [indoorGame.teamId, outdoorGame.teamId].sort(),
+    );
+
+    const indoor = rollup!.teams.find((t) => t.sport === "track");
+    const outdoor = rollup!.teams.find((t) => t.sport === "outdoor_track");
+    expect(indoor?.summary.kind).toBe("log");
+    expect(outdoor?.summary.kind).toBe("log");
+    if (indoor?.summary.kind === "log" && outdoor?.summary.kind === "log") {
+      expect(indoor.summary.entries).toHaveLength(1);
+      expect(outdoor.summary.entries).toHaveLength(1);
+      expect(indoor.summary.entries[0]?.eventName).toBe("55m");
+      expect(outdoor.summary.entries[0]?.eventName).toBe("100m");
+    }
+  });
+
   it("returns null for an athlete that doesn't exist", async () => {
     const rollup = await getAthleteSeasonRollup(
       "00000000-0000-0000-0000-000000000000",

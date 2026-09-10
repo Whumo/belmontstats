@@ -1,6 +1,6 @@
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { db } from "@/lib/db/client";
-import { athlete, game, rosterEntry, team } from "@/schema";
+import { athlete, game, rosterEntry, season, team } from "@/schema";
 import {
   getEffectiveGameStatus,
   type GameStatus,
@@ -46,23 +46,41 @@ export async function getTodaysGames(): Promise<TodayGame[]> {
   }));
 }
 
+export type SeasonType = "fall" | "winter" | "spring";
+
 export interface TeamListing {
   teamId: string;
   sport: SportName;
   gender: Gender;
+  seasonType: SeasonType;
+  seasonLabel: string;
 }
 
-/** Teams index page: every team, so every team page is reachable without knowing its URL. */
+/**
+ * Teams index page: every team, grouped under its season heading (FR-001,
+ * User Story 1's own Independent Test) — every team page is also
+ * reachable from here without knowing its URL.
+ */
 export async function getAllTeams(): Promise<TeamListing[]> {
   const rows = await db
-    .select({ teamId: team.id, sport: team.sport, gender: team.gender })
+    .select({
+      teamId: team.id,
+      sport: team.sport,
+      gender: team.gender,
+      seasonType: season.seasonType,
+      seasonLabel: season.label,
+      seasonStart: season.startDate,
+    })
     .from(team)
-    .orderBy(team.sport, team.gender);
+    .innerJoin(season, eq(team.seasonId, season.id))
+    .orderBy(asc(season.startDate), team.sport, team.gender);
 
   return rows.map((r) => ({
     teamId: r.teamId,
     sport: r.sport as SportName,
     gender: r.gender,
+    seasonType: r.seasonType,
+    seasonLabel: r.seasonLabel,
   }));
 }
 

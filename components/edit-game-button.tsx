@@ -3,19 +3,33 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Pencil } from "lucide-react";
+import { canEnterStats, type GameStatus } from "@/lib/game/effective-status";
 
 /**
  * A small edit icon shown wherever a game appears (home, team schedule,
  * box score) — pops up a PIN-entry dialog rather than requiring the crew
  * to already know the /entry/[gameId] URL. On a valid PIN it hands off to
  * the full entry page (lib/auth/pin.ts's real check runs there too).
+ *
+ * Renders nothing for a `no_data_available`/`final_score_only` game
+ * (T015, FR-006/FR-018/FR-047) — no PIN-entry flow ever exists for these.
  */
-export function EditGameButton({ gameId }: { gameId: string }) {
+export function EditGameButton({
+  gameId,
+  status,
+}: {
+  gameId: string;
+  status: GameStatus;
+}) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const router = useRouter();
   const [pin, setPin] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
+
+  if (!canEnterStats(status)) {
+    return null;
+  }
 
   function openDialog() {
     setPin("");

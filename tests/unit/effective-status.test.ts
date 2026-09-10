@@ -1,0 +1,79 @@
+import { describe, expect, it } from "vitest";
+import {
+  canEnterStats,
+  getEffectiveGameStatus,
+} from "@/lib/game/effective-status";
+
+const PAST_DATE = "2020-01-01";
+const FUTURE_DATE = "2099-01-01";
+
+describe("getEffectiveGameStatus", () => {
+  it("stays scheduled for a future game", () => {
+    expect(getEffectiveGameStatus("scheduled", FUTURE_DATE, "soccer")).toBe(
+      "scheduled",
+    );
+  });
+
+  it("computes awaiting_stats for a past-date scheduled game on a normal crew-entry sport", () => {
+    expect(getEffectiveGameStatus("scheduled", PAST_DATE, "soccer")).toBe(
+      "awaiting_stats",
+    );
+  });
+
+  it("computes no_data_available for a past-date scheduled game on an auto-synced sport", () => {
+    expect(getEffectiveGameStatus("scheduled", PAST_DATE, "swimming")).toBe(
+      "no_data_available",
+    );
+    expect(getEffectiveGameStatus("scheduled", PAST_DATE, "cross_country")).toBe(
+      "no_data_available",
+    );
+    expect(getEffectiveGameStatus("scheduled", PAST_DATE, "track")).toBe(
+      "no_data_available",
+    );
+    expect(getEffectiveGameStatus("scheduled", PAST_DATE, "outdoor_track")).toBe(
+      "no_data_available",
+    );
+  });
+
+  // T012: field hockey never gets a box score (FR-006/FR-018) — a
+  // past-date scheduled game computes to final_score_only, not
+  // awaiting_stats ("stats pending" would be a lie for this sport).
+  it("computes final_score_only for a past-date scheduled field-hockey game", () => {
+    expect(getEffectiveGameStatus("scheduled", PAST_DATE, "field_hockey")).toBe(
+      "final_score_only",
+    );
+  });
+
+  it("passes through stored final_score_only/stats_synced unchanged regardless of sport", () => {
+    expect(
+      getEffectiveGameStatus("final_score_only", PAST_DATE, "soccer"),
+    ).toBe("final_score_only");
+    expect(getEffectiveGameStatus("stats_synced", PAST_DATE, "swimming")).toBe(
+      "stats_synced",
+    );
+  });
+
+  it("never regresses an already-submitted/corrected status", () => {
+    expect(getEffectiveGameStatus("stats_submitted", PAST_DATE, "soccer")).toBe(
+      "stats_submitted",
+    );
+    expect(getEffectiveGameStatus("corrected", PAST_DATE, "soccer")).toBe(
+      "corrected",
+    );
+  });
+});
+
+describe("canEnterStats", () => {
+  it("disallows entry for final_score_only and no_data_available", () => {
+    expect(canEnterStats("final_score_only")).toBe(false);
+    expect(canEnterStats("no_data_available")).toBe(false);
+  });
+
+  it("allows entry for every other status", () => {
+    expect(canEnterStats("scheduled")).toBe(true);
+    expect(canEnterStats("awaiting_stats")).toBe(true);
+    expect(canEnterStats("stats_submitted")).toBe(true);
+    expect(canEnterStats("corrected")).toBe(true);
+    expect(canEnterStats("stats_synced")).toBe(true);
+  });
+});

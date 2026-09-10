@@ -1,4 +1,4 @@
-import { pgTable, primaryKey, uuid } from "drizzle-orm/pg-core";
+import { integer, pgTable, primaryKey, uuid } from "drizzle-orm/pg-core";
 import { athlete } from "./athlete";
 import { team } from "./team";
 
@@ -11,6 +11,14 @@ export const rosterEntry = pgTable(
     teamId: uuid("team_id")
       .notNull()
       .references(() => team.id),
+    /**
+     * NEW (002-full-season-data-rollout, requested mid-implementation):
+     * optional jersey/uniform number, per-team (the same athlete can wear
+     * a different number on a different team). Nullable — not every
+     * roster entry has a known number, and it's cosmetic, not required
+     * for any existing feature (stat entry keys off athleteId, not this).
+     */
+    jerseyNumber: integer("jersey_number"),
   },
   (table) => [primaryKey({ columns: [table.athleteId, table.teamId] })],
 );

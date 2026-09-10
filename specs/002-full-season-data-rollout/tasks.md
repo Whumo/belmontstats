@@ -179,25 +179,25 @@ nowhere; field hockey shows the new "final score only" state.
 
 ### Tests for User Story 1
 
-- [ ] T011 [P] [US1] [CODE] Integration test: every seeded Team appears
+- [X] T011 [P] [US1] [CODE] Integration test: every seeded Team appears
   under the correct season heading on its public page, in
   `tests/integration/season-grouping.test.ts`
-- [ ] T012 [P] [US1] [CODE] Unit test: `getEffectiveGameStatus` correctly
+- [X] T012 [P] [US1] [CODE] Unit test: `getEffectiveGameStatus` correctly
   returns `final_score_only` for a field-hockey-shaped game with a score
   and no box score, in `tests/unit/effective-status.test.ts`
 
 ### Implementation for User Story 1
 
-- [ ] T013 [US1] [CODE] Extend `GameStatus` type and
+- [X] T013 [US1] [CODE] Extend `GameStatus` type and
   `getEffectiveGameStatus` in `lib/game/effective-status.ts` to recognize
   `final_score_only` (FR-018) — depends on T002
-- [ ] T014 [US1] [CODE] Add `final_score_only` to `STATUS_LABELS` in
+- [X] T014 [US1] [CODE] Add `final_score_only` to `STATUS_LABELS` in
   `lib/game/labels.ts` ("Final score")
-- [ ] T015 [US1] [CODE] Update field-hockey and any score-only game
+- [X] T015 [US1] [CODE] Update field-hockey and any score-only game
   rendering on `app/(public)/team/[teamId]/page.tsx` and `app/(public)/
   box-score/[gameId]/page.tsx` to show the final-score-only state instead
   of "Stats pending," with no PIN/entry affordance (FR-006, FR-018)
-- [ ] T016 [US1] [CODE] Verify athlete season rollup (`lib/rollup/
+- [X] T016 [US1] [CODE] Verify athlete season rollup (`lib/rollup/
   index.ts`) correctly treats indoor Track and Outdoor Track as two
   independent team memberships for a multi-sport athlete (FR-002) — no
   code change expected (already structural per 001), add the regression

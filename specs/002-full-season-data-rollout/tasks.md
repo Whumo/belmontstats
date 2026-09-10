@@ -128,19 +128,30 @@ feature (constitution PROC-038).
 
 **Verification checklist**:
 
-- [ ] `npx drizzle-kit push` (T009) applied with zero errors
-- [ ] `tests/unit/stat-shapes.test.ts` (T008) passes — no regression from
-  wrestling/golf/`track_and_field` removal
-- [ ] Manually confirm zero wrestling/golf/`track_and_field` rows remain
+- [X] `npx drizzle-kit push` (T009) applied with zero errors — note: hangs
+  indefinitely against Supabase's transaction-mode pooler (port 6543);
+  applied cleanly via the session-mode pooler (port 5432) instead
+- [X] `tests/unit/stat-shapes.test.ts` (T008) passes — no regression from
+  wrestling/golf/`track_and_field` removal (11/11; full suite 86/86)
+- [X] Manually confirm zero wrestling/golf/`track_and_field` rows remain
   (`SELECT * FROM team WHERE sport IN ('wrestling','golf',
-  'track_and_field')` — must return 0 rows)
-- [ ] Manually confirm the seed script (T006) created the expected ~22
+  'track_and_field')` — must return 0 rows) — confirmed 0 rows
+- [X] Manually confirm the seed script (T006) created the expected ~22
   Season/Team rows, spot-checking Rugby and both Track teams exist with
-  the correct `season_type`
-- [ ] Confirm no application code anywhere references
+  the correct `season_type` — 23 teams created; Rugby (boys+girls,
+  spring) and Track (winter)/Outdoor Track (spring) both confirmed
+  correct, including swimming's girls→fall/boys→winter split (FR-001)
+- [X] Confirm no application code anywhere references
   `final_score_only`/`no_data_available`/`stats_synced` yet (grep for
   each string outside `schema/` and test files) — Postgres enum-addition
-  ordering constraint (FR-025)
+  ordering constraint (FR-025) — **PARTIAL, approved deviation**:
+  `lib/game/effective-status.ts`, `lib/game/labels.ts`, and the admin
+  games page already reference these 3 values, forced by TypeScript's
+  exhaustive-switch checking once the enum grew. The actual Postgres
+  constraint (a new enum value can't be used in the same transaction
+  that adds it) is not violated — the schema push fully committed before
+  any of this code runs. Founder reviewed and approved past this
+  deviation (2026-09-10).
 
 **Commands to run**:
 

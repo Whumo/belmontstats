@@ -5,7 +5,13 @@
 
 export type Gender = "boys" | "girls";
 
-/** Gender-neutral sport name — Team pairs this with a Gender (FR-017). */
+/**
+ * Gender-neutral sport name — Team pairs this with a Gender (FR-017).
+ * `"wrestling"`/`"golf"` retired (FR-039); `"track_and_field"` retired and
+ * replaced by the independent `"track"` (indoor)/`"outdoor_track"` split,
+ * not a rename (FR-049); `"rugby"` added (FR-004) —
+ * 002-full-season-data-rollout.
+ */
 export type SportName =
   | "soccer"
   | "field_hockey"
@@ -15,11 +21,11 @@ export type SportName =
   | "baseball"
   | "softball"
   | "cross_country"
-  | "track_and_field"
+  | "track"
+  | "outdoor_track"
   | "swimming"
-  | "golf"
   | "tennis"
-  | "wrestling";
+  | "rugby";
 
 /**
  * Which per-sport stat table shape (schema/stats/*.ts) a sport writes to.
@@ -31,11 +37,11 @@ export type StatShape =
   | "volleyball"
   | "diamond" // at-bats/hits/runs/RBI: baseball, softball
   | "crossCountry"
-  | "trackAndField"
+  | "trackAndField" // shared by track (indoor) and outdoor_track — same data shape, split sport identity (FR-011)
   | "swimming"
-  | "golf"
   | "tennis"
-  | "wrestling";
+  | "rugby" // NEW (FR-004): tries/conversions/penalty goals
+  | "diving"; // NEW (FR-032): judged score, not consolidated with swimming (DES-016 exception)
 
 export const statShapeBySport: Record<SportName, StatShape> = {
   soccer: "invasion",
@@ -46,12 +52,27 @@ export const statShapeBySport: Record<SportName, StatShape> = {
   baseball: "diamond",
   softball: "diamond",
   cross_country: "crossCountry",
-  track_and_field: "trackAndField",
+  track: "trackAndField",
+  outdoor_track: "trackAndField",
   swimming: "swimming",
-  golf: "golf",
   tennis: "tennis",
-  wrestling: "wrestling",
+  rugby: "rugby",
 };
+
+/**
+ * The 4 sports whose games sync automatically from SwimCloud/MileSplit
+ * instead of crew PIN entry (FR-027/028/031) — swim & dive syncs both
+ * shapes for one Team, so "swimming" here means "the swim & dive team,"
+ * not just the swimming shape. Drives `getEffectiveGameStatus`'s
+ * `no_data_available` vs. `awaiting_stats` branch (lib/game/effective-
+ * status.ts) and FR-047's entry-page eligibility gate.
+ */
+export const AUTO_SYNCED_SPORTS: ReadonlySet<SportName> = new Set([
+  "swimming",
+  "cross_country",
+  "track",
+  "outdoor_track",
+]);
 
 /**
  * Belmont's v1 sport offering: every varsity sport except football and
@@ -75,12 +96,12 @@ export const schoolConfig = {
   fullName: "Belmont High School",
   mascot: "Marauders",
   colors: {
-    primary: "#0A1F44", // Belmont navy — structural/brand color (docs/design.md)
-    secondary: "#6B0F1A", // Belmont maroon — accent/action color (docs/design.md)
+    primary: "#0A1F44", // Belmont navy — structural/brand color (docs/v1/v1-design.md)
+    secondary: "#6B0F1A", // Belmont maroon — accent/action color (docs/v1/v1-design.md)
   },
   /**
    * Static action-photo paths for the home page hero slideshow
-   * (docs/design.md "Photo mechanism") — public/ paths, e.g.
+   * (docs/v1/v1-design.md "Photo mechanism") — public/ paths, e.g.
    * "/team-photos/1.jpg". Empty until real photos are added; no code
    * change needed to populate later, just add files + paths here.
    */
@@ -90,7 +111,9 @@ export const schoolConfig = {
     { sport: "field_hockey", genders: ["girls"], maxPrepsTeamUrl: null },
     { sport: "lacrosse", genders: ["boys", "girls"], maxPrepsTeamUrl: null },
     { sport: "ice_hockey", genders: ["boys", "girls"], maxPrepsTeamUrl: null },
-    { sport: "volleyball", genders: ["girls"], maxPrepsTeamUrl: null },
+    // Extended boys+girls (was girls-only) — the Boys Volleyball catch,
+    // spec.md Assumptions, data-model.md Config changes.
+    { sport: "volleyball", genders: ["boys", "girls"], maxPrepsTeamUrl: null },
     { sport: "baseball", genders: ["boys"], maxPrepsTeamUrl: null },
     { sport: "softball", genders: ["girls"], maxPrepsTeamUrl: null },
     {
@@ -98,14 +121,16 @@ export const schoolConfig = {
       genders: ["boys", "girls"],
       maxPrepsTeamUrl: null,
     },
+    // Indoor/outdoor Track split (FR-002, FR-049) — two independent teams,
+    // not one team competing in two seasons.
+    { sport: "track", genders: ["boys", "girls"], maxPrepsTeamUrl: null },
     {
-      sport: "track_and_field",
+      sport: "outdoor_track",
       genders: ["boys", "girls"],
       maxPrepsTeamUrl: null,
     },
     { sport: "swimming", genders: ["boys", "girls"], maxPrepsTeamUrl: null },
-    { sport: "golf", genders: ["boys", "girls"], maxPrepsTeamUrl: null },
     { sport: "tennis", genders: ["boys", "girls"], maxPrepsTeamUrl: null },
-    { sport: "wrestling", genders: ["boys"], maxPrepsTeamUrl: null },
+    { sport: "rugby", genders: ["boys", "girls"], maxPrepsTeamUrl: null },
   ] satisfies SportOffering[],
 };

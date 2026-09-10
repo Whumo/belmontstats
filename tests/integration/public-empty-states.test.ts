@@ -17,6 +17,7 @@ describe("getTeamSchedule — empty states", () => {
         label: "Fall 2026",
         startDate: "2026-09-01",
         endDate: "2026-11-30",
+        seasonType: "fall",
       })
       .returning();
     const [teamRow] = await db

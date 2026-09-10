@@ -14,12 +14,12 @@ describe("countGamesPlayed", () => {
       { status: "stats_submitted" as const, date: "2020-01-01" },
       { status: "corrected" as const, date: "2020-01-01" },
     ];
-    expect(countGamesPlayed(games)).toBe(3);
+    expect(countGamesPlayed(games, "soccer")).toBe(3);
   });
 
   it("returns 0 for an all-future schedule", () => {
     const games = [{ status: "scheduled" as const, date: "2099-01-01" }];
-    expect(countGamesPlayed(games)).toBe(0);
+    expect(countGamesPlayed(games, "soccer")).toBe(0);
   });
 });
 
@@ -87,7 +87,7 @@ describe("buildAthleteSeasonRollup", () => {
       },
       {
         teamId: "t2",
-        sport: "track_and_field",
+        sport: "track",
         gender: "girls",
         shape: "trackAndField",
         gamesPlayed: 2,
@@ -98,10 +98,7 @@ describe("buildAthleteSeasonRollup", () => {
     const rollup = buildAthleteSeasonRollup(athleteInfo, teams);
     expect(rollup.gamesPlayed).toBe(5);
     expect(rollup.gamesRecorded).toBe(5);
-    expect(rollup.teams.map((t) => t.sport)).toEqual([
-      "soccer",
-      "track_and_field",
-    ]);
+    expect(rollup.teams.map((t) => t.sport)).toEqual(["soccer", "track"]);
   });
 
   it("partial season: gamesRecorded stays below gamesPlayed rather than being presented as complete", () => {

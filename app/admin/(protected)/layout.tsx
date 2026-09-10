@@ -1,6 +1,14 @@
 import { redirect } from "next/navigation";
 import { hasValidAdminSession } from "@/lib/auth/admin-session";
 import { Logo } from "@/components/logo";
+import { AdminNav, type AdminNavLink } from "@/components/admin-nav";
+
+/**
+ * FR-041: the 4 new admin capabilities resolve to 2 routes (Rosters,
+ * Sync), not 4 — added here once their routes exist (US2/US7's T022,
+ * US8's T065), not all at once.
+ */
+const ADMIN_NAV_LINKS: AdminNavLink[] = [{ href: "/admin/games", label: "Games" }];
 
 /**
  * Wraps every admin route except /admin/login (a sibling outside this
@@ -18,7 +26,10 @@ export default async function ProtectedAdminLayout({
   return (
     <>
       <header className="border-b-2 border-maroon bg-navy px-4 py-3 text-white">
-        <Logo size={32} />
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-4">
+          <Logo size={32} />
+          <AdminNav links={ADMIN_NAV_LINKS} />
+        </div>
       </header>
       <main className="mx-auto max-w-3xl space-y-6 px-4 py-8">{children}</main>
     </>

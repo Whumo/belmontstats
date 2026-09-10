@@ -3,8 +3,7 @@ import { athlete, game, rosterEntry, season, team } from "@/schema";
 import { hashPin } from "@/lib/auth/hash";
 import type { Gender, SportName } from "@/config/school.config";
 
-type GameStatus =
-  "scheduled" | "awaiting_stats" | "stats_submitted" | "corrected";
+type GameStatus = import("@/lib/game/effective-status").GameStatus;
 
 export async function seedGame(options: {
   sport: SportName;
@@ -15,6 +14,7 @@ export async function seedGame(options: {
   pinRevoked?: boolean;
   opponent?: string;
   date?: string;
+  seasonType?: "fall" | "winter" | "spring";
 }): Promise<{ gameId: string; teamId: string; pin: string }> {
   const pin = options.pin ?? "123456";
   let teamId = options.teamId;
@@ -25,6 +25,7 @@ export async function seedGame(options: {
         label: "Test Season",
         startDate: "2020-01-01",
         endDate: "2099-12-31",
+        seasonType: options.seasonType ?? "fall",
       })
       .returning();
     const [teamRow] = await db

@@ -29,9 +29,10 @@ export const FLAT_SHAPE_FIELDS: Partial<Record<StatShape, FieldDescriptor[]>> =
       { kind: "number", name: "walks", label: "Walks" },
       { kind: "number", name: "strikeouts", label: "Strikeouts" },
     ],
-    golf: [
-      { kind: "number", name: "strokes", label: "Strokes" },
-      { kind: "number", name: "parRelative", label: "Par (+/-)" },
+    rugby: [
+      { kind: "number", name: "tries", label: "Tries" },
+      { kind: "number", name: "conversions", label: "Conversions" },
+      { kind: "number", name: "penaltyGoals", label: "Penalty Goals" },
     ],
     crossCountry: [
       { kind: "number", name: "timeSeconds", label: "Time (seconds)" },
@@ -46,15 +47,5 @@ export const FLAT_SHAPE_FIELDS: Partial<Record<StatShape, FieldDescriptor[]>> =
       },
       { kind: "number", name: "setsWon", label: "Sets Won" },
       { kind: "number", name: "setsLost", label: "Sets Lost" },
-    ],
-    wrestling: [
-      { kind: "number", name: "weightClass", label: "Weight Class" },
-      {
-        kind: "select",
-        name: "result",
-        label: "Result",
-        options: ["win", "loss"],
-      },
-      { kind: "text", name: "method", label: "Method (optional)" },
     ],
   };

@@ -38,7 +38,11 @@ export async function getAdminGamesList(): Promise<AdminGameRow[]> {
     team: formatSportLabel(r.sport as SportName, r.gender),
     opponent: r.opponent,
     date: r.date,
-    gameStatus: getEffectiveGameStatus(r.gameStatus, r.date),
+    gameStatus: getEffectiveGameStatus(
+      r.gameStatus,
+      r.date,
+      r.sport as SportName,
+    ),
   }));
 }
 

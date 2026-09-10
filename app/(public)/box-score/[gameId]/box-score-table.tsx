@@ -82,37 +82,6 @@ export function BoxScoreTable({ stats }: { stats: BoxScoreStats }) {
     );
   }
 
-  if (stats.kind === "wrestling") {
-    return (
-      <div className="table-scroll">
-        <table className="w-full border-collapse">
-          <thead>
-            <tr className="border-b border-gray-100">
-              <th className={TH}>Athlete</th>
-              <th className={`${TH} text-center`}>Weight Class</th>
-              <th className={`${TH} text-center`}>Result</th>
-              <th className={`${TH} text-center`}>Method</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-100">
-            {stats.rows.map((row) => (
-              <tr key={row.athleteId}>
-                <td className={`${TD} font-semibold text-navy`}>
-                  {row.firstName} {row.lastName}
-                </td>
-                <td className={TD_NUM}>{row.weightClass}</td>
-                <td className="p-3 text-center font-mono text-xs font-bold tracking-wide text-maroon uppercase">
-                  {row.result}
-                </td>
-                <td className={`${TD} text-center`}>{row.method ?? "—"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-6">
       {stats.rows.map((row) => (

@@ -41,15 +41,30 @@ describe("buildStatRows", () => {
     ).toThrow(StatValidationError);
   });
 
-  it("golf: allows a negative parRelative but rejects negative strokes", () => {
-    const { rows } = buildStatRows("golf", GAME_ID, [
-      { athleteId: ATHLETE_ID, statFields: { strokes: 72, parRelative: -3 } },
+  it("rugby: defaults missing fields to 0, all-zero submission succeeds (Edge Cases)", () => {
+    const { rows } = buildStatRows("rugby", GAME_ID, [
+      { athleteId: ATHLETE_ID, statFields: {} },
     ]);
-    expect(rows[0]).toMatchObject({ strokes: 72, parRelative: -3 });
+    expect(rows).toEqual([
+      {
+        gameId: GAME_ID,
+        athleteId: ATHLETE_ID,
+        tries: 0,
+        conversions: 0,
+        penaltyGoals: 0,
+      },
+    ]);
+  });
 
+  it("rugby: rejects negative and unknown fields", () => {
     expect(() =>
-      buildStatRows("golf", GAME_ID, [
-        { athleteId: ATHLETE_ID, statFields: { strokes: -1, parRelative: 0 } },
+      buildStatRows("rugby", GAME_ID, [
+        { athleteId: ATHLETE_ID, statFields: { tries: -1 } },
+      ]),
+    ).toThrow(StatValidationError);
+    expect(() =>
+      buildStatRows("rugby", GAME_ID, [
+        { athleteId: ATHLETE_ID, statFields: { touchdowns: 1 } },
       ]),
     ).toThrow(StatValidationError);
   });
@@ -70,14 +85,22 @@ describe("buildStatRows", () => {
     ).toThrow(StatValidationError);
   });
 
-  it("wrestling: method is optional", () => {
-    const { rows } = buildStatRows("wrestling", GAME_ID, [
+  it("diving: builds one row per event with a judged score, not a time", () => {
+    const { rows } = buildStatRows("diving", GAME_ID, [
       {
         athleteId: ATHLETE_ID,
-        statFields: { weightClass: 145, result: "win" },
+        statFields: {
+          events: [
+            { eventName: "1m Springboard", judgedScore: 245.3, place: 2 },
+          ],
+        },
       },
     ]);
-    expect(rows[0]?.method).toBeUndefined();
+    expect(rows[0]).toMatchObject({
+      eventName: "1m Springboard",
+      judgedScore: 245.3,
+      place: 2,
+    });
   });
 
   it("trackAndField: builds one row per event and requires a non-empty events array", () => {
@@ -122,5 +145,51 @@ describe("buildStatRows", () => {
         { athleteId: ATHLETE_ID, statFields: { timeSeconds: 0 } },
       ]),
     ).toThrow(StatValidationError);
+  });
+
+  // T008 (IRON RULE, docs/v2/v2-eng-review.md): every remaining shape
+  // (invasion, volleyball, diamond, crossCountry, tennis, trackAndField,
+  // swimming) still resolves correctly after wrestling/golf/
+  // track_and_field's removal — invasion/tennis/trackAndField/crossCountry
+  // are already exercised above; volleyball/diamond/swimming below.
+  describe("T008 regression: unaffected shapes still resolve", () => {
+    it("volleyball", () => {
+      const { rows } = buildStatRows("volleyball", GAME_ID, [
+        { athleteId: ATHLETE_ID, statFields: { kills: 5, aces: 2 } },
+      ]);
+      expect(rows).toEqual([
+        {
+          gameId: GAME_ID,
+          athleteId: ATHLETE_ID,
+          kills: 5,
+          assists: 0,
+          digs: 0,
+          aces: 2,
+          blocks: 0,
+        },
+      ]);
+    });
+
+    it("diamond", () => {
+      const { rows } = buildStatRows("diamond", GAME_ID, [
+        { athleteId: ATHLETE_ID, statFields: { atBats: 4, hits: 2, runs: 1 } },
+      ]);
+      expect(rows[0]).toMatchObject({ atBats: 4, hits: 2, runs: 1 });
+    });
+
+    it("swimming", () => {
+      const { rows } = buildStatRows("swimming", GAME_ID, [
+        {
+          athleteId: ATHLETE_ID,
+          statFields: {
+            events: [{ eventName: "100m Freestyle", timeSeconds: 58.2 }],
+          },
+        },
+      ]);
+      expect(rows[0]).toMatchObject({
+        eventName: "100m Freestyle",
+        timeSeconds: 58.2,
+      });
+    });
   });
 });

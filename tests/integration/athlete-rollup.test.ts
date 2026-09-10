@@ -66,7 +66,7 @@ describe("getAthleteSeasonRollup", () => {
       lastName: "Multi",
     });
     const trackGame = await seedGame({
-      sport: "track_and_field",
+      sport: "track",
       gender: "girls",
       gameStatus: "awaiting_stats",
     });
@@ -103,7 +103,7 @@ describe("getAthleteSeasonRollup", () => {
     expect(rollup!.gamesRecorded).toBe(2);
 
     const soccer = rollup!.teams.find((t) => t.sport === "soccer");
-    const track = rollup!.teams.find((t) => t.sport === "track_and_field");
+    const track = rollup!.teams.find((t) => t.sport === "track");
     expect(soccer?.summary).toEqual({
       kind: "totals",
       totals: { goals: 1, assists: 0, shots: 2, saves: 0 },

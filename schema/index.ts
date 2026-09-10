@@ -11,6 +11,19 @@ export * from "./stats/diamond";
 export * from "./stats/cross-country";
 export * from "./stats/track-field";
 export * from "./stats/swimming";
-export * from "./stats/golf";
 export * from "./stats/tennis";
+export * from "./stats/rugby";
+export * from "./stats/diving";
+export * from "./sync-status";
+// game_stat_golf/game_stat_wrestling (schema/stats/golf.ts,
+// schema/stats/wrestling.ts) stay exported here even though golf and
+// wrestling are retired (FR-039, FR-005) and their rows hard-deleted
+// (Migration 3) — data-model.md's Migrations section authorizes exactly
+// 3 migrations, none of which is a DROP TABLE. Removing these exports
+// would make `drizzle-kit push` (schema-diff-based, not migration-file-
+// based, in this project) see two now-unlisted tables and try to drop
+// them — an unauthorized 4th migration. They stay in the schema graph,
+// empty and orphaned, but no application code imports either table
+// anymore (StatShape no longer has "golf"/"wrestling").
+export * from "./stats/golf";
 export * from "./stats/wrestling";

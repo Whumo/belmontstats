@@ -26,11 +26,6 @@ function summarizeRows(stats: BoxScoreStats): string[] {
         `${r.firstName} ${r.lastName}: ${r.matchResult} (${r.setsWon}-${r.setsLost})`,
     );
   }
-  if (stats.kind === "wrestling") {
-    return stats.rows.map(
-      (r) => `${r.firstName} ${r.lastName}: ${r.weightClass}lb ${r.result}`,
-    );
-  }
   return stats.rows.flatMap((r) =>
     r.events.map(
       (e) => `${r.firstName} ${r.lastName}, ${e.eventName}: ${e.resultValue}`,

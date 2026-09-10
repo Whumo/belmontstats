@@ -42,7 +42,7 @@ export async function getTodaysGames(): Promise<TodayGame[]> {
     gender: r.gender,
     opponent: r.opponent,
     homeAway: r.homeAway,
-    status: getEffectiveGameStatus(r.gameStatus, r.date),
+    status: getEffectiveGameStatus(r.gameStatus, r.date, r.sport as SportName),
   }));
 }
 
@@ -120,7 +120,11 @@ export async function getTeamSchedule(
       opponent: g.opponent,
       date: g.date,
       homeAway: g.homeAway,
-      status: getEffectiveGameStatus(g.gameStatus, g.date),
+      status: getEffectiveGameStatus(
+        g.gameStatus,
+        g.date,
+        teamRow.sport as SportName,
+      ),
     })),
     roster,
   };

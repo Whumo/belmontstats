@@ -25,6 +25,7 @@ describe("syncTeamSchedule", () => {
         label: "Test Season",
         startDate: "2020-01-01",
         endDate: "2099-12-31",
+        seasonType: "fall",
       })
       .returning();
     await db
@@ -66,6 +67,7 @@ describe("syncTeamSchedule", () => {
         label: "Test Season",
         startDate: "2020-01-01",
         endDate: "2099-12-31",
+        seasonType: "fall",
       })
       .returning();
     const [teamRow] = await db
@@ -120,6 +122,7 @@ describe("syncTeamSchedule", () => {
         label: "Test Season",
         startDate: "2020-01-01",
         endDate: "2099-12-31",
+        seasonType: "fall",
       })
       .returning();
     await db

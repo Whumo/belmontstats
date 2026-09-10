@@ -3,11 +3,16 @@ import { formatStatusLabel } from "@/lib/game/labels";
 import type { GameStatus } from "@/lib/game/effective-status";
 import { RevokePinButton } from "./revoke-pin-button";
 
+// Extended 4 → 7 values (FR-042, contracts/stat-sync.md's 3-call-site
+// list) — every game_status value gets its own admin section.
 const STATUS_ORDER: GameStatus[] = [
   "awaiting_stats",
+  "no_data_available",
   "scheduled",
   "stats_submitted",
+  "stats_synced",
   "corrected",
+  "final_score_only",
 ];
 
 function groupByStatus(
@@ -18,6 +23,9 @@ function groupByStatus(
     awaiting_stats: [],
     stats_submitted: [],
     corrected: [],
+    final_score_only: [],
+    no_data_available: [],
+    stats_synced: [],
   };
   for (const g of games) {
     groups[g.gameStatus].push(g);

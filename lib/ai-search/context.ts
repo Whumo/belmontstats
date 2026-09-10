@@ -109,14 +109,6 @@ function formatBoxScore(
     return [header, ...lines].join("\n");
   }
 
-  if (stats.kind === "wrestling") {
-    const lines = stats.rows.map(
-      (r) =>
-        `- ${r.firstName} ${r.lastName}: ${r.weightClass}lb, ${r.result}${r.method ? ` (${r.method})` : ""}`,
-    );
-    return [header, ...lines].join("\n");
-  }
-
   const lines = stats.rows.flatMap((r) =>
     r.events.map(
       (e) =>

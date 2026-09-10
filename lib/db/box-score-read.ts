@@ -7,9 +7,9 @@ import { gameStatDiamond } from "@/schema/stats/diamond";
 import { gameStatCrossCountry } from "@/schema/stats/cross-country";
 import { gameStatTrackField } from "@/schema/stats/track-field";
 import { gameStatSwimming } from "@/schema/stats/swimming";
-import { gameStatGolf } from "@/schema/stats/golf";
 import { gameStatTennis } from "@/schema/stats/tennis";
-import { gameStatWrestling } from "@/schema/stats/wrestling";
+import { gameStatRugby } from "@/schema/stats/rugby";
+import { gameStatDiving } from "@/schema/stats/diving";
 import {
   statShapeBySport,
   type Gender,
@@ -61,7 +61,7 @@ export async function getBoxScoreMeta(
     homeAway: row.homeAway,
     sport,
     shape: statShapeBySport[sport],
-    status: getEffectiveGameStatus(row.gameStatus, row.date),
+    status: getEffectiveGameStatus(row.gameStatus, row.date, sport),
   };
 }
 
@@ -135,18 +135,19 @@ async function selectDiamond(gameId: string): Promise<FlatAthleteStats[]> {
     .where(eq(gameStatDiamond.gameId, gameId));
 }
 
-async function selectGolf(gameId: string): Promise<FlatAthleteStats[]> {
+async function selectRugby(gameId: string): Promise<FlatAthleteStats[]> {
   return db
     .select({
       athleteId: athlete.id,
       firstName: athlete.firstName,
       lastName: athlete.lastName,
-      strokes: gameStatGolf.strokes,
-      parRelative: gameStatGolf.parRelative,
+      tries: gameStatRugby.tries,
+      conversions: gameStatRugby.conversions,
+      penaltyGoals: gameStatRugby.penaltyGoals,
     })
-    .from(gameStatGolf)
-    .innerJoin(athlete, eq(gameStatGolf.athleteId, athlete.id))
-    .where(eq(gameStatGolf.gameId, gameId));
+    .from(gameStatRugby)
+    .innerJoin(athlete, eq(gameStatRugby.athleteId, athlete.id))
+    .where(eq(gameStatRugby.gameId, gameId));
 }
 
 async function selectCrossCountry(gameId: string): Promise<FlatAthleteStats[]> {
@@ -183,26 +184,6 @@ async function selectTennis(
     .where(eq(gameStatTennis.gameId, gameId));
 }
 
-async function selectWrestling(gameId: string): Promise<
-  (AthleteName & {
-    weightClass: number;
-    result: string;
-    method: string | null;
-  })[]
-> {
-  return db
-    .select({
-      athleteId: athlete.id,
-      firstName: athlete.firstName,
-      lastName: athlete.lastName,
-      weightClass: gameStatWrestling.weightClass,
-      result: gameStatWrestling.result,
-      method: gameStatWrestling.method,
-    })
-    .from(gameStatWrestling)
-    .innerJoin(athlete, eq(gameStatWrestling.athleteId, athlete.id))
-    .where(eq(gameStatWrestling.gameId, gameId));
-}
 
 function groupEvents<T extends { resultType?: "time" | "distance" }>(
   rows: (AthleteName & {
@@ -267,11 +248,26 @@ async function selectSwimming(gameId: string): Promise<EventAthleteStats[]> {
   return groupEvents(rows);
 }
 
+async function selectDiving(gameId: string): Promise<EventAthleteStats[]> {
+  const rows = await db
+    .select({
+      athleteId: athlete.id,
+      firstName: athlete.firstName,
+      lastName: athlete.lastName,
+      eventName: gameStatDiving.eventName,
+      resultValue: gameStatDiving.judgedScore,
+      place: gameStatDiving.place,
+    })
+    .from(gameStatDiving)
+    .innerJoin(athlete, eq(gameStatDiving.athleteId, athlete.id))
+    .where(eq(gameStatDiving.gameId, gameId));
+  return groupEvents(rows);
+}
+
 export type BoxScoreStats =
   | { kind: "flat"; rows: FlatAthleteStats[] }
   | { kind: "events"; rows: EventAthleteStats[] }
-  | { kind: "tennis"; rows: Awaited<ReturnType<typeof selectTennis>> }
-  | { kind: "wrestling"; rows: Awaited<ReturnType<typeof selectWrestling>> };
+  | { kind: "tennis"; rows: Awaited<ReturnType<typeof selectTennis>> };
 
 /** Fetches the recorded stat rows for a game, shaped per its sport (data-model.md's typed per-sport tables). */
 export async function getBoxScoreStats(
@@ -285,17 +281,17 @@ export async function getBoxScoreStats(
       return { kind: "flat", rows: await selectVolleyball(gameId) };
     case "diamond":
       return { kind: "flat", rows: await selectDiamond(gameId) };
-    case "golf":
-      return { kind: "flat", rows: await selectGolf(gameId) };
+    case "rugby":
+      return { kind: "flat", rows: await selectRugby(gameId) };
     case "crossCountry":
       return { kind: "flat", rows: await selectCrossCountry(gameId) };
     case "tennis":
       return { kind: "tennis", rows: await selectTennis(gameId) };
-    case "wrestling":
-      return { kind: "wrestling", rows: await selectWrestling(gameId) };
     case "trackAndField":
       return { kind: "events", rows: await selectTrackField(gameId) };
     case "swimming":
       return { kind: "events", rows: await selectSwimming(gameId) };
+    case "diving":
+      return { kind: "events", rows: await selectDiving(gameId) };
   }
 }

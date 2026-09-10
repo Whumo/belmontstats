@@ -3,13 +3,13 @@ import { db } from "@/lib/db/client";
 import { athlete, game, rosterEntry, team } from "@/schema";
 import { gameStatCrossCountry } from "@/schema/stats/cross-country";
 import { gameStatDiamond } from "@/schema/stats/diamond";
-import { gameStatGolf } from "@/schema/stats/golf";
 import { gameStatInvasion } from "@/schema/stats/invasion";
 import { gameStatSwimming } from "@/schema/stats/swimming";
 import { gameStatTennis } from "@/schema/stats/tennis";
 import { gameStatTrackField } from "@/schema/stats/track-field";
 import { gameStatVolleyball } from "@/schema/stats/volleyball";
-import { gameStatWrestling } from "@/schema/stats/wrestling";
+import { gameStatRugby } from "@/schema/stats/rugby";
+import { gameStatDiving } from "@/schema/stats/diving";
 import {
   getEffectiveGameStatus,
   type GameStatus,
@@ -64,9 +64,10 @@ export interface AthleteSeasonRollup {
 /** Pure: how many of a team's games have been played so far (FR-004's denominator). */
 export function countGamesPlayed(
   games: { status: GameStatus; date: string }[],
+  sport: SportName,
 ): number {
   return games.filter(
-    (g) => getEffectiveGameStatus(g.status, g.date) !== "scheduled",
+    (g) => getEffectiveGameStatus(g.status, g.date, sport) !== "scheduled",
   ).length;
 }
 
@@ -116,7 +117,7 @@ const DIAMOND_FIELDS = [
   "walks",
   "strikeouts",
 ] as const;
-const GOLF_FIELDS = ["strokes", "parRelative"] as const;
+const RUGBY_FIELDS = ["tries", "conversions", "penaltyGoals"] as const;
 
 async function selectInvasionRows(teamId: string, athleteId: string) {
   return db
@@ -166,15 +167,18 @@ async function selectDiamondRows(teamId: string, athleteId: string) {
     );
 }
 
-async function selectGolfRows(teamId: string, athleteId: string) {
+async function selectRugbyRows(teamId: string, athleteId: string) {
   return db
     .select({
-      strokes: gameStatGolf.strokes,
-      parRelative: gameStatGolf.parRelative,
+      tries: gameStatRugby.tries,
+      conversions: gameStatRugby.conversions,
+      penaltyGoals: gameStatRugby.penaltyGoals,
     })
-    .from(gameStatGolf)
-    .innerJoin(game, eq(gameStatGolf.gameId, game.id))
-    .where(and(eq(game.teamId, teamId), eq(gameStatGolf.athleteId, athleteId)));
+    .from(gameStatRugby)
+    .innerJoin(game, eq(gameStatRugby.gameId, game.id))
+    .where(
+      and(eq(game.teamId, teamId), eq(gameStatRugby.athleteId, athleteId)),
+    );
 }
 
 async function selectCrossCountryLog(
@@ -240,6 +244,26 @@ async function selectSwimmingLog(
     );
 }
 
+async function selectDivingLog(
+  teamId: string,
+  athleteId: string,
+): Promise<SeasonLogEntry[]> {
+  return db
+    .select({
+      gameId: game.id,
+      opponent: game.opponent,
+      date: game.date,
+      eventName: gameStatDiving.eventName,
+      resultValue: gameStatDiving.judgedScore,
+      place: gameStatDiving.place,
+    })
+    .from(gameStatDiving)
+    .innerJoin(game, eq(gameStatDiving.gameId, game.id))
+    .where(
+      and(eq(game.teamId, teamId), eq(gameStatDiving.athleteId, athleteId)),
+    );
+}
+
 async function selectTennisRows(teamId: string, athleteId: string) {
   return db
     .select({
@@ -251,16 +275,6 @@ async function selectTennisRows(teamId: string, athleteId: string) {
     .innerJoin(game, eq(gameStatTennis.gameId, game.id))
     .where(
       and(eq(game.teamId, teamId), eq(gameStatTennis.athleteId, athleteId)),
-    );
-}
-
-async function selectWrestlingRows(teamId: string, athleteId: string) {
-  return db
-    .select({ result: gameStatWrestling.result })
-    .from(gameStatWrestling)
-    .innerJoin(game, eq(gameStatWrestling.gameId, game.id))
-    .where(
-      and(eq(game.teamId, teamId), eq(gameStatWrestling.athleteId, athleteId)),
     );
 }
 
@@ -295,10 +309,10 @@ async function summarizeShapeForAthlete(
         gamesRecorded: rows.length,
       };
     }
-    case "golf": {
-      const rows = await selectGolfRows(teamId, athleteId);
+    case "rugby": {
+      const rows = await selectRugbyRows(teamId, athleteId);
       return {
-        summary: { kind: "totals", totals: sumFlatRows(rows, GOLF_FIELDS) },
+        summary: { kind: "totals", totals: sumFlatRows(rows, RUGBY_FIELDS) },
         gamesRecorded: rows.length,
       };
     }
@@ -336,15 +350,11 @@ async function summarizeShapeForAthlete(
         gamesRecorded: rows.length,
       };
     }
-    case "wrestling": {
-      const rows = await selectWrestlingRows(teamId, athleteId);
+    case "diving": {
+      const entries = await selectDivingLog(teamId, athleteId);
       return {
-        summary: {
-          kind: "record",
-          wins: rows.filter((r) => r.result === "win").length,
-          losses: rows.filter((r) => r.result === "loss").length,
-        },
-        gamesRecorded: rows.length,
+        summary: { kind: "log", entries },
+        gamesRecorded: new Set(entries.map((e) => e.gameId)).size,
       };
     }
   }
@@ -388,7 +398,7 @@ export async function getAthleteSeasonRollup(
       sport,
       gender: row.gender,
       shape,
-      gamesPlayed: countGamesPlayed(gamesForTeam),
+      gamesPlayed: countGamesPlayed(gamesForTeam, sport),
       gamesRecorded,
       summary,
     });

@@ -164,32 +164,39 @@ export const schoolConfig = {
     {
       sport: "soccer",
       genders: ["boys", "girls"],
-      maxPrepsTeamUrl: "https://www.maxpreps.com/ma/belmont/belmont-marauders/soccer/",
+      maxPrepsTeamUrl:
+        "https://www.maxpreps.com/ma/belmont/belmont-marauders/soccer/",
       maxPrepsTeamUrlByGender: {
-        girls: "https://www.maxpreps.com/ma/belmont/belmont-marauders/soccer/girls/",
+        girls:
+          "https://www.maxpreps.com/ma/belmont/belmont-marauders/soccer/girls/",
       },
     },
     {
       sport: "field_hockey",
       genders: ["girls"],
-      maxPrepsTeamUrl: "https://www.maxpreps.com/ma/belmont/belmont-marauders/field-hockey/",
+      maxPrepsTeamUrl:
+        "https://www.maxpreps.com/ma/belmont/belmont-marauders/field-hockey/",
     },
     // Base URL resolves to the boys team, same pattern as soccer.
     {
       sport: "lacrosse",
       genders: ["boys", "girls"],
-      maxPrepsTeamUrl: "https://www.maxpreps.com/ma/belmont/belmont-marauders/lacrosse/",
+      maxPrepsTeamUrl:
+        "https://www.maxpreps.com/ma/belmont/belmont-marauders/lacrosse/",
       maxPrepsTeamUrlByGender: {
-        girls: "https://www.maxpreps.com/ma/belmont/belmont-marauders/lacrosse/girls/",
+        girls:
+          "https://www.maxpreps.com/ma/belmont/belmont-marauders/lacrosse/girls/",
       },
     },
     // Base URL resolves to the boys team, same pattern as soccer/lacrosse.
     {
       sport: "ice_hockey",
       genders: ["boys", "girls"],
-      maxPrepsTeamUrl: "https://www.maxpreps.com/ma/belmont/belmont-marauders/ice-hockey/",
+      maxPrepsTeamUrl:
+        "https://www.maxpreps.com/ma/belmont/belmont-marauders/ice-hockey/",
       maxPrepsTeamUrlByGender: {
-        girls: "https://www.maxpreps.com/ma/belmont/belmont-marauders/ice-hockey/girls/",
+        girls:
+          "https://www.maxpreps.com/ma/belmont/belmont-marauders/ice-hockey/girls/",
       },
     },
     // Extended boys+girls (was girls-only) — the Boys Volleyball catch,
@@ -199,7 +206,8 @@ export const schoolConfig = {
     {
       sport: "volleyball",
       genders: ["boys", "girls"],
-      maxPrepsTeamUrl: "https://www.maxpreps.com/ma/belmont/belmont-marauders/volleyball/",
+      maxPrepsTeamUrl:
+        "https://www.maxpreps.com/ma/belmont/belmont-marauders/volleyball/",
       maxPrepsTeamUrlByGender: {
         boys: "https://www.maxpreps.com/ma/belmont/belmont-marauders/volleyball/boys/",
       },
@@ -207,12 +215,14 @@ export const schoolConfig = {
     {
       sport: "baseball",
       genders: ["boys"],
-      maxPrepsTeamUrl: "https://www.maxpreps.com/ma/belmont/belmont-marauders/baseball/",
+      maxPrepsTeamUrl:
+        "https://www.maxpreps.com/ma/belmont/belmont-marauders/baseball/",
     },
     {
       sport: "softball",
       genders: ["girls"],
-      maxPrepsTeamUrl: "https://www.maxpreps.com/ma/belmont/belmont-marauders/softball/",
+      maxPrepsTeamUrl:
+        "https://www.maxpreps.com/ma/belmont/belmont-marauders/softball/",
     },
     // No MaxPreps page exists for cross country at all (Phase 8 finding,
     // confirmed 404 under every URL pattern tried) — `maxPrepsTeamUrl`
@@ -223,7 +233,8 @@ export const schoolConfig = {
       sport: "cross_country",
       genders: ["boys", "girls"],
       maxPrepsTeamUrl: null,
-      mileSplitTeamUrl: "https://ma.milesplit.com/teams/19194-belmont-high-school",
+      mileSplitTeamUrl:
+        "https://ma.milesplit.com/teams/19194-belmont-high-school",
     },
     // Indoor/outdoor Track split (FR-002, FR-049) — two independent teams,
     // not one team competing in two seasons. MaxPreps does NOT split
@@ -234,20 +245,26 @@ export const schoolConfig = {
     {
       sport: "track",
       genders: ["boys", "girls"],
-      maxPrepsTeamUrl: "https://www.maxpreps.com/ma/belmont/belmont-marauders/track-field/",
+      maxPrepsTeamUrl:
+        "https://www.maxpreps.com/ma/belmont/belmont-marauders/track-field/",
       maxPrepsTeamUrlByGender: {
-        girls: "https://www.maxpreps.com/ma/belmont/belmont-marauders/track-field/girls/",
+        girls:
+          "https://www.maxpreps.com/ma/belmont/belmont-marauders/track-field/girls/",
       },
-      mileSplitTeamUrl: "https://ma.milesplit.com/teams/19194-belmont-high-school",
+      mileSplitTeamUrl:
+        "https://ma.milesplit.com/teams/19194-belmont-high-school",
     },
     {
       sport: "outdoor_track",
       genders: ["boys", "girls"],
-      maxPrepsTeamUrl: "https://www.maxpreps.com/ma/belmont/belmont-marauders/track-field/",
+      maxPrepsTeamUrl:
+        "https://www.maxpreps.com/ma/belmont/belmont-marauders/track-field/",
       maxPrepsTeamUrlByGender: {
-        girls: "https://www.maxpreps.com/ma/belmont/belmont-marauders/track-field/girls/",
+        girls:
+          "https://www.maxpreps.com/ma/belmont/belmont-marauders/track-field/girls/",
       },
-      mileSplitTeamUrl: "https://ma.milesplit.com/teams/19194-belmont-high-school",
+      mileSplitTeamUrl:
+        "https://ma.milesplit.com/teams/19194-belmont-high-school",
     },
     // Girls swim & dive has a real (if currently empty) MaxPreps page;
     // boys swim & dive has none (404 under every pattern tried) — same
@@ -258,7 +275,8 @@ export const schoolConfig = {
       genders: ["boys", "girls"],
       maxPrepsTeamUrl: null,
       maxPrepsTeamUrlByGender: {
-        girls: "https://www.maxpreps.com/ma/belmont/belmont-marauders/swimming/girls/fall/",
+        girls:
+          "https://www.maxpreps.com/ma/belmont/belmont-marauders/swimming/girls/fall/",
       },
       swimCloudTeamUrl: "https://www.swimcloud.com/team/3398/",
     },
@@ -268,7 +286,8 @@ export const schoolConfig = {
     {
       sport: "tennis",
       genders: ["boys", "girls"],
-      maxPrepsTeamUrl: "https://www.maxpreps.com/ma/belmont/belmont-marauders/tennis/",
+      maxPrepsTeamUrl:
+        "https://www.maxpreps.com/ma/belmont/belmont-marauders/tennis/",
       maxPrepsTeamUrlByGender: { girls: null },
     },
     // Rugby has a MaxPreps page for both genders but it's an empty,

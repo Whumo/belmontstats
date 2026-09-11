@@ -59,7 +59,11 @@ export async function syncTeamSchedule(
 
   let externalGames;
   try {
-    externalGames = await source.fetchSchedule({ sport, gender, teamSourceUrl });
+    externalGames = await source.fetchSchedule({
+      sport,
+      gender,
+      teamSourceUrl,
+    });
   } catch (error) {
     alertScraperFailure({ sport, gender, error });
     return;

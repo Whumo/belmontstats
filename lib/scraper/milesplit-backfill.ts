@@ -22,7 +22,11 @@ import type { ExternalStatResult, ExternalStatSource } from "./types";
  * `backfill-maxpreps.ts` uses.
  */
 
-const MILESPLIT_SPORTS: SportName[] = ["cross_country", "track", "outdoor_track"];
+const MILESPLIT_SPORTS: SportName[] = [
+  "cross_country",
+  "track",
+  "outdoor_track",
+];
 
 /** FR-048: fixed, conservative delay between teams — milesplit-source.ts already paces its own many internal requests per team. */
 const REQUEST_DELAY_MS = 1500;
@@ -62,7 +66,11 @@ async function findOrCreateGame(
   teamId: string,
   result: ExternalStatResult,
 ): Promise<{ gameId: string; created: boolean }> {
-  const existingId = await findExistingGameId(teamId, result.date, result.opponent);
+  const existingId = await findExistingGameId(
+    teamId,
+    result.date,
+    result.opponent,
+  );
   if (existingId) {
     return { gameId: existingId, created: false };
   }
@@ -121,7 +129,8 @@ export async function backfillMileSplitTeam(
     results = await source.fetchResults({ sport, gender, teamSourceUrl });
   } catch (error) {
     summary.failed = true;
-    summary.failureReason = error instanceof Error ? error.message : String(error);
+    summary.failureReason =
+      error instanceof Error ? error.message : String(error);
     return summary;
   }
 
@@ -134,7 +143,10 @@ export async function backfillMileSplitTeam(
     }
 
     for (const athleteResult of result.athleteResults) {
-      const athleteId = await matchRosterAthleteByName(teamId, athleteResult.athleteName);
+      const athleteId = await matchRosterAthleteByName(
+        teamId,
+        athleteResult.athleteName,
+      );
       if (!athleteId) {
         summary.athletesUnmatched++;
         continue; // Edge Cases: unmatched name is logged/counted, not blocking

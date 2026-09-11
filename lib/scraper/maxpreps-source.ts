@@ -101,7 +101,11 @@ export function parseMaxPrepsSchedule(
   return games;
 }
 
-function extractNextData(html: string): any | null {
+interface MaxPrepsNextData {
+  props?: { pageProps?: { contests?: unknown[] } };
+}
+
+function extractNextData(html: string): MaxPrepsNextData | null {
   const match = html.match(
     /<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/,
   );
@@ -198,10 +202,27 @@ function buildCompletedGame(
   seasonStartYear: number,
   externalSourceId: string,
 ): ExternalGame {
-  const [, monthStr, dayStr, subject, result, subjectHomeAway, opponentRaw, score1Str, score2Str] =
-    match as unknown as [
-      string, string, string, string, string, string, string, string, string,
-    ];
+  const [
+    ,
+    monthStr,
+    dayStr,
+    subject,
+    result,
+    subjectHomeAway,
+    opponentRaw,
+    score1Str,
+    score2Str,
+  ] = match as unknown as [
+    string,
+    string,
+    string,
+    string,
+    string,
+    string,
+    string,
+    string,
+    string,
+  ];
   const date = monthDayToIsoDate(
     Number(monthStr),
     Number(dayStr),
@@ -213,8 +234,10 @@ function buildCompletedGame(
   // regardless of which side is the sentence's subject (verified against
   // real Belmont results, Phase 9 2026-09-10) — a tie makes the order
   // irrelevant since A === B.
-  const subjectScore = result === "won" ? score1 : result === "lost" ? score2 : score1;
-  const otherScore = result === "won" ? score2 : result === "lost" ? score1 : score2;
+  const subjectScore =
+    result === "won" ? score1 : result === "lost" ? score2 : score1;
+  const otherScore =
+    result === "won" ? score2 : result === "lost" ? score1 : score2;
 
   const subjectIsBelmont = isBelmont(subject);
   return {
@@ -240,7 +263,9 @@ function buildScheduledGame(
   if (!month) {
     // Shouldn't happen given the regex's \w+ capture, but a malformed
     // month name means we can't build a real date — skip rather than guess.
-    throw new Error(`Unrecognized month name in MaxPreps schedule: ${monthName}`);
+    throw new Error(
+      `Unrecognized month name in MaxPreps schedule: ${monthName}`,
+    );
   }
   const date = monthDayToIsoDate(month, Number(dayStr), seasonStartYear);
   const subjectIsBelmont = isBelmont(subject);

@@ -191,7 +191,6 @@ async function selectTennis(
     .where(eq(gameStatTennis.gameId, gameId));
 }
 
-
 function groupEvents<T extends { resultType?: "time" | "distance" }>(
   rows: (AthleteName & {
     eventName: string;

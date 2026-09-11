@@ -95,9 +95,14 @@ export async function runSync(source: SyncSource): Promise<RunSyncResult> {
           );
           throw new SourceUnreachableError(source);
         }
-        const summary = await syncStatsForTeam(teamId, offering.sport, results, {
-          createGameIfMissing: !resolveMaxPrepsUrl(offering, gender),
-        });
+        const summary = await syncStatsForTeam(
+          teamId,
+          offering.sport,
+          results,
+          {
+            createGameIfMissing: !resolveMaxPrepsUrl(offering, gender),
+          },
+        );
         resultsUpdated += summary.attached;
         await sleep(REQUEST_DELAY_MS);
       }

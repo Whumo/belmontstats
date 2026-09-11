@@ -17,7 +17,9 @@ import type { ExternalStatResult } from "@/lib/scraper/types";
 describe("parseTeamSourceUrl", () => {
   it("extracts the numeric team id from the configured team URL", () => {
     expect(
-      parseTeamSourceUrl("https://ma.milesplit.com/teams/19194-belmont-high-school").teamId,
+      parseTeamSourceUrl(
+        "https://ma.milesplit.com/teams/19194-belmont-high-school",
+      ).teamId,
     ).toBe("19194");
   });
 
@@ -60,23 +62,35 @@ describe("parseMeetResultFiles (real fixture)", () => {
   });
 
   it("returns an empty list (not a throw) for a page with no meetResultFiles", () => {
-    expect(parseMeetResultFiles("<html><body>nothing here</body></html>")).toEqual([]);
+    expect(
+      parseMeetResultFiles("<html><body>nothing here</body></html>"),
+    ).toEqual([]);
   });
 });
 
 describe("mergePerformances (real fixtures)", () => {
   it("filters to Belmont's own athletes and converts a time event's units to decimal seconds", () => {
     const json = JSON.parse(
-      readFileSync("tests/fixtures/milesplit-performances-705068-cc.json", "utf-8"),
+      readFileSync(
+        "tests/fixtures/milesplit-performances-705068-cc.json",
+        "utf-8",
+      ),
     );
     const byDate = new Map<string, ExternalStatResult>();
-    mergePerformances(json, "2025-09-09", "ML-12 Wk 1: Belmont @ Stoneham", byDate);
+    mergePerformances(
+      json,
+      "2025-09-09",
+      "ML-12 Wk 1: Belmont @ Stoneham",
+      byDate,
+    );
 
     const result = byDate.get("2025-09-09");
     expect(result).toBeDefined();
     expect(result!.opponent).toBe("ML-12 Wk 1: Belmont @ Stoneham");
 
-    const kira = result!.athleteResults.find((r) => r.athleteName === "Kira Van Kelsted");
+    const kira = result!.athleteResults.find(
+      (r) => r.athleteName === "Kira Van Kelsted",
+    );
     expect(kira).toMatchObject({
       eventName: "5000 Meter Run",
       resultType: "time",
@@ -93,14 +107,19 @@ describe("mergePerformances (real fixtures)", () => {
 
   it("converts a field (distance) event's units to decimal feet, detected via the mark's dash format", () => {
     const json = JSON.parse(
-      readFileSync("tests/fixtures/milesplit-performances-718765-indoor.json", "utf-8"),
+      readFileSync(
+        "tests/fixtures/milesplit-performances-718765-indoor.json",
+        "utf-8",
+      ),
     );
     const byDate = new Map<string, ExternalStatResult>();
     mergePerformances(json, "2025-12-16", "ML-12 Varsity Block #1", byDate);
 
     const result = byDate.get("2025-12-16");
     expect(result).toBeDefined();
-    const highJump = result!.athleteResults.find((r) => r.eventName === "High Jump");
+    const highJump = result!.athleteResults.find(
+      (r) => r.eventName === "High Jump",
+    );
     expect(highJump).toBeDefined();
     expect(highJump!.resultType).toBe("distance");
     // Belmont's first High Jump result in this fixture has mark "5-10"
@@ -110,12 +129,17 @@ describe("mergePerformances (real fixtures)", () => {
 
   it("groups every event from every file into one ExternalStatResult per meet date", () => {
     const json = JSON.parse(
-      readFileSync("tests/fixtures/milesplit-performances-718765-indoor.json", "utf-8"),
+      readFileSync(
+        "tests/fixtures/milesplit-performances-718765-indoor.json",
+        "utf-8",
+      ),
     );
     const byDate = new Map<string, ExternalStatResult>();
     mergePerformances(json, "2025-12-16", "ML-12 Varsity Block #1", byDate);
     expect(byDate.size).toBe(1); // one meet, one date, regardless of how many events/athletes
-    const eventNames = new Set(byDate.get("2025-12-16")!.athleteResults.map((r) => r.eventName));
+    const eventNames = new Set(
+      byDate.get("2025-12-16")!.athleteResults.map((r) => r.eventName),
+    );
     expect(eventNames.size).toBeGreaterThan(1); // real Belmont athletes across multiple events
   });
 });

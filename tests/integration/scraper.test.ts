@@ -127,7 +127,11 @@ describe("syncTeamSchedule", () => {
       .returning();
     await db
       .insert(team)
-      .values({ sport: "field_hockey", gender: "girls", seasonId: seasonRow!.id });
+      .values({
+        sport: "field_hockey",
+        gender: "girls",
+        seasonId: seasonRow!.id,
+      });
 
     const fakeSource: ExternalScheduleSource = {
       fetchSchedule: vi.fn().mockResolvedValue([

@@ -25,13 +25,43 @@ const SEASON_PARAM: Partial<Record<SportName, "cc" | "indoor" | "outdoor">> = {
  * an optimization.
  */
 const PERFORMANCE_FIELDS = [
-  "id", "meetId", "meetName", "teamId", "videoId", "teamName", "athleteId",
-  "firstName", "lastName", "gender", "genderName", "levelId", "levelName",
-  "divisionId", "divisionName", "meetResultsId", "meetResultsDivisionId",
-  "resultsDivisionId", "ageGroupId", "ageGroupName", "gradYear", "eventName",
-  "eventCode", "eventDistance", "eventGenreOrder", "round", "roundName",
-  "heat", "units", "mark", "place", "windReading", "profileUrl",
-  "teamProfileUrl", "performanceVideoId", "teamLogo", "statusCode",
+  "id",
+  "meetId",
+  "meetName",
+  "teamId",
+  "videoId",
+  "teamName",
+  "athleteId",
+  "firstName",
+  "lastName",
+  "gender",
+  "genderName",
+  "levelId",
+  "levelName",
+  "divisionId",
+  "divisionName",
+  "meetResultsId",
+  "meetResultsDivisionId",
+  "resultsDivisionId",
+  "ageGroupId",
+  "ageGroupName",
+  "gradYear",
+  "eventName",
+  "eventCode",
+  "eventDistance",
+  "eventGenreOrder",
+  "round",
+  "roundName",
+  "heat",
+  "units",
+  "mark",
+  "place",
+  "windReading",
+  "profileUrl",
+  "teamProfileUrl",
+  "performanceVideoId",
+  "teamLogo",
+  "statusCode",
 ].join(",");
 
 /**
@@ -81,7 +111,9 @@ export const mileSplitSource: ExternalStatSource = {
       await sleep(REQUEST_DELAY_MS);
       let files;
       try {
-        const resultsHtml = await fetchText(`https://ma.milesplit.com/meets/${meet.meetId}/results`);
+        const resultsHtml = await fetchText(
+          `https://ma.milesplit.com/meets/${meet.meetId}/results`,
+        );
         files = parseMeetResultFiles(resultsHtml);
       } catch {
         continue; // FR-016: one unparseable meet doesn't stop the rest
@@ -104,12 +136,14 @@ export const mileSplitSource: ExternalStatSource = {
   },
 };
 
-async function fetchJson(url: string): Promise<any> {
+async function fetchJson(url: string): Promise<unknown> {
   const response = await fetch(url, {
     headers: { "User-Agent": USER_AGENT, "X-Requested-With": "XMLHttpRequest" },
   });
   if (!response.ok) {
-    throw new Error(`MileSplit request failed: ${response.status} ${response.statusText}`);
+    throw new Error(
+      `MileSplit request failed: ${response.status} ${response.statusText}`,
+    );
   }
   return response.json();
 }
@@ -117,7 +151,9 @@ async function fetchJson(url: string): Promise<any> {
 async function fetchText(url: string): Promise<string> {
   const response = await fetch(url, { headers: { "User-Agent": USER_AGENT } });
   if (!response.ok) {
-    throw new Error(`MileSplit request failed: ${response.status} ${response.statusText}`);
+    throw new Error(
+      `MileSplit request failed: ${response.status} ${response.statusText}`,
+    );
   }
   return response.text();
 }
@@ -129,7 +165,9 @@ export function parseTeamSourceUrl(teamSourceUrl: string): {
 } {
   const idMatch = teamSourceUrl.match(/\/teams\/(\d+)/);
   if (!idMatch) {
-    throw new Error(`Could not find a team id in MileSplit URL: ${teamSourceUrl}`);
+    throw new Error(
+      `Could not find a team id in MileSplit URL: ${teamSourceUrl}`,
+    );
   }
   const url = new URL(teamSourceUrl);
   const yearParam = url.searchParams.get("year");
@@ -150,10 +188,26 @@ export interface ScheduleMeet {
   name: string;
 }
 
-export function parseScheduleResponse(json: any): ScheduleMeet[] {
-  const monthGroups = json?.data?.monthGroups;
+interface ScheduleResponseShape {
+  data?: {
+    monthGroups?: {
+      seasonYear?: string | number;
+      items?: {
+        meetId?: string | number;
+        hasResults?: boolean;
+        dateScheduled?: string;
+        name?: string;
+      }[];
+    }[];
+  };
+}
+
+export function parseScheduleResponse(json: unknown): ScheduleMeet[] {
+  const monthGroups = (json as ScheduleResponseShape)?.data?.monthGroups;
   if (!Array.isArray(monthGroups)) {
-    throw new Error("MileSplit schedule response had no data.monthGroups array — the API shape may have changed");
+    throw new Error(
+      "MileSplit schedule response had no data.monthGroups array — the API shape may have changed",
+    );
   }
   const meets: ScheduleMeet[] = [];
   for (const group of monthGroups) {
@@ -191,10 +245,25 @@ export function parseMeetResultFiles(html: string): MeetResultFile[] {
   }
 }
 
+interface PerformanceRow {
+  eventName?: string;
+  mark?: string;
+  units?: string | number;
+  place?: string | number;
+  teamName?: string;
+  firstName?: string;
+  lastName?: string;
+}
+
 /** "6-4" / "21-6.75" (feet-inches) → distance; "6.60" / "1:27.93" (seconds/minutes:seconds) → time. Data-driven, not an event-name allowlist, since MileSplit's own `mark` formatting already encodes which kind of result this is. */
 function parsePerformanceRow(
-  row: any,
-): { eventName: string; resultValue: number; resultType: "time" | "distance"; place?: number } | null {
+  row: PerformanceRow,
+): {
+  eventName: string;
+  resultValue: number;
+  resultType: "time" | "distance";
+  place?: number;
+} | null {
   const eventName = row.eventName;
   const mark = row.mark;
   const units = Number(row.units);
@@ -205,7 +274,7 @@ function parsePerformanceRow(
   const resultValue = isDistance
     ? units / 1000 / 12 // inches*1000 → decimal feet (no existing app-wide unit convention to match — see lib/scraper/milesplit-source.ts's module comment)
     : units / 1000; // milliseconds → decimal seconds, matches the existing swimming/crossCountry timeSeconds convention
-  const place = Number.parseInt(row.place, 10);
+  const place = Number.parseInt(String(row.place), 10);
   return {
     eventName,
     resultValue,
@@ -226,12 +295,12 @@ function parsePerformanceRow(
  * `id`/`profileUrl`, with no date or name left to read.
  */
 export function mergePerformances(
-  perfJson: any,
+  perfJson: unknown,
   date: string,
   opponent: string,
   byDate: Map<string, ExternalStatResult>,
 ): void {
-  const rows = perfJson?.data;
+  const rows = (perfJson as { data?: PerformanceRow[] })?.data;
   if (!Array.isArray(rows)) {
     return; // FR-016: an unrecognized response shape is skipped, not guessed at
   }

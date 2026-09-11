@@ -220,18 +220,33 @@ export async function attachAthleteResult(input: AttachInput): Promise<void> {
   const { sport, gameId, athleteId, athleteResult } = input;
 
   if (sport === "cross_country") {
-    await upsertCrossCountry(gameId, athleteId, athleteResult, input.allowOverwrite);
+    await upsertCrossCountry(
+      gameId,
+      athleteId,
+      athleteResult,
+      input.allowOverwrite,
+    );
     return;
   }
   if (sport === "track" || sport === "outdoor_track") {
-    await upsertTrackField(gameId, athleteId, athleteResult, input.allowOverwrite);
+    await upsertTrackField(
+      gameId,
+      athleteId,
+      athleteResult,
+      input.allowOverwrite,
+    );
     return;
   }
   // swimming sport (swim & dive team): resultType present → swimming
   // shape; absent → diving shape (always a judged score) — the
   // ExternalStatResult interface's own documented convention.
   if (athleteResult.resultType !== undefined) {
-    await upsertSwimming(gameId, athleteId, athleteResult, input.allowOverwrite);
+    await upsertSwimming(
+      gameId,
+      athleteId,
+      athleteResult,
+      input.allowOverwrite,
+    );
   } else {
     await upsertDiving(gameId, athleteId, athleteResult, input.allowOverwrite);
   }

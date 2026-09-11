@@ -34,7 +34,11 @@ export default async function BoxScorePage({
           </div>
           <div className="flex items-center gap-2">
             <StatusPill status={meta.status} />
-            <EditGameButton gameId={gameId} status={meta.status} sport={meta.sport} />
+            <EditGameButton
+              gameId={gameId}
+              status={meta.status}
+              sport={meta.sport}
+            />
           </div>
         </div>
 
@@ -57,8 +61,7 @@ export default async function BoxScorePage({
               </p>
             )}
             <p className="mt-2 text-gray-500">
-              No per-athlete stats are tracked for this game — final score
-              only.
+              No per-athlete stats are tracked for this game — final score only.
             </p>
           </>
         )}

@@ -332,6 +332,7 @@ intended data path (matching the other 3 auto-synced sports, which all
 work).
 **Cons:** Every option adds real cost/complexity beyond this app's
 current architecture:
+
 - A headless browser (e.g. Playwright) for the one-time historical
   backfill only, run manually/locally rather than on Vercel — cheapest,
   but only solves User Story 9 (the backfill), not the ongoing weekly
@@ -342,16 +343,16 @@ current architecture:
   real recurring cost and a new external vendor dependency.
 - Keep accepting the gap — zero cost, but swim & dive stays
   functionally broken indefinitely.
-**Context:** Founder decision 2026-09-11, mid-Phase-11: accept the gap
-for now rather than add new infrastructure/cost to unblock it
-immediately. See `specs/002-full-season-data-rollout/spec.md`'s "Session
-2026-09-11 (Phase 11 blocker)" Clarification and `tasks.md`'s Phase 11 /
-Gate 4 notes for the full technical writeup.
-**Effort:** Unestimated for the paid-service route (needs vendor
-research + a small adapter rewrite); S-M (human: ~half day / CC: ~2-3
-hrs) for the manual-Playwright-backfill-only route, which doesn't touch
-the ongoing sync's architecture at all.
-**Priority:** P1 (an entire sport, both its seasonal teams, currently
-has no way to receive stats — not a cosmetic gap)
-**Depends on:** A founder decision on which of the 3 options above to
-take; nothing technical blocks starting once that's chosen.
+  **Context:** Founder decision 2026-09-11, mid-Phase-11: accept the gap
+  for now rather than add new infrastructure/cost to unblock it
+  immediately. See `specs/002-full-season-data-rollout/spec.md`'s "Session
+  2026-09-11 (Phase 11 blocker)" Clarification and `tasks.md`'s Phase 11 /
+  Gate 4 notes for the full technical writeup.
+  **Effort:** Unestimated for the paid-service route (needs vendor
+  research + a small adapter rewrite); S-M (human: ~half day / CC: ~2-3
+  hrs) for the manual-Playwright-backfill-only route, which doesn't touch
+  the ongoing sync's architecture at all.
+  **Priority:** P1 (an entire sport, both its seasonal teams, currently
+  has no way to receive stats — not a cosmetic gap)
+  **Depends on:** A founder decision on which of the 3 options above to
+  take; nothing technical blocks starting once that's chosen.

@@ -32,14 +32,21 @@ describe("backfillMileSplitTeam", () => {
       .returning();
     const [teamRow] = await db
       .insert(team)
-      .values({ sport: "cross_country", gender: "boys", seasonId: seasonRow!.id })
+      .values({
+        sport: "cross_country",
+        gender: "boys",
+        seasonId: seasonRow!.id,
+      })
       .returning();
     return teamRow!.id;
   }
 
   it("inserts individual per-athlete event results attributed to the correct team, creating the Game since none exists yet", async () => {
     const teamId = await seed2025SeasonTeam();
-    const athleteId = await seedAthlete(teamId, { firstName: "Kira", lastName: "Van Kelsted" });
+    const athleteId = await seedAthlete(teamId, {
+      firstName: "Kira",
+      lastName: "Van Kelsted",
+    });
 
     const fakeSource: ExternalStatSource = {
       fetchResults: vi.fn().mockResolvedValue([
@@ -47,7 +54,12 @@ describe("backfillMileSplitTeam", () => {
           date: "2025-09-09",
           opponent: "ML-12 Wk 1: Belmont @ Stoneham",
           athleteResults: [
-            { athleteName: "Kira Van Kelsted", eventName: "5000 Meter Run", resultValue: 1233, place: 1 },
+            {
+              athleteName: "Kira Van Kelsted",
+              eventName: "5000 Meter Run",
+              resultValue: 1233,
+              place: 1,
+            },
           ],
         },
       ]),
@@ -62,7 +74,10 @@ describe("backfillMileSplitTeam", () => {
     expect(result.meetsInserted).toBe(1);
     expect(result.athletesAttached).toBe(1);
 
-    const games = await db.select().from(game).where(eq(game.date, "2025-09-09"));
+    const games = await db
+      .select()
+      .from(game)
+      .where(eq(game.date, "2025-09-09"));
     expect(games).toHaveLength(1);
     expect(games[0]?.opponent).toBe("ML-12 Wk 1: Belmont @ Stoneham");
     expect(games[0]?.gameStatus).toBe("stats_synced");
@@ -86,18 +101,36 @@ describe("backfillMileSplitTeam", () => {
           date: "2025-09-09",
           opponent: "ML-12 Wk 1: Belmont @ Stoneham",
           athleteResults: [
-            { athleteName: "Kira Van Kelsted", eventName: "5000 Meter Run", resultValue: 1233, place: 1 },
+            {
+              athleteName: "Kira Van Kelsted",
+              eventName: "5000 Meter Run",
+              resultValue: 1233,
+              place: 1,
+            },
           ],
         },
       ]),
     };
 
-    await backfillMileSplitTeam(fakeSource, "cross_country", "boys", "https://example.com?year=2025");
-    const second = await backfillMileSplitTeam(fakeSource, "cross_country", "boys", "https://example.com?year=2025");
+    await backfillMileSplitTeam(
+      fakeSource,
+      "cross_country",
+      "boys",
+      "https://example.com?year=2025",
+    );
+    const second = await backfillMileSplitTeam(
+      fakeSource,
+      "cross_country",
+      "boys",
+      "https://example.com?year=2025",
+    );
 
     expect(second.meetsInserted).toBe(0);
     expect(second.meetsAlreadyExisted).toBe(1);
-    const games = await db.select().from(game).where(eq(game.date, "2025-09-09"));
+    const games = await db
+      .select()
+      .from(game)
+      .where(eq(game.date, "2025-09-09"));
     expect(games).toHaveLength(1);
   });
 
@@ -111,14 +144,27 @@ describe("backfillMileSplitTeam", () => {
           date: "2025-09-09",
           opponent: "Meet",
           athleteResults: [
-            { athleteName: "Known Runner", eventName: "5000 Meter Run", resultValue: 1000 },
-            { athleteName: "Nobody On Roster", eventName: "5000 Meter Run", resultValue: 1100 },
+            {
+              athleteName: "Known Runner",
+              eventName: "5000 Meter Run",
+              resultValue: 1000,
+            },
+            {
+              athleteName: "Nobody On Roster",
+              eventName: "5000 Meter Run",
+              resultValue: 1100,
+            },
           ],
         },
       ]),
     };
 
-    const result = await backfillMileSplitTeam(fakeSource, "cross_country", "boys", "https://example.com?year=2025");
+    const result = await backfillMileSplitTeam(
+      fakeSource,
+      "cross_country",
+      "boys",
+      "https://example.com?year=2025",
+    );
     expect(result.athletesAttached).toBe(1);
     expect(result.athletesUnmatched).toBe(1);
   });
@@ -129,7 +175,12 @@ describe("backfillMileSplitTeam", () => {
       fetchResults: vi.fn().mockRejectedValue(new Error("API shape changed")),
     };
 
-    const result = await backfillMileSplitTeam(failingSource, "cross_country", "boys", "https://example.com?year=2025");
+    const result = await backfillMileSplitTeam(
+      failingSource,
+      "cross_country",
+      "boys",
+      "https://example.com?year=2025",
+    );
     expect(result.failed).toBe(true);
     expect(result.failureReason).toContain("API shape changed");
   });

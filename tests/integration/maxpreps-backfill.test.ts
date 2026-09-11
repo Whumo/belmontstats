@@ -118,7 +118,9 @@ describe("backfillTeam", () => {
   it("logs a failure and reports it without throwing when a team's page can't be parsed, so the rest of a multi-team run can continue (FR-016)", async () => {
     await seed2025SeasonTeam();
     const failingSource: ExternalScheduleSource = {
-      fetchSchedule: vi.fn().mockRejectedValue(new Error("page structure changed")),
+      fetchSchedule: vi
+        .fn()
+        .mockRejectedValue(new Error("page structure changed")),
     };
 
     const result = await backfillTeam(

@@ -120,7 +120,11 @@ export async function backfillTeam(
 
   let games;
   try {
-    games = await source.fetchSchedule({ sport, gender, teamSourceUrl: scheduleUrl });
+    games = await source.fetchSchedule({
+      sport,
+      gender,
+      teamSourceUrl: scheduleUrl,
+    });
   } catch (error) {
     // FR-016: a team whose page can't be fetched/parsed is skipped, the
     // rest of the run continues.
@@ -194,7 +198,12 @@ export async function runMaxPrepsBackfill(
         continue; // no MaxPreps page for this sport/gender (Phase 8 finding)
       }
       const scheduleUrl = toSeasonScheduleUrl(baseUrl);
-      const summary = await backfillTeam(source, offering.sport, gender, scheduleUrl);
+      const summary = await backfillTeam(
+        source,
+        offering.sport,
+        gender,
+        scheduleUrl,
+      );
       summaries.push(summary);
       await sleep(REQUEST_DELAY_MS);
     }

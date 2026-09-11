@@ -13,6 +13,11 @@ import { maxPrepsSource } from "./maxpreps-source";
 import { alertScraperFailure } from "./alert";
 import type { ExternalGame, ExternalScheduleSource } from "./types";
 
+export interface ScheduleSyncSummary {
+  teamsProcessed: number;
+  gamesProcessed: number;
+}
+
 /**
  * Syncs every configured sport/gender's schedule from the external source
  * (T023). A per-team failure is alerted (T024/FR-015) and does not stop
@@ -21,16 +26,25 @@ import type { ExternalGame, ExternalScheduleSource } from "./types";
  */
 export async function syncAllSchedules(
   source: ExternalScheduleSource = maxPrepsSource,
-): Promise<void> {
+): Promise<ScheduleSyncSummary> {
+  const summary: ScheduleSyncSummary = { teamsProcessed: 0, gamesProcessed: 0 };
   for (const offering of schoolConfig.sports) {
     for (const gender of offering.genders) {
       const teamSourceUrl = resolveMaxPrepsUrl(offering, gender);
       if (!teamSourceUrl) {
         continue; // not configured yet, or this gender has no MaxPreps page at all
       }
-      await syncTeamSchedule(source, offering.sport, gender, teamSourceUrl);
+      const gamesProcessed = await syncTeamSchedule(
+        source,
+        offering.sport,
+        gender,
+        teamSourceUrl,
+      );
+      summary.teamsProcessed++;
+      summary.gamesProcessed += gamesProcessed;
     }
   }
+  return summary;
 }
 
 /**
@@ -51,10 +65,10 @@ export async function syncTeamSchedule(
   sport: SportName,
   gender: Gender,
   teamSourceUrl: string,
-): Promise<void> {
+): Promise<number> {
   const teamId = await findCurrentTeamId(sport, gender);
   if (!teamId) {
-    return; // no team configured for the current season yet — not a failure
+    return 0; // no team configured for the current season yet — not a failure
   }
 
   let externalGames;
@@ -66,16 +80,19 @@ export async function syncTeamSchedule(
     });
   } catch (error) {
     alertScraperFailure({ sport, gender, error });
-    return;
+    return 0;
   }
 
+  let processed = 0;
   for (const externalGame of externalGames) {
     try {
       await upsertGame(teamId, sport, externalGame);
+      processed++;
     } catch (error) {
       alertScraperFailure({ sport, gender, error });
     }
   }
+  return processed;
 }
 
 /** Exported for reuse by run-sync.ts (the SwimCloud/MileSplit stat pipeline) — same "current season's team" lookup. */

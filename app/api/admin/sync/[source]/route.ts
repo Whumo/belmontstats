@@ -4,11 +4,21 @@ import {
   isValidSessionValue,
 } from "@/lib/auth/admin-session";
 import { runSync } from "@/lib/scraper/run-sync";
+import { syncAllSchedules } from "@/lib/scraper/sync";
 import { InvalidAdminSecretError, toErrorResponse } from "@/lib/errors";
 import type { SyncSource } from "@/lib/scraper/types";
 
 type Params = { params: Promise<{ source: string }> };
 
+/**
+ * "maxpreps" is handled separately from `SyncSource` (swimcloud/milesplit)
+ * — it has no `sync_status` row/lock (schema/sync-status.ts's `sync_source`
+ * enum only ever covered the two zero-fallback sync pipelines, FR-046).
+ * MaxPreps's schedule sync doesn't need that lock: its per-row upserts are
+ * already idempotent/failure-isolated (T057 IRON RULE), so a manual
+ * trigger racing the 6-hourly cron just does some redundant work, not
+ * anything unsafe.
+ */
 function isSyncSource(value: string): value is SyncSource {
   return value === "swimcloud" || value === "milesplit";
 }
@@ -25,6 +35,20 @@ export async function POST(
   }
 
   const { source } = await params;
+
+  if (source === "maxpreps") {
+    try {
+      const { gamesProcessed } = await syncAllSchedules();
+      return NextResponse.json({
+        resultsUpdated: gamesProcessed,
+        syncedAt: new Date().toISOString(),
+      });
+    } catch (error) {
+      const { status, body } = toErrorResponse(error);
+      return NextResponse.json(body, { status });
+    }
+  }
+
   if (!isSyncSource(source)) {
     return NextResponse.json(
       { error: "BadRequest", message: "Unknown sync source" },

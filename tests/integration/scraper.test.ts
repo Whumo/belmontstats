@@ -125,13 +125,11 @@ describe("syncTeamSchedule", () => {
         seasonType: "fall",
       })
       .returning();
-    await db
-      .insert(team)
-      .values({
-        sport: "field_hockey",
-        gender: "girls",
-        seasonId: seasonRow!.id,
-      });
+    await db.insert(team).values({
+      sport: "field_hockey",
+      gender: "girls",
+      seasonId: seasonRow!.id,
+    });
 
     const fakeSource: ExternalScheduleSource = {
       fetchSchedule: vi.fn().mockResolvedValue([
@@ -238,7 +236,7 @@ describe("syncTeamSchedule", () => {
         "boys",
         "https://example.com/soccer",
       ),
-    ).resolves.toBeUndefined();
+    ).resolves.toBe(0); // syncTeamSchedule returns the count of games it successfully processed
 
     expect(consoleErrorSpy).toHaveBeenCalledWith(
       expect.stringContaining("scraper_failure"),

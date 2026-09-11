@@ -21,9 +21,17 @@ export default async function SyncPage() {
     getSyncHealth("milesplit"),
   ]);
   const staleSources = [
-    swimcloud.stale && { name: "SwimCloud", lastSuccessAt: swimcloud.lastSuccessAt },
-    milesplit.stale && { name: "MileSplit", lastSuccessAt: milesplit.lastSuccessAt },
-  ].filter((s): s is { name: string; lastSuccessAt: Date | null } => Boolean(s));
+    swimcloud.stale && {
+      name: "SwimCloud",
+      lastSuccessAt: swimcloud.lastSuccessAt,
+    },
+    milesplit.stale && {
+      name: "MileSplit",
+      lastSuccessAt: milesplit.lastSuccessAt,
+    },
+  ].filter((s): s is { name: string; lastSuccessAt: Date | null } =>
+    Boolean(s),
+  );
 
   return (
     <>
@@ -44,6 +52,19 @@ export default async function SyncPage() {
           </ul>
         </section>
       )}
+
+      <section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+        <h2 className="font-display text-sm font-semibold tracking-wider text-navy uppercase">
+          MaxPreps
+        </h2>
+        <p className="mt-1 text-sm text-gray-500">
+          Schedules and final scores — runs automatically every 6 hours; trigger
+          manually to pick up changes sooner.
+        </p>
+        <div className="mt-3">
+          <SyncTriggerButton source="maxpreps" label="MaxPreps" />
+        </div>
+      </section>
 
       <section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
         <h2 className="font-display text-sm font-semibold tracking-wider text-navy uppercase">

@@ -6,12 +6,17 @@ import type { SyncSource } from "@/lib/scraper/types";
 const PRIMARY_BUTTON =
   "font-display min-h-11 rounded-lg bg-navy px-6 text-xs font-semibold tracking-widest text-white uppercase shadow-md transition hover:bg-navy-light disabled:opacity-50";
 
-/** Manual "sync now" trigger (T064, FR-030 AMENDED) — always a single-source button, never a combined "sync all." */
+/**
+ * Manual "sync now" trigger (T064, FR-030 AMENDED) — always a
+ * single-source button, never a combined "sync all." `source` accepts
+ * "maxpreps" too, even though it isn't a `SyncSource` (no lock/
+ * sync_status row) — the admin route handles it as a separate case.
+ */
 export function SyncTriggerButton({
   source,
   label,
 }: {
-  source: SyncSource;
+  source: SyncSource | "maxpreps";
   label: string;
 }) {
   const [state, setState] = useState<"idle" | "loading" | "success" | "error">(

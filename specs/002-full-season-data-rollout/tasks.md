@@ -789,7 +789,23 @@ mechanism; running it for real is an operational step).
 
 ---
 
-## Phase 11: User Story 9 — Fans See Last Year's Swim & Dive Results (Priority: P3) [CODE]
+## Phase 11: User Story 9 — Fans See Last Year's Swim & Dive Results (Priority: P3) [CODE] — 🚫 BLOCKED
+
+**Status (2026-09-11): not built, founder decision to accept as a known
+gap.** SwimCloud's real pages sit behind Cloudflare's active
+bot-management JS challenge — confirmed via direct request (including
+with realistic browser headers): every request returns 403 with
+`Cf-Mitigated: challenge`. A server-side `fetch()` call, which is how
+this app's entire scraper architecture works (and must work, to run on
+Vercel's serverless functions), cannot pass a JS challenge — this isn't
+a markup-parsing problem T085/T086 could solve, it's an access problem
+upstream of parsing. See spec.md's "Session 2026-09-11 (Phase 11
+blocker)" Clarification and `TODOS.md`'s tracking entry (options
+considered: headless browser for a one-time manual run, a paid
+anti-bot-bypass service, or accept the gap — founder chose the latter).
+This also leaves Phase 7's `swimcloud-source.ts` stub (T060) unclosed —
+swim & dive currently has no working data path at all (FR-031 already
+blocks manual entry, and the sync can't run either).
 
 **Goal**: one-time SwimCloud historical backfill of individual 2025-26
 swimming and diving results. Added during `/speckit-clarify` round 2 to
@@ -802,22 +818,23 @@ had a functional requirement but no User Story and zero tasks.
 
 ### Tests for User Story 9
 
-- [ ] T083 [P] [US9] [CODE] Integration test: backfill inserts individual
-  swimming (time) and diving (judged score) results attributed to the
-  correct season/team, no duplicate when re-run, in `tests/integration/
-  swimcloud-backfill.test.ts` (FR-014, FR-026, FR-033)
-- [ ] T084 [P] [US9] [CODE] Integration test: a team whose SwimCloud page
-  can't be parsed is skipped with a logged failure; the rest of the run
-  completes (FR-016), in the same file
+- [ ] T083 [P] [US9] [CODE] BLOCKED — Integration test: backfill inserts
+  individual swimming (time) and diving (judged score) results
+  attributed to the correct season/team, no duplicate when re-run, in
+  `tests/integration/swimcloud-backfill.test.ts` (FR-014, FR-026,
+  FR-033)
+- [ ] T084 [P] [US9] [CODE] BLOCKED — Integration test: a team whose
+  SwimCloud page can't be parsed is skipped with a logged failure; the
+  rest of the run completes (FR-016), in the same file
 
 ### Implementation for User Story 9
 
-- [ ] T085 [US9] [CODE] Implement the real SwimCloud HTML parser in
-  `lib/scraper/swimcloud-source.ts` (closes T060's stub from US8), now
-  that T073 provides real markup to build against — shared adapter with
-  US8's ongoing sync (`contracts/stat-sync.md` notes the two different
-  consumers of this one adapter)
-- [ ] T086 [US9] [CODE] Implement `scripts/backfill-swimcloud.ts`:
+- [ ] T085 [US9] [CODE] BLOCKED — Implement the real SwimCloud HTML
+  parser in `lib/scraper/swimcloud-source.ts` (closes T060's stub from
+  US8), now that T073 provides real markup to build against — shared
+  adapter with US8's ongoing sync (`contracts/stat-sync.md` notes the
+  two different consumers of this one adapter)
+- [ ] T086 [US9] [CODE] BLOCKED — Implement `scripts/backfill-swimcloud.ts`:
   one-time/on-demand, final individual results only (event, time or
   judged score, place — FR-033), `(team, date, opponent)` dedup key
   (FR-026), FR-048 request-pacing delay, end-of-run summary log — same
@@ -825,12 +842,13 @@ had a functional requirement but no User Story and zero tasks.
   create Game rows for played games that don't yet exist (`contracts/
   stat-sync.md`)
 
-**Checkpoint**: All 8 active user stories (US1, US2, US3, US5, US6, US7,
-US8, US9 — US4 cut) complete.
+**Checkpoint**: 7 of 8 active user stories complete (US1, US2, US3, US5,
+US6, US7, US8 — US4 cut, US9 blocked). US9 deferred pending a decision
+on how to get past SwimCloud's Cloudflare challenge (`TODOS.md`).
 
 ---
 
-## 🛑 Human Review Gate 4 — Historical Backfills & Pre-Launch (US5 + US6 + US9)
+## 🛑 Human Review Gate 4 — Historical Backfills & Pre-Launch (US5 + US6; US9 blocked)
 
 **Why here**: this is the first point real scraping code runs against
 real third-party sites — the accepted scraping-ToS risk (spec.md
@@ -838,20 +856,30 @@ Assumptions) becomes real, not hypothetical, here, and the known
 duplicate-detection risk (opponent-name spelling drift, FR-026) needs a
 human spot-check per its own accepted-risk framing.
 
+**Scope note (2026-09-11)**: US9/T086 (SwimCloud backfill) is blocked —
+see Phase 11's status note and `TODOS.md`. This gate covers what was
+actually built (US5/MaxPreps, US6/MileSplit); the SwimCloud-specific
+checklist items below are marked accordingly rather than silently
+dropped.
+
 **Verification checklist**:
 
-- [ ] All three backfill scripts (T078, T082, T086) ran against real
-  Belmont data; each produced its end-of-run summary
+- [ ] Both built backfill scripts (T078, T082) ran against real Belmont
+  data; each produced its end-of-run summary — T086 N/A (blocked)
 - [ ] Spot-check for duplicate games caused by opponent-name spelling
   drift (the accepted FR-026 risk) — confirm none found, or document any
   found and how they were resolved
 - [ ] SC-004 met: final scores populated for ≥90% of Belmont's actually-
   played 2025-26 games across MaxPreps-in-scope sports
-- [ ] SC-003 met: 100% of in-scope sport/gender teams have a real,
-  verified source URL (confirms Phase 8 fully completed)
-- [ ] SC-011 met: diving results display correctly alongside swimming
-  results from the SwimCloud backfill (T086), not just from US8's ongoing
-  sync
+- [ ] SC-003 met for every source EXCEPT the SwimCloud/boys-swim-&-dive
+  team specifically: 100% of in-scope sport/gender teams have a real,
+  verified source URL (confirms Phase 8 fully completed) — the SwimCloud
+  URL itself is real and verified (T073); it's *access* to it that's
+  blocked, not URL resolution, so this is an accepted exception to full
+  SC-003 compliance, not a failure to resolve it
+- [ ] SC-011 — N/A (blocked): cannot be verified against a real SwimCloud
+  sync while that source remains blocked; Phase 7's fake-source
+  integration tests are the only current coverage
 - [ ] Re-run `npm test` and `npx playwright test` in full — confirm no
   regression across the entire feature
 

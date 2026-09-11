@@ -3,6 +3,10 @@
 Deferred items from `/office-hours` and `/plan-ceo-review` (2026-09-07), CEO
 plan: `~/.gstack/projects/hpapajani-Varsity_Sports_App/ceo-plans/2026-09-07-varsity-sports-hub.md`.
 
+Additional items from `/plan-ceo-review` (2026-09-09) on the Full-Season Data
+Rollout feature (spec 002), CEO plan:
+`~/.gstack/projects/hpapajani-Varsity_Sports_App/ceo-plans/2026-09-09-full-season-data-rollout.md`.
+
 ## P1 — Belmont/parent buy-in conversation
 
 **What:** Talk to the Belmont High School athletic director/administration
@@ -121,7 +125,7 @@ near-term plan.
 **What:** Adopt `motion/react` (Framer Motion) for the hero slideshow
 crossfade, page transitions, and hover/interaction polish, matching the AI
 Studio prototype's animation feel.
-**Why:** Deferred during the `docs/design.md` visual-design pass — v1 ships
+**Why:** Deferred during the `docs/v1/v1-design.md` visual-design pass — v1 ships
 the hero slideshow with a plain CSS `transition-opacity` crossfade instead,
 keeping the dependency surface minimal while the product is still
 validating demand.
@@ -130,7 +134,7 @@ interactive elements; matches the prototype's fuller vision.
 **Cons:** New dependency + animation code for a v1 that doesn't need it
 functionally; real but low urgency compared to shipping the visual design
 itself.
-**Context:** Decided during the `docs/design.md` restyle session
+**Context:** Decided during the `docs/v1/v1-design.md` restyle session
 (2026-09-07) — the design system explicitly documents this as deferred
 rather than silently dropped.
 **Effort:** S (human: ~1 day / CC: ~1-2 hrs) — swap `HeroSlideshow`'s CSS
@@ -138,6 +142,96 @@ crossfade for `motion/react`'s `AnimatePresence`, add entrance transitions
 to card sections.
 **Priority:** P3
 **Depends on:** Nothing — can be picked up any time after v1 ships.
+
+## P3 — Reconciliation queue for unmatched backfilled historical results
+
+**What:** An admin view listing MaxPreps/MileSplit historical results whose
+athlete name didn't match any roster entry, so they can be manually matched
+later instead of sitting silently unattributed.
+**Why:** Spec 002's Edge Cases already accept that an unmatched backfilled
+result should still save — this makes that accepted gap visible and
+actionable instead of invisible.
+**Pros:** Turns an accepted-but-silent gap into a tracked one; would reuse
+the same admin list-view pattern as the roster-completion dashboard (spec
+002 FR-023).
+**Cons:** Only useful once winter/spring rosters exist too, since track
+spans both winter and spring — some value is delayed until those rosters
+are entered.
+**Context:** Deferred during `/plan-ceo-review`'s cherry-pick ceremony
+(2026-09-09) rather than built into spec 002's initial scope.
+**Effort:** S-M (human: ~1 day / CC: ~2 hrs).
+**Priority:** P3
+**Depends on:** The MaxPreps/MileSplit historical backfill (spec 002 FR-012,
+FR-013) actually running once, so unmatched-result volume is known.
+**Gate:** Revisit once a real backfill run's unmatched-result count is
+known.
+
+## P3 — Athlete de-duplication for bulk CSV-imported rosters
+
+**What:** Apply the same exact-match search/reuse logic that one-at-a-time
+roster entry uses (spec 002 FR-022) to bulk CSV/paste imports too, instead
+of every bulk-imported row always creating a new Athlete record.
+**Why:** Bulk import was deliberately scoped to skip search/reuse (a
+human-confirmation step incompatible with unattended batch import) — this
+tracks the accepted gap that leaves open.
+**Pros:** Would close the one case where item 3's duplicate-athlete
+protection doesn't apply.
+**Cons:** Requires designing a non-interactive resolution for ambiguous or
+uncertain matches during a batch operation — genuinely harder than the
+one-at-a-time case, which has a human present to confirm.
+**Context:** Deferred during `/plan-ceo-review`'s cherry-pick ceremony
+(2026-09-09).
+**Effort:** M (human: ~2-3 days / CC: ~half day).
+**Priority:** P3
+**Depends on:** Bulk CSV import (spec 002 FR-021) shipping first.
+**Gate:** Revisit if a real bulk import run produces 2+ likely-duplicate
+name+grade pairs against existing Athlete records.
+
+## P3 — Fuzzy opponent-name matching for historical-backfill duplicate detection
+
+**What:** Improve the historical backfill's duplicate-game check (spec 002
+FR-026, currently exact match on team+date+opponent name) to tolerate
+opponent-name spelling drift between sources (e.g. "St. Mary's" vs. "Saint
+Mary's").
+**Why:** FR-026's exact match is a known, accepted risk — closes it if it
+turns out to matter in practice.
+**Pros:** Removes a named, real risk entirely.
+**Cons:** Fuzzy matching has its own false-positive risk (merging two
+genuinely different games); adds real complexity for a risk that may never
+materialize.
+**Context:** Surfaced by an outside-voice review during `/plan-ceo-review`
+(2026-09-09); deliberately not built ahead of evidence it's needed.
+**Effort:** M (human: ~2-3 days / CC: ~half day).
+**Priority:** P3
+**Depends on:** The historical backfill (spec 002 FR-012/FR-013) running at
+least once.
+**Gate:** Revisit only if the first real backfill run actually produces a
+duplicate traceable to opponent-name spelling drift.
+
+## P3 — Roster-entry progress feedback and team-switch shortcut
+
+**What:** On `/admin/rosters`, show a running per-team count as athletes
+are added ("14 added to Girls Soccer") and a one-click "Next team"
+action once a team has at least one entry, so an administrator can chain
+through all six fall teams' roster entry without returning to a team
+picker each time.
+**Why:** SC-005 explicitly frames fall-roster entry as a single-sitting
+task covering ~100+ athletes across six teams, but the plan as specified
+gives zero feedback on where the administrator is in that session.
+**Pros:** Turns a monotonous, repetitive entry task into a visible-
+progress checklist; directly serves SC-005's "single sitting" framing.
+**Cons:** Not blocking — the speed requirements (SC-005, well under a
+minute per athlete; SC-008, bulk paste under a minute total) may already
+be sufficient on their own without added journey design.
+**Context:** Surfaced during `/plan-design-review` Pass 3 (User Journey
+& Emotional Arc, 2026-09-10) and explicitly declined for spec 002's
+initial scope — see `docs/v2/v2-design.md`'s "Deferred" section.
+**Effort:** S (human: ~1-2 hrs / CC: ~20 min).
+**Priority:** P3
+**Depends on:** `/admin/rosters` (spec 002 FR-007, FR-021) shipping
+first.
+**Gate:** Revisit if real usage during the fall-roster entry session
+shows fatigue or drop-off partway through the six teams.
 
 ## P3 — Athlete rollup edge cases
 
@@ -152,3 +246,112 @@ athlete entity across teams) — these are the remaining, narrower edge cases.
 **Effort:** S-M (human: ~1-2 days / CC: ~2-3 hrs).
 **Priority:** P3
 **Depends on:** Core athlete rollup feature (v1 scope) shipping first.
+
+## P2 — Boys ice hockey: HomeTeamsONLINE box-score scraping (new feature, spec TBD)
+
+**What:** A 4th external stat source — `belmonthighschoolhockey.com`
+(HomeTeamsONLINE platform) — for boys ice hockey, scraping real per-game
+box scores (goals/assists per player per game) from its schedule/box-
+score pages, following the same `ExternalStatSource`-style pattern spec
+002 established for SwimCloud/MileSplit. Would replace crew PIN entry
+for boys hockey specifically, the same way spec 002 replaced it for
+swim/dive and cross country/track.
+**Why:** Founder-provided URL (2026-09-10) confirms this site has richer
+data than expected: not just season-aggregate stats (goals/assists/
+points totals, no per-game breakdown) but a real per-game schedule with
+final scores, and most games link to detailed box-score/play-by-play
+pages — a genuine match for the app's existing per-game stat model.
+**Pros:** Removes another sport from the volunteer-crew bottleneck
+(P2 item above); reuses spec 002's already-built `ExternalStatSource`
+interface and stat-sync pipeline pattern almost directly.
+**Cons:** A brand-new external source/platform (HomeTeamsONLINE, not
+MaxPreps/MileSplit/SwimCloud) — real markup structure for the box-score/
+play-by-play pages specifically hasn't been inspected yet, only the
+season-stats and schedule pages. Girls ice hockey has no equivalent on
+this site (checked 2026-09-10) — boys-only unless a separate site is
+found for girls.
+**Context:** Explicitly scoped OUT of spec 002 (Full-Season Data
+Rollout) per founder direction 2026-09-10, to keep that feature's
+already-large scope (91 tasks, 4 review gates) stable — this should be
+its own `/speckit-specify` pass once 002 ships or reaches a clean
+checkpoint.
+**Effort:** Unestimated — needs its own spec/plan pass to size (a new
+scraper adapter + real markup inspection of the box-score pages).
+**Priority:** P2
+**Depends on:** Spec 002 (Full-Season Data Rollout) shipping first, per
+founder direction — avoid a second in-flight scraper-pipeline effort
+while 002's SwimCloud/MileSplit pipeline is still mid-implementation.
+
+## P2 — User-friendly message when the database is unreachable
+
+**What:** If the Postgres database can't be reached, show a clear
+failure message rather than a generic/raw error — e.g. "We're having
+trouble loading this right now (try checking your wifi)" or similar
+phrasing, surfaced wherever a page/route actually hits this case.
+**Why:** Founder-requested (2026-09-10). `lib/errors/index.ts` already
+defines a `ConnectionError` class with a similar friendly message
+("We're having trouble loading this right now — please try again
+shortly") but it is never actually thrown anywhere in the codebase —
+nothing currently catches a real DB connection failure (e.g. `postgres`
+client connection refused/timeout) and converts it to this error, so a
+genuine outage would currently surface a raw/unhandled error instead.
+**Pros:** Closes a real gap between an error class that already exists
+and the actual failure path that should trigger it; a clearer message
+than a generic error, especially for a non-technical admin at game time.
+**Cons:** Needs care about where to catch this (DB client init vs. every
+individual query) without swallowing other, unrelated errors.
+**Context:** Requested while working through 002's Human Review Gate 3
+approval; scoped as a follow-up rather than done inline mid-gate-review.
+**Effort:** S (human: ~30 min / CC: ~30-45 min) — wire real detection of
+a DB-connection-class error (not just any thrown error) into
+`toErrorResponse` (`lib/errors/index.ts`) and/or `lib/db/client.ts`, and
+decide the exact wording (the "try checking your wifi" framing is a
+suggestion, not final copy).
+**Priority:** P2
+**Depends on:** Nothing — can be picked up any time.
+
+## P1 — SwimCloud is Cloudflare-blocked: swim & dive has no working data path
+
+**What:** Unblock `lib/scraper/swimcloud-source.ts` (still a stub) and
+`scripts/backfill-swimcloud.ts` (never built, spec 002 User Story 9),
+both of which need real access to SwimCloud's pages.
+**Why:** Confirmed 2026-09-11 (Phase 11): SwimCloud's real pages sit
+behind Cloudflare's active bot-management JS challenge — every request,
+including one with realistic browser headers, returns 403 with
+`Cf-Mitigated: challenge`. This app's entire scraper architecture is a
+server-side `fetch()` call (required to run on Vercel's serverless
+functions); a JS challenge categorically cannot be passed that way,
+unlike MaxPreps and MileSplit, both plain-HTTP-accessible once the
+right URL/API was found. The practical consequence is real, not
+theoretical: FR-031 already removes the manual crew-entry fallback for
+swim & dive (by design, since the sync was expected to work), so with
+the sync also blocked, swim & dive games (fall girls, winter boys) have
+**no way to get stats onto the site at all** right now.
+**Pros:** Any of the 3 options below fully restores swim & dive's
+intended data path (matching the other 3 auto-synced sports, which all
+work).
+**Cons:** Every option adds real cost/complexity beyond this app's
+current architecture:
+- A headless browser (e.g. Playwright) for the one-time historical
+  backfill only, run manually/locally rather than on Vercel — cheapest,
+  but only solves User Story 9 (the backfill), not the ongoing weekly
+  sync, which would still need to run automatically on Vercel and hit
+  the same wall.
+- A paid anti-bot-bypass service (e.g. ScrapingBee, ScraperAPI) —
+  solves both the backfill and the ongoing sync from Vercel, but adds
+  real recurring cost and a new external vendor dependency.
+- Keep accepting the gap — zero cost, but swim & dive stays
+  functionally broken indefinitely.
+**Context:** Founder decision 2026-09-11, mid-Phase-11: accept the gap
+for now rather than add new infrastructure/cost to unblock it
+immediately. See `specs/002-full-season-data-rollout/spec.md`'s "Session
+2026-09-11 (Phase 11 blocker)" Clarification and `tasks.md`'s Phase 11 /
+Gate 4 notes for the full technical writeup.
+**Effort:** Unestimated for the paid-service route (needs vendor
+research + a small adapter rewrite); S-M (human: ~half day / CC: ~2-3
+hrs) for the manual-Playwright-backfill-only route, which doesn't touch
+the ongoing sync's architecture at all.
+**Priority:** P1 (an entire sport, both its seasonal teams, currently
+has no way to receive stats — not a cosmetic gap)
+**Depends on:** A founder decision on which of the 3 options above to
+take; nothing technical blocks starting once that's chosen.

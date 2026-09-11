@@ -21,21 +21,50 @@ pattern for `ExternalScheduleSource`).
 `backfill-swimcloud.ts`, added `/speckit-plan` re-run): the historical
 scripts reuse the same `ExternalStatSource` adapters for fetching, but DO
 create Game rows for games that don't yet exist (dedup-checked via
-FR-026's (team, date, opponent) key), unlike `stat-sync.ts` here, which
-never creates a Game under any circumstance. Two different consumers of
-the same fetch adapter, with deliberately different write behavior — see
+FR-026's (team, date, opponent) key), unlike `stat-sync.ts` here, which by
+default never creates a Game — see the `createGameIfMissing` exception
+below for the one case where it now does. Two different consumers of the
+same fetch adapter, with deliberately different write behavior — see
 FR-014 (historical backfills' duplicate handling) vs. FR-027/028 (ongoing
 sync's attach-only rule) in spec.md.
+
+### AMENDED (Phase 8 T071/T072/T073, founder decision 2026-09-10): `createGameIfMissing`
+
+FR-027/028's original design made "MaxPreps schedule sync is the sole
+Game-creator for every sport, swim/track included" an absolute rule
+(spec.md Edge Cases). Real URL resolution found this assumption false for
+2 of Belmont's 8 auto-synced sport/gender teams: **cross country (both
+genders)** and **boys swim & dive** have no MaxPreps team page at all
+(confirmed 404 under every URL pattern tried) — under the original rule
+these teams would never get a Game row, ever, since nothing else creates
+one.
+
+Fix: `syncStatsForTeam` takes an optional `createGameIfMissing` flag.
+`run-sync.ts` derives it per sport/gender as
+`!resolveMaxPrepsUrl(offering, gender)` (`config/school.config.ts`) — true
+only when MaxPreps genuinely has no page for that team, never for one the
+schedule sync still owns (e.g. girls swim & dive and both track sports,
+which do have real MaxPreps pages and keep the original attach-only
+behavior). When true, a NOT FOUND match creates the Game instead of
+skipping it, using the `ExternalStatResult`'s own `date`/`opponent`
+(dedup key unchanged — (team, date), checked immediately before
+creation), `homeAway: "home"` (these results carry no real home/away
+signal), and `gameStatus: "stats_synced"` directly. This is config-driven,
+not sport-hardcoded — if Belmont's MaxPreps page situation changes later,
+only `school.config.ts` needs to change.
 
 ## Attach logic (per result)
 
 ```
 for each ExternalStatResult:
   1. Match an existing Game by (team, date) — FR-026's key, reused.
-     NOT FOUND → log + skip (never create a Game — FR-027/028's core
-     invariant). Does NOT count as a sync failure for FR-038 purposes;
-     a meet with no matching Game is an expected edge case (Edge Cases),
-     not an error.
+     NOT FOUND + createGameIfMissing false (the default — FR-027/028's
+     original invariant) → log + skip. Does NOT count as a sync failure
+     for FR-038 purposes; a meet with no matching Game is an expected
+     edge case (Edge Cases), not an error.
+     NOT FOUND + createGameIfMissing true (AMENDED — Phase 8 finding,
+     cross country and boys swim & dive only) → create the Game, then
+     proceed to step 2 as if it had matched.
   2. FOUND → for each athleteResult, match against RosterEntry by name
      (best-effort; unmatched name → logged, result still saved without
      athlete attribution — spec.md Edge Cases, "athlete-level attribution

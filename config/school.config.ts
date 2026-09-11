@@ -98,10 +98,22 @@ interface SportOffering {
   genders: Gender[];
   /**
    * The MaxPreps team schedule page URL to scrape for this sport/gender
-   * (lib/scraper). Left blank until the founder supplies Belmont's real
-   * team URLs — see the KNOWN GAP note in lib/scraper/maxpreps-source.ts.
+   * (lib/scraper). Used directly for single-gender sports and as the
+   * fallback for any gender not overridden in `maxPrepsTeamUrlByGender`.
+   * Left blank until the founder supplies Belmont's real team URLs — see
+   * the KNOWN GAP note in lib/scraper/maxpreps-source.ts.
    */
   maxPrepsTeamUrl: string | null;
+  /**
+   * NEW (Phase 8 T071 finding): MaxPreps gives 6 of these sports distinct
+   * boys/girls team pages (soccer, lacrosse, ice hockey, volleyball,
+   * tennis, rugby) rather than one shared page — a single
+   * `maxPrepsTeamUrl` can't represent that. A gender present here
+   * overrides `maxPrepsTeamUrl`; use `resolveMaxPrepsUrl` to read the
+   * effective URL for a given gender rather than reading either field
+   * directly.
+   */
+  maxPrepsTeamUrlByGender?: Partial<Record<Gender, string | null>>;
   /**
    * NEW (002-full-season-data-rollout, FR-017/SC-003, Phase 8 T072/T073):
    * only meaningful for cross_country/track/outdoor_track
@@ -112,6 +124,23 @@ interface SportOffering {
    */
   mileSplitTeamUrl?: string | null;
   swimCloudTeamUrl?: string | null;
+}
+
+/**
+ * The effective MaxPreps URL for a sport/gender, honoring
+ * `maxPrepsTeamUrlByGender`'s per-gender override when present. `null`
+ * means "MaxPreps never creates Games for this team" — the ongoing sync
+ * pipeline (lib/scraper/sync.ts, lib/scraper/run-sync.ts) treats that as
+ * the signal to let the MileSplit/SwimCloud stat sync create the Game
+ * instead (Phase 8 finding: Belmont's cross country and boys swim & dive
+ * have no MaxPreps team page at all).
+ */
+export function resolveMaxPrepsUrl(
+  offering: Pick<SportOffering, "maxPrepsTeamUrl" | "maxPrepsTeamUrlByGender">,
+  gender: Gender,
+): string | null {
+  const override = offering.maxPrepsTeamUrlByGender?.[gender];
+  return override !== undefined ? override : offering.maxPrepsTeamUrl;
 }
 
 export const schoolConfig = {
@@ -130,42 +159,123 @@ export const schoolConfig = {
    */
   heroImages: [] as string[],
   sports: [
-    { sport: "soccer", genders: ["boys", "girls"], maxPrepsTeamUrl: null },
-    { sport: "field_hockey", genders: ["girls"], maxPrepsTeamUrl: null },
-    { sport: "lacrosse", genders: ["boys", "girls"], maxPrepsTeamUrl: null },
-    { sport: "ice_hockey", genders: ["boys", "girls"], maxPrepsTeamUrl: null },
+    // Phase 8 (T071): MaxPreps gives soccer separate boys/girls pages —
+    // the base URL resolves to the boys team.
+    {
+      sport: "soccer",
+      genders: ["boys", "girls"],
+      maxPrepsTeamUrl: "https://www.maxpreps.com/ma/belmont/belmont-marauders/soccer/",
+      maxPrepsTeamUrlByGender: {
+        girls: "https://www.maxpreps.com/ma/belmont/belmont-marauders/soccer/girls/",
+      },
+    },
+    {
+      sport: "field_hockey",
+      genders: ["girls"],
+      maxPrepsTeamUrl: "https://www.maxpreps.com/ma/belmont/belmont-marauders/field-hockey/",
+    },
+    // Base URL resolves to the boys team, same pattern as soccer.
+    {
+      sport: "lacrosse",
+      genders: ["boys", "girls"],
+      maxPrepsTeamUrl: "https://www.maxpreps.com/ma/belmont/belmont-marauders/lacrosse/",
+      maxPrepsTeamUrlByGender: {
+        girls: "https://www.maxpreps.com/ma/belmont/belmont-marauders/lacrosse/girls/",
+      },
+    },
+    // Base URL resolves to the boys team, same pattern as soccer/lacrosse.
+    {
+      sport: "ice_hockey",
+      genders: ["boys", "girls"],
+      maxPrepsTeamUrl: "https://www.maxpreps.com/ma/belmont/belmont-marauders/ice-hockey/",
+      maxPrepsTeamUrlByGender: {
+        girls: "https://www.maxpreps.com/ma/belmont/belmont-marauders/ice-hockey/girls/",
+      },
+    },
     // Extended boys+girls (was girls-only) — the Boys Volleyball catch,
-    // spec.md Assumptions, data-model.md Config changes.
-    { sport: "volleyball", genders: ["boys", "girls"], maxPrepsTeamUrl: null },
-    { sport: "baseball", genders: ["boys"], maxPrepsTeamUrl: null },
-    { sport: "softball", genders: ["girls"], maxPrepsTeamUrl: null },
+    // spec.md Assumptions, data-model.md Config changes. Unlike
+    // soccer/lacrosse/ice hockey, MaxPreps's base URL here resolves to
+    // the GIRLS team (volleyball predates the boys team on MaxPreps).
+    {
+      sport: "volleyball",
+      genders: ["boys", "girls"],
+      maxPrepsTeamUrl: "https://www.maxpreps.com/ma/belmont/belmont-marauders/volleyball/",
+      maxPrepsTeamUrlByGender: {
+        boys: "https://www.maxpreps.com/ma/belmont/belmont-marauders/volleyball/boys/",
+      },
+    },
+    {
+      sport: "baseball",
+      genders: ["boys"],
+      maxPrepsTeamUrl: "https://www.maxpreps.com/ma/belmont/belmont-marauders/baseball/",
+    },
+    {
+      sport: "softball",
+      genders: ["girls"],
+      maxPrepsTeamUrl: "https://www.maxpreps.com/ma/belmont/belmont-marauders/softball/",
+    },
+    // No MaxPreps page exists for cross country at all (Phase 8 finding,
+    // confirmed 404 under every URL pattern tried) — `maxPrepsTeamUrl`
+    // stays null for both genders, which signals the ongoing sync
+    // (run-sync.ts) to let MileSplit create the Game instead of MaxPreps
+    // (founder decision 2026-09-10).
     {
       sport: "cross_country",
       genders: ["boys", "girls"],
       maxPrepsTeamUrl: null,
-      mileSplitTeamUrl: null,
+      mileSplitTeamUrl: "https://ma.milesplit.com/teams/19194-belmont-high-school",
     },
     // Indoor/outdoor Track split (FR-002, FR-049) — two independent teams,
-    // not one team competing in two seasons.
+    // not one team competing in two seasons. MaxPreps does NOT split
+    // indoor/outdoor — one boys page and one girls page cover the whole
+    // year, so `track` and `outdoor_track` share identical MaxPreps URLs
+    // below. MileSplit likewise has no further subdivision (founder
+    // couldn't find one) — same one team page for both.
     {
       sport: "track",
       genders: ["boys", "girls"],
-      maxPrepsTeamUrl: null,
-      mileSplitTeamUrl: null,
+      maxPrepsTeamUrl: "https://www.maxpreps.com/ma/belmont/belmont-marauders/track-field/",
+      maxPrepsTeamUrlByGender: {
+        girls: "https://www.maxpreps.com/ma/belmont/belmont-marauders/track-field/girls/",
+      },
+      mileSplitTeamUrl: "https://ma.milesplit.com/teams/19194-belmont-high-school",
     },
     {
       sport: "outdoor_track",
       genders: ["boys", "girls"],
-      maxPrepsTeamUrl: null,
-      mileSplitTeamUrl: null,
+      maxPrepsTeamUrl: "https://www.maxpreps.com/ma/belmont/belmont-marauders/track-field/",
+      maxPrepsTeamUrlByGender: {
+        girls: "https://www.maxpreps.com/ma/belmont/belmont-marauders/track-field/girls/",
+      },
+      mileSplitTeamUrl: "https://ma.milesplit.com/teams/19194-belmont-high-school",
     },
+    // Girls swim & dive has a real (if currently empty) MaxPreps page;
+    // boys swim & dive has none (404 under every pattern tried) — same
+    // MaxPreps-owns-it-when-present, MileSplit/SwimCloud-creates-the-Game-
+    // otherwise rule as cross country (founder decision 2026-09-10).
     {
       sport: "swimming",
       genders: ["boys", "girls"],
       maxPrepsTeamUrl: null,
-      swimCloudTeamUrl: null,
+      maxPrepsTeamUrlByGender: {
+        girls: "https://www.maxpreps.com/ma/belmont/belmont-marauders/swimming/girls/fall/",
+      },
+      swimCloudTeamUrl: "https://www.swimcloud.com/team/3398/",
     },
-    { sport: "tennis", genders: ["boys", "girls"], maxPrepsTeamUrl: null },
+    // Girls tennis: confirmed the team exists but has no MaxPreps page
+    // (founder decision 2026-09-10) — stays in config for manual entry,
+    // maxPrepsTeamUrl resolves to null for that gender only.
+    {
+      sport: "tennis",
+      genders: ["boys", "girls"],
+      maxPrepsTeamUrl: "https://www.maxpreps.com/ma/belmont/belmont-marauders/tennis/",
+      maxPrepsTeamUrlByGender: { girls: null },
+    },
+    // Rugby has a MaxPreps page for both genders but it's an empty,
+    // never-populated template (0-0, no schedule, no roster) — founder
+    // decision 2026-09-10 was to leave this null rather than wire in a
+    // page with nothing real on it. Rugby is fully manual-entry (US3)
+    // regardless.
     { sport: "rugby", genders: ["boys", "girls"], maxPrepsTeamUrl: null },
   ] satisfies SportOffering[],
 };

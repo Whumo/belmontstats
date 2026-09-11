@@ -5,6 +5,7 @@ import { gameStatSwimming } from "@/schema/stats/swimming";
 import { gameStatDiving } from "@/schema/stats/diving";
 import { gameStatCrossCountry } from "@/schema/stats/cross-country";
 import { gameStatTrackField } from "@/schema/stats/track-field";
+import { generatePin, hashPin } from "@/lib/auth/hash";
 import type { SportName } from "@/config/school.config";
 import type { ExternalStatResult } from "./types";
 
@@ -12,27 +13,52 @@ export interface StatSyncSummary {
   attached: number;
   skippedNoMatch: number;
   skippedUnmatchedAthletes: number;
+  gamesCreated: number;
+}
+
+export interface StatSyncOptions {
+  /**
+   * AMENDED (Phase 8 finding, founder decision 2026-09-10): the original
+   * FR-027/028 design had this sync NEVER create a Game — the MaxPreps
+   * schedule sync owned that exclusively. Real URL resolution found
+   * Belmont has no MaxPreps page at all for cross country or boys swim &
+   * dive, so those teams would otherwise never get a Game row. When
+   * true, a result with no matching Game creates one instead of being
+   * skipped. Callers (run-sync.ts) derive this from
+   * `resolveMaxPrepsUrl(offering, gender) === null` — i.e. it's true
+   * only for a sport/gender MaxPreps genuinely has no page for, never for
+   * one the schedule sync is still responsible for.
+   */
+  createGameIfMissing?: boolean;
 }
 
 /**
  * T059 (US8, FR-027/028, contracts/stat-sync.md): matches by (team, date)
- * — FR-026's key, reused — and NEVER creates a Game (the schedule sync
- * owns that exclusively). Generic over sport so one function serves
- * swim & dive, cross country, and both track sports.
+ * — FR-026's key, reused. Generic over sport so one function serves swim
+ * & dive, cross country, and both track sports.
  */
 export async function syncStatsForTeam(
   teamId: string,
   sport: SportName,
   results: ExternalStatResult[],
+  options: StatSyncOptions = {},
 ): Promise<StatSyncSummary> {
+  const createGameIfMissing = options.createGameIfMissing ?? false;
   const summary: StatSyncSummary = {
     attached: 0,
     skippedNoMatch: 0,
     skippedUnmatchedAthletes: 0,
+    gamesCreated: 0,
   };
 
   for (const result of results) {
-    const matchedGame = await findGameByTeamAndDate(teamId, result.date);
+    let matchedGame = await findGameByTeamAndDate(teamId, result.date);
+
+    if (!matchedGame && createGameIfMissing) {
+      matchedGame = await createGameFromStatResult(teamId, result);
+      summary.gamesCreated++;
+    }
+
     if (!matchedGame) {
       // NOT FOUND → log + skip. Not a sync failure (Edge Cases) — a meet
       // with no matching Game is expected, not an error.
@@ -91,6 +117,33 @@ export async function syncStatsForTeam(
   }
 
   return summary;
+}
+
+/**
+ * Only reached when `createGameIfMissing` is set — a sport/gender with no
+ * MaxPreps page at all (Phase 8 finding). Dedups on (team, date), the
+ * same key `findGameByTeamAndDate` above already checked immediately
+ * before this is called, so no separate race window. `homeAway` defaults
+ * to "home": MileSplit/SwimCloud meet results carry no home/away signal
+ * (a cross country/track meet or swim invitational isn't framed that
+ * way), so there's nothing real to put here instead.
+ */
+async function createGameFromStatResult(
+  teamId: string,
+  result: ExternalStatResult,
+): Promise<{ id: string }> {
+  const [created] = await db
+    .insert(game)
+    .values({
+      teamId,
+      opponent: result.opponent,
+      date: result.date,
+      homeAway: "home",
+      pinHash: hashPin(generatePin()),
+      gameStatus: "stats_synced",
+    })
+    .returning({ id: game.id });
+  return created!;
 }
 
 async function findGameByTeamAndDate(

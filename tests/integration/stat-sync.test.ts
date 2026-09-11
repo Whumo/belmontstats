@@ -83,6 +83,51 @@ describe("syncStatsForTeam", () => {
     expect(allGames).toHaveLength(1); // the non-matching result created no Game
   });
 
+  it("creates a Game when createGameIfMissing is true and no match exists (Phase 8: cross country/boys swim have no MaxPreps page)", async () => {
+    const { teamId } = await seedGame({
+      sport: "cross_country",
+      gender: "boys",
+      gameStatus: "scheduled",
+      date: "2026-09-01", // unrelated seed game — different date than the result below
+    });
+    const athleteId = await seedAthlete(teamId, {
+      firstName: "New",
+      lastName: "Meet",
+    });
+
+    const results: ExternalStatResult[] = [
+      {
+        date: "2026-10-15",
+        opponent: "Never-Scheduled Invitational",
+        athleteResults: [
+          { athleteName: "New Meet", eventName: "5K", resultValue: 990 },
+        ],
+      },
+    ];
+
+    const summary = await syncStatsForTeam(teamId, "cross_country", results, {
+      createGameIfMissing: true,
+    });
+
+    expect(summary.gamesCreated).toBe(1);
+    expect(summary.attached).toBe(1);
+    expect(summary.skippedNoMatch).toBe(0);
+
+    const allGames = await db.select().from(game);
+    expect(allGames).toHaveLength(2); // the seeded game + the newly created one
+
+    const createdGame = allGames.find((g) => g.date === "2026-10-15");
+    expect(createdGame?.opponent).toBe("Never-Scheduled Invitational");
+    expect(createdGame?.gameStatus).toBe("stats_synced");
+
+    const rows = await db
+      .select()
+      .from(gameStatCrossCountry)
+      .where(eq(gameStatCrossCountry.gameId, createdGame!.id));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.athleteId).toBe(athleteId);
+  });
+
   it("logs and skips an unmatched athlete name without failing the rest of the batch", async () => {
     const { gameId, teamId } = await seedGame({
       sport: "cross_country",

@@ -4,6 +4,7 @@ import { game, season, team } from "@/schema";
 import { generatePin, hashPin } from "@/lib/auth/hash";
 import {
   schoolConfig,
+  resolveMaxPrepsUrl,
   type Gender,
   type SportName,
 } from "@/config/school.config";
@@ -21,16 +22,12 @@ export async function syncAllSchedules(
   source: ExternalScheduleSource = maxPrepsSource,
 ): Promise<void> {
   for (const offering of schoolConfig.sports) {
-    if (!offering.maxPrepsTeamUrl) {
-      continue; // not configured yet — nothing to sync for this sport
-    }
     for (const gender of offering.genders) {
-      await syncTeamSchedule(
-        source,
-        offering.sport,
-        gender,
-        offering.maxPrepsTeamUrl,
-      );
+      const teamSourceUrl = resolveMaxPrepsUrl(offering, gender);
+      if (!teamSourceUrl) {
+        continue; // not configured yet, or this gender has no MaxPreps page at all
+      }
+      await syncTeamSchedule(source, offering.sport, gender, teamSourceUrl);
     }
   }
 }

@@ -604,21 +604,49 @@ Hour 4-5's framing as "Slice 3's actual first task." AI-assisted research
 URL actually points to Belmont's real team page before it's committed to
 config — wrong URLs mean silently scraping the wrong school's data.
 
-- [ ] T071 [HUMAN] Resolve and verify Belmont's real MaxPreps team-page
+- [X] T071 [HUMAN] Resolve and verify Belmont's real MaxPreps team-page
   URLs (from `https://www.maxpreps.com/ma/belmont/belmont-marauders/`)
   for every sport/gender in FR-012's scope; record each in
-  `config/school.config.ts`'s `maxPrepsTeamUrl` field
-- [ ] T072 [HUMAN] Resolve and verify Belmont's real MileSplit team/
+  `config/school.config.ts`'s `maxPrepsTeamUrl` field — founder supplied
+  9 sport URLs (2026-09-10), cross-checked via AI-assisted research
+  against MaxPreps directly per this task's own allowance, surfaced 4
+  discrepancies to the founder for explicit confirmation (girls hockey,
+  rugby, girls tennis, cross-country/boys-swim's missing pages) before
+  anything was committed to config. `SportOffering` gained
+  `maxPrepsTeamUrlByGender` (real gap found: 6 of these sports have
+  distinct boys/girls MaxPreps pages, which the original single-URL
+  field couldn't represent) — see spec.md's new "Session 2026-09-10
+  (Phase 8 T071/T072/T073 URL resolution)" Clarifications entry for the
+  full Q&A
+- [X] T072 [HUMAN] Resolve and verify Belmont's real MileSplit team/
   meet-page URLs for cross country, indoor track, and outdoor track
   (boys and girls); record in a new `config/school.config.ts` field
   (`mileSplitTeamUrl` or equivalent — add the field as part of this task)
-- [ ] T073 [HUMAN] Resolve and verify Belmont's real SwimCloud team-page
+  — one shared team page covers all 6 sport/gender combinations (founder
+  confirmed no further subdivision exists)
+- [X] T073 [HUMAN] Resolve and verify Belmont's real SwimCloud team-page
   URL(s) for boys/girls swim & dive; record in a new
-  `swimCloudTeamUrl` config field
+  `swimCloudTeamUrl` config field — one shared team page covers both
+  genders
+
+**Amendment (founder decision 2026-09-10, not part of the original T071-
+T073 scope)**: URL resolution found Belmont has no MaxPreps page at all
+for cross country (either gender) or boys swim & dive — the original
+FR-027/028 design ("MaxPreps is the sole Game-creator for every sport")
+would leave these 2 teams with no Game rows ever. Fixed via
+`createGameIfMissing` in `lib/scraper/stat-sync.ts` (config-driven off
+`resolveMaxPrepsUrl` returning null, not sport-hardcoded) — see
+`contracts/stat-sync.md`'s amended section and the new unit/integration
+tests in `tests/unit/school-config.test.ts` and
+`tests/integration/stat-sync.test.ts`. `npm run typecheck` and the full
+`npm test` suite pass after this change (146 → 150 tests).
 
 **Validation** (Human): every in-scope sport/gender combination has a
-non-null, verified-real source URL in `config/school.config.ts` — zero
-placeholders remain (SC-003).
+real, founder-confirmed source URL, or an explicit, founder-approved
+`null` (rugby — MaxPreps page exists but is a permanently empty
+template; girls tennis — no MaxPreps page, team confirmed to exist) in
+`config/school.config.ts` — SC-003 met for the confirmable set; no
+lingering placeholder values remain.
 
 ---
 

@@ -1,4 +1,8 @@
-import { schoolConfig, type SportName } from "@/config/school.config";
+import {
+  schoolConfig,
+  resolveMaxPrepsUrl,
+  type SportName,
+} from "@/config/school.config";
 import { acquireLock, recordSuccess, releaseLock } from "./sync-lock";
 import { syncStatsForTeam } from "./stat-sync";
 import { findCurrentTeamId } from "./sync";
@@ -91,7 +95,9 @@ export async function runSync(source: SyncSource): Promise<RunSyncResult> {
           );
           throw new SourceUnreachableError(source);
         }
-        const summary = await syncStatsForTeam(teamId, offering.sport, results);
+        const summary = await syncStatsForTeam(teamId, offering.sport, results, {
+          createGameIfMissing: !resolveMaxPrepsUrl(offering, gender),
+        });
         resultsUpdated += summary.attached;
         await sleep(REQUEST_DELAY_MS);
       }

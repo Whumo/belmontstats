@@ -173,7 +173,8 @@ async function gameHasHumanEdit(gameId: string): Promise<boolean> {
 }
 
 /** Best-effort, case-insensitive exact match on "First Last" against this team's roster (Edge Cases: unmatched is logged, not blocking). */
-async function matchRosterAthleteByName(
+/** Exported for reuse by lib/scraper/milesplit-backfill.ts / swimcloud-backfill.ts — same best-effort name matching, different Game-creation path. */
+export async function matchRosterAthleteByName(
   teamId: string,
   athleteName: string,
 ): Promise<string | null> {
@@ -205,7 +206,7 @@ function matchByFullName(
   return matches.length === 1 ? matches[0]!.athleteId : null;
 }
 
-interface AttachInput {
+export interface AttachInput {
   sport: SportName;
   gameId: string;
   athleteId: string;
@@ -214,7 +215,8 @@ interface AttachInput {
   allowOverwrite: boolean;
 }
 
-async function attachAthleteResult(input: AttachInput): Promise<void> {
+/** Exported for reuse by lib/scraper/milesplit-backfill.ts / swimcloud-backfill.ts — same per-sport stat-table write, different caller (a backfill inserting into a game it just created, vs. this module's own attach-to-existing-game path). */
+export async function attachAthleteResult(input: AttachInput): Promise<void> {
   const { sport, gameId, athleteId, athleteResult } = input;
 
   if (sport === "cross_country") {

@@ -737,26 +737,55 @@ event results.
 
 ### Tests for User Story 6
 
-- [ ] T079 [P] [US6] [CODE] Integration test: backfill inserts individual
+- [X] T079 [P] [US6] [CODE] Integration test: backfill inserts individual
   per-athlete event results attributed to the correct season/team, in
   `tests/integration/milesplit-backfill.test.ts`
-- [ ] T080 [P] [US6] [CODE] Integration test: a meet whose page can't be
+- [X] T080 [P] [US6] [CODE] Integration test: a meet whose page can't be
   parsed is skipped with a logged failure; the rest of the run completes
   (FR-016)
 
 ### Implementation for User Story 6
 
-- [ ] T081 [US6] [CODE] Implement the real MileSplit HTML parser in
+- [X] T081 [US6] [CODE] Implement the real MileSplit HTML parser in
   `lib/scraper/milesplit-source.ts` (closes T061's stub), enumerating
   every meet a team attended in 2025-26 (not one URL per team — CEO
   review cross-model tension 3); validates event names/types against
-  T051's documented indoor/outdoor event lists (FR-003)
-- [ ] T082 [US6] [CODE] Implement `scripts/backfill-milesplit.ts`:
+  T051's documented indoor/outdoor event lists (FR-003) — **MileSplit's
+  team page turned out to be genuinely client-rendered (unlike MaxPreps),
+  with no embedded JSON on the page itself.** Found the real underlying
+  JSON API by reading MileSplit's own frontend JS
+  (`js.sp.milesplit.com/ms18/teams/index.js`,
+  `drivefaze/meets/loadResultsNew.js`): `GET /api/v1/teams/{id}/
+  schedules?season={cc|indoor|outdoor}&year={YYYY}` for the meet list
+  (each flagged `hasResults`), then for each meet with results, its
+  `/results` HTML page embeds a `meetResultFiles` array (one per
+  division), and `GET /api/v1/meets/{id}/performances?resultsId={fileId}
+  &fields=...` returns cleanly labeled per-athlete rows (`eventName`,
+  `mark`, `units`, `place`, `teamName`) — far more reliable than
+  MaxPreps's undocumented positional tuples, once the right `fields`
+  list was found (omitting it silently drops `eventName`/`mark`).
+  Distance-vs-time is detected from `mark`'s format (contains "-" →
+  feet-inches, e.g. "6-4"), not a hardcoded event-name list. **New unit
+  decision**: no existing app convention for a "distance" result's unit
+  existed (track has never had a manual-entry form per FR-003's
+  amendment, so nothing to match) — chose decimal feet, documented in
+  `lib/scraper/milesplit-source.ts`'s module comment. Validated against
+  3 real fixtures (`tests/fixtures/milesplit-*`) in `tests/unit/
+  milesplit-parser.test.ts` — 9/9 assertions pass.
+- [X] T082 [US6] [CODE] Implement `scripts/backfill-milesplit.ts`:
   one-time/on-demand, individual per-athlete results (event,
   time/distance, place), same dedup/skip/summary pattern as T078, FR-048
-  pacing
+  pacing — business logic in `lib/scraper/milesplit-backfill.ts`, reuses
+  `stat-sync.ts`'s `attachAthleteResult`/`matchRosterAthleteByName`
+  (exported for this purpose) so the per-sport stat-table write logic
+  isn't duplicated; unlike `stat-sync.ts`'s ongoing sync, this DOES
+  create a Game when none exists yet (`contracts/stat-sync.md`'s
+  documented FR-014 vs. FR-027/028 divergence), run via `npm run
+  backfill:milesplit`
 
-**Checkpoint**: US6 complete.
+**Checkpoint**: US6 complete, pending an actual `npm run
+backfill:milesplit` run against production data (built and tested the
+mechanism; running it for real is an operational step).
 
 ---
 

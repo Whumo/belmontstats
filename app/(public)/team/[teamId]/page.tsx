@@ -45,6 +45,12 @@ export default async function TeamPage({
                   className="font-semibold text-navy hover:underline"
                 >
                   {g.date} vs. {g.opponent} ({g.homeAway})
+                  {g.teamScore !== null && g.opponentScore !== null && (
+                    <span className="text-gray-500">
+                      {" "}
+                      — {g.teamScore}-{g.opponentScore}
+                    </span>
+                  )}
                 </Link>
                 <div className="flex items-center gap-2">
                   <StatusPill status={g.status} />

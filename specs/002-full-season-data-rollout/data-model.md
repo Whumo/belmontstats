@@ -88,6 +88,22 @@ repeated.
   sport (FR-027/FR-028). This is what makes FR-047's edit flow possible
   with zero new PIN-plumbing: the PIN already exists on every game, sync-
   created or not.
+- **`team_score` / `opponent_score`** (NEW, Phase 9 completeness fix,
+  nullable integers): FR-012/FR-018 both presuppose a final score is
+  actually stored somewhere, but Phase 3 (US1) added the
+  `final_score_only` status/label without ever adding a column for the
+  score itself. Set by the MaxPreps schedule sync (`upsertGame`,
+  `lib/scraper/sync.ts`) and the historical backfill scripts whenever a
+  result is available; displayed on the box-score page and team schedule
+  list only when both are non-null. Auto-advancing `game_status` to
+  `final_score_only` on write is scoped to `NO_STAT_ENTRY_SPORTS` (field
+  hockey) only — for every other sport, a score is display data
+  alongside the normal crew-entry flow, not a status trigger (FR-018's
+  "none is expected" qualifier doesn't hold for a sport with real
+  per-athlete stat entry). The one-time historical backfill scripts set
+  `final_score_only` directly for their own broader sport scope
+  (FR-012), since a backfilled historical game never gets crew entry
+  regardless of sport.
 - **`game_status`** (MODIFIED, FR-025 amended): `pgEnum` grows from 4 to 7
   values:
   ```

@@ -7,6 +7,13 @@ export interface ExternalGame {
   /** ISO date string, e.g. "2026-09-20". */
   date: string;
   homeAway: "home" | "away";
+  /**
+   * Present only once the source has reported a final result (FR-012,
+   * FR-018) — absent for a game that hasn't been played yet. Undefined,
+   * not 0, means "unknown," so a 0-0 tie is representable.
+   */
+  teamScore?: number;
+  opponentScore?: number;
 }
 
 /**

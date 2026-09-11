@@ -115,6 +115,95 @@ describe("syncTeamSchedule", () => {
     expect(updated?.gameStatus).toBe("stats_submitted");
   });
 
+  it("stores a score and advances to final_score_only for field hockey (NO_STAT_ENTRY_SPORTS)", async () => {
+    const [seasonRow] = await db
+      .insert(season)
+      .values({
+        label: "Test Season",
+        startDate: "2020-01-01",
+        endDate: "2099-12-31",
+        seasonType: "fall",
+      })
+      .returning();
+    await db
+      .insert(team)
+      .values({ sport: "field_hockey", gender: "girls", seasonId: seasonRow!.id });
+
+    const fakeSource: ExternalScheduleSource = {
+      fetchSchedule: vi.fn().mockResolvedValue([
+        {
+          externalSourceId: "mp-fh-1",
+          opponent: "Rival High",
+          date: "2026-09-20",
+          homeAway: "home",
+          teamScore: 3,
+          opponentScore: 1,
+        },
+      ]),
+    };
+
+    await syncTeamSchedule(
+      fakeSource,
+      "field_hockey",
+      "girls",
+      "https://example.com/field-hockey",
+    );
+
+    const [row] = await db
+      .select()
+      .from(game)
+      .where(eq(game.externalSourceId, "mp-fh-1"));
+    expect(row?.teamScore).toBe(3);
+    expect(row?.opponentScore).toBe(1);
+    expect(row?.gameStatus).toBe("final_score_only");
+  });
+
+  it("stores a score for a normal crew-entry sport WITHOUT advancing status (crew still expected to submit stats)", async () => {
+    const [seasonRow] = await db
+      .insert(season)
+      .values({
+        label: "Test Season",
+        startDate: "2020-01-01",
+        endDate: "2099-12-31",
+        seasonType: "fall",
+      })
+      .returning();
+    await db
+      .insert(team)
+      .values({ sport: "soccer", gender: "boys", seasonId: seasonRow!.id });
+
+    const fakeSource: ExternalScheduleSource = {
+      fetchSchedule: vi.fn().mockResolvedValue([
+        {
+          externalSourceId: "mp-soc-1",
+          opponent: "Rival High",
+          date: "2026-09-20",
+          homeAway: "home",
+          teamScore: 2,
+          opponentScore: 0,
+        },
+      ]),
+    };
+
+    await syncTeamSchedule(
+      fakeSource,
+      "soccer",
+      "boys",
+      "https://example.com/soccer",
+    );
+
+    const [row] = await db
+      .select()
+      .from(game)
+      .where(eq(game.externalSourceId, "mp-soc-1"));
+    expect(row?.teamScore).toBe(2);
+    expect(row?.opponentScore).toBe(0);
+    // Status stays "scheduled" (not final_score_only) — soccer has real
+    // per-athlete stat entry, so FR-018's "none is expected" doesn't
+    // apply here the way it does for field hockey.
+    expect(row?.gameStatus).toBe("scheduled");
+  });
+
   it("alerts on fetch failure without throwing, and writes no game rows", async () => {
     const [seasonRow] = await db
       .insert(season)

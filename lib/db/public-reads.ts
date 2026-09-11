@@ -90,6 +90,8 @@ export interface TeamScheduleGame {
   date: string;
   homeAway: "home" | "away";
   status: GameStatus;
+  teamScore: number | null;
+  opponentScore: number | null;
 }
 
 export interface TeamScheduleData {
@@ -143,6 +145,8 @@ export async function getTeamSchedule(
         g.date,
         teamRow.sport as SportName,
       ),
+      teamScore: g.teamScore,
+      opponentScore: g.opponentScore,
     })),
     roster,
   };

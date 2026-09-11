@@ -5,6 +5,7 @@ import { generatePin, hashPin } from "@/lib/auth/hash";
 import {
   schoolConfig,
   resolveMaxPrepsUrl,
+  NO_STAT_ENTRY_SPORTS,
   type Gender,
   type SportName,
 } from "@/config/school.config";
@@ -66,7 +67,7 @@ export async function syncTeamSchedule(
 
   for (const externalGame of externalGames) {
     try {
-      await upsertGame(teamId, externalGame);
+      await upsertGame(teamId, sport, externalGame);
     } catch (error) {
       alertScraperFailure({ sport, gender, error });
     }
@@ -97,13 +98,25 @@ export async function findCurrentTeamId(
 
 /**
  * Creates a new Game (with a freshly generated PIN) or updates an existing
- * one's opponent/date/home-away when the external source changes them
- * post-sync (spec.md Edge Cases). Never touches `game_status`,
- * `pin_hash`, or `pin_revoked` on an update — those belong to the
- * stats-crew write path and the admin, not the schedule sync.
+ * one's opponent/date/home-away/score when the external source changes
+ * them post-sync (spec.md Edge Cases). Never touches `pin_hash` or
+ * `pin_revoked` on an update — those belong to the stats-crew write path
+ * and the admin, not the schedule sync.
+ *
+ * `gameStatus` auto-advances to `final_score_only` only for
+ * `NO_STAT_ENTRY_SPORTS` (field hockey) once a score is present — FR-018
+ * scopes that status to "field hockey games, and any MaxPreps-backfilled
+ * historical game for OTHER sports" specifically. For every other sport's
+ * current-season game, a score arriving here is just display data
+ * alongside the normal scheduled → awaiting_stats → stats_submitted crew
+ * flow — the crew is still expected to submit real per-athlete stats,
+ * so this must NOT short-circuit that by flipping status early. The
+ * historical backfill scripts (Phases 9-11) set `final_score_only`
+ * directly themselves for their own sport scope, bypassing this function.
  */
 async function upsertGame(
   teamId: string,
+  sport: SportName,
   externalGame: ExternalGame,
 ): Promise<void> {
   const existing = await db
@@ -112,6 +125,11 @@ async function upsertGame(
     .where(eq(game.externalSourceId, externalGame.externalSourceId))
     .limit(1);
 
+  const hasScore =
+    externalGame.teamScore !== undefined &&
+    externalGame.opponentScore !== undefined;
+  const advanceToFinalScoreOnly = hasScore && NO_STAT_ENTRY_SPORTS.has(sport);
+
   if (existing[0]) {
     await db
       .update(game)
@@ -119,6 +137,16 @@ async function upsertGame(
         opponent: externalGame.opponent,
         date: externalGame.date,
         homeAway: externalGame.homeAway,
+        // Never clears an already-recorded score: the source reporting a
+        // result once and then omitting it later (e.g. a transient parse
+        // gap) shouldn't erase real data.
+        ...(externalGame.teamScore !== undefined && {
+          teamScore: externalGame.teamScore,
+        }),
+        ...(externalGame.opponentScore !== undefined && {
+          opponentScore: externalGame.opponentScore,
+        }),
+        ...(advanceToFinalScoreOnly && { gameStatus: "final_score_only" }),
       })
       .where(eq(game.id, existing[0].id));
     return;
@@ -135,6 +163,8 @@ async function upsertGame(
     homeAway: externalGame.homeAway,
     externalSourceId: externalGame.externalSourceId,
     pinHash: hashPin(generatePin()),
-    gameStatus: "scheduled",
+    gameStatus: advanceToFinalScoreOnly ? "final_score_only" : "scheduled",
+    teamScore: externalGame.teamScore,
+    opponentScore: externalGame.opponentScore,
   });
 }

@@ -12,6 +12,8 @@ const meta: BoxScoreMeta = {
   gender: "girls",
   shape: "invasion",
   status: "stats_submitted",
+  teamScore: null,
+  opponentScore: null,
 };
 
 describe("renderShareCard", () => {

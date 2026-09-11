@@ -30,6 +30,9 @@ export interface BoxScoreMeta {
   gender: Gender;
   shape: StatShape;
   status: GameStatus;
+  /** Set only for a final_score_only game (FR-012/FR-018) — null otherwise. */
+  teamScore: number | null;
+  opponentScore: number | null;
 }
 
 export async function getBoxScoreMeta(
@@ -41,6 +44,8 @@ export async function getBoxScoreMeta(
       date: game.date,
       homeAway: game.homeAway,
       gameStatus: game.gameStatus,
+      teamScore: game.teamScore,
+      opponentScore: game.opponentScore,
       sport: team.sport,
       gender: team.gender,
     })
@@ -62,6 +67,8 @@ export async function getBoxScoreMeta(
     sport,
     shape: statShapeBySport[sport],
     status: getEffectiveGameStatus(row.gameStatus, row.date, sport),
+    teamScore: row.teamScore,
+    opponentScore: row.opponentScore,
   };
 }
 

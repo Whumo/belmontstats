@@ -1,6 +1,7 @@
 import {
   boolean,
   date,
+  integer,
   pgEnum,
   pgTable,
   text,
@@ -32,6 +33,19 @@ export const game = pgTable("game", {
   date: date("date").notNull(),
   homeAway: homeAwayEnum("home_away").notNull(),
   gameStatus: gameStatusEnum("game_status").notNull().default("scheduled"),
+  /**
+   * NEW (Phase 9, FR-012/FR-018 completeness fix): FR-018's
+   * "final_score_only" status and FR-012's "final score, opponent, date"
+   * backfill scope both presuppose a final score is actually stored
+   * somewhere — Phase 3 (US1) added the status value and label but never
+   * added a column for the score itself, so `final_score_only` games had
+   * a status with no data to back it. Nullable: only ever set for a
+   * final_score_only game (the MaxPreps schedule sync/backfill's score),
+   * never for a sport with its own per-athlete stats (those derive their
+   * displayed result from the stat rows, not this column).
+   */
+  teamScore: integer("team_score"),
+  opponentScore: integer("opponent_score"),
   /** The external schedule source's id for this game (FR-013/FR-014). */
   externalSourceId: text("external_source_id").unique(),
   /** Hashed access code (research.md #3) — never stored in plaintext. */

@@ -50,10 +50,17 @@ export default async function BoxScorePage({
           </p>
         )}
         {meta.status === "final_score_only" && (
-          <p className="mt-4 text-gray-500">
-            No per-athlete stats are tracked for this game — final score
-            only.
-          </p>
+          <>
+            {meta.teamScore !== null && meta.opponentScore !== null && (
+              <p className="mt-4 text-3xl font-bold text-navy">
+                {meta.teamScore} - {meta.opponentScore}
+              </p>
+            )}
+            <p className="mt-2 text-gray-500">
+              No per-athlete stats are tracked for this game — final score
+              only.
+            </p>
+          </>
         )}
         {meta.status === "no_data_available" && (
           <p className="mt-4 text-gray-500">

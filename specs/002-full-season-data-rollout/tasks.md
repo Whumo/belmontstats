@@ -661,32 +661,68 @@ User Story 5's Independent Test in spec.md).
 
 ### Tests for User Story 5
 
-- [ ] T074 [P] [US5] [CODE] Integration test: backfill inserts a
+- [X] T074 [P] [US5] [CODE] Integration test: backfill inserts a
   `final_score_only` game with score/opponent/date and no duplicate when
   re-run, in `tests/integration/maxpreps-backfill.test.ts` (FR-014,
   FR-026)
-- [ ] T075 [P] [US5] [CODE] Integration test: a team whose page can't be
+- [X] T075 [P] [US5] [CODE] Integration test: a team whose page can't be
   parsed is skipped with a logged failure; the rest of the run completes
   (FR-016), in the same file
 
 ### Implementation for User Story 5
 
-- [ ] T076 [US5] [CODE] Implement the real MaxPreps HTML parser in
+- [X] T076 [US5] [CODE] Implement the real MaxPreps HTML parser in
   `lib/scraper/maxpreps-source.ts` (closes 001's own KNOWN GAP, now that
-  T071 provides real markup to build against)
-- [ ] T077 [US5] [CODE] Seed 2025-26-scoped `Season`/`Team` rows for
+  T071 provides real markup to build against) — **superseded the KNOWN
+  GAP note's "client-rendered app" assumption**: Belmont's real pages are
+  Next.js-SSR'd with a `__NEXT_DATA__` script tag, so a plain `fetch`
+  sees full schedule data, no headless browser needed (verified via
+  direct `curl` against real Belmont URLs, Phase 9 2026-09-10). The
+  embedded `contests` JSON is itself an undocumented, unlabeled
+  positional-tuple format — rather than parse it by index (fragile,
+  unverifiable), the parser extracts MaxPreps's own human-readable
+  per-game description sentence and parses that instead (more stable:
+  it's rendered to real users). Validated against 2 real fixture pages
+  (`tests/fixtures/maxpreps-soccer-25-26.html`,
+  `maxpreps-soccer-current.html`, both `__NEXT_DATA__`-only, page chrome
+  stripped) in `tests/unit/maxpreps-parser.test.ts` — 8/8 assertions
+  pass, including the subject-orientation home/away inversion and
+  winner-score-first cases found during manual verification.
+- [X] T077 [US5] [CODE] Seed 2025-26-scoped `Season`/`Team` rows for
   every backfill-target team across all three historical sources —
   MaxPreps, MileSplit, and SwimCloud (`docs/v2/v2-ceo-review.md`'s "Slice
   3 sequencing gap" finding — Hour 1's seeding created *current*-season
   rows only, not 2025-26 ones; broadened during `/speckit-plan` re-run so
-  US6/US9 don't need their own duplicate seeding tasks)
-- [ ] T078 [US5] [CODE] Implement `scripts/backfill-maxpreps.ts`: one-time/
+  US6/US9 don't need their own duplicate seeding tasks) —
+  `scripts/seed-2025-26-season-teams.ts`, run via `npm run
+  seed:2025-26-season-teams`
+- [X] T078 [US5] [CODE] Implement `scripts/backfill-maxpreps.ts`: one-time/
   on-demand (FR-015), `(team, date, opponent)` dedup key (FR-026), FR-048
   request-pacing delay, end-of-run summary log (`docs/v2/v2-ceo-review.md`
-  Section 8A)
+  Section 8A) — business logic in `lib/scraper/maxpreps-backfill.ts`
+  (testable against a fake `ExternalScheduleSource`, mirrors `sync.ts`'s
+  pattern), script is a thin CLI wrapper, run via `npm run
+  backfill:maxpreps`
+
+**Amendment (not part of the original T074-T078 scope, found while
+implementing them)**: FR-012/FR-018 both presuppose a final score is
+storable, but no column or UI for one ever existed (Phase 3/US1 added
+only the `final_score_only` status/label). Added `game.team_score`/
+`game.opponent_score` (nullable), wired through the MaxPreps schedule
+sync and both public read paths, rendered on the box-score and team
+schedule pages — see `data-model.md`'s Game entity section and the
+separate commit "Add final-score storage, completing FR-012/FR-018's
+score requirement." Auto-advancing `game_status` to `final_score_only`
+on the *ongoing* sync is scoped to `NO_STAT_ENTRY_SPORTS` (field hockey)
+only, to avoid short-circuiting other sports' real crew stat-entry flow;
+the backfill script sets it directly for its own full FR-012 scope
+regardless of sport, since a backfilled historical game never gets crew
+entry.
 
 **Checkpoint**: US5 complete — 2025-26 final scores visible for every
-MaxPreps-in-scope team.
+MaxPreps-in-scope team, pending an actual `npm run backfill:maxpreps`
+run against production data (this phase built and tested the mechanism;
+running it for real is an operational step, not a code task).
 
 ---
 

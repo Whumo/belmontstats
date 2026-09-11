@@ -16,7 +16,9 @@
     "db:push": "drizzle-kit push",
     "db:generate": "drizzle-kit generate",
     "seed:season-teams": "tsx --env-file=.env scripts/seed-season-teams.ts",
-    "migrate:retire-sports": "tsx --env-file=.env scripts/hard-delete-retired-sports.ts"
+    "migrate:retire-sports": "tsx --env-file=.env scripts/hard-delete-retired-sports.ts",
+    "seed:2025-26-season-teams": "tsx --env-file=.env scripts/seed-2025-26-season-teams.ts",
+    "backfill:maxpreps": "tsx --env-file=.env scripts/backfill-maxpreps.ts"
   },
   "dependencies": {
     "@google/genai": "2.21.0",

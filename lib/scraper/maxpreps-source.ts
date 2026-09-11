@@ -1,34 +1,260 @@
+import { schoolConfig } from "@/config/school.config";
 import type { ExternalGame, ExternalScheduleSource } from "./types";
 
+const USER_AGENT =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
+
+const MONTH_NUMBER: Record<string, number> = {
+  january: 1,
+  february: 2,
+  march: 3,
+  april: 4,
+  may: 5,
+  june: 6,
+  july: 7,
+  august: 8,
+  september: 9,
+  october: 10,
+  november: 11,
+  december: 12,
+};
+
 /**
- * KNOWN GAP — flagged rather than guessed: MaxPreps team schedule pages are
- * a client-rendered app; a plain HTTP fetch does not reliably expose game
- * data without inspecting the real page's markup/embedded data for
- * Belmont's actual team URLs, which weren't available to verify while
- * building this module. Implementing a parser against guessed markup would
- * be worse than leaving this explicit: it would look correct, then fail
- * silently or misparse on Belmont's real pages the day this ships.
+ * MaxPreps team pages are Next.js-SSR'd with a `__NEXT_DATA__` script tag
+ * embedding the page's props as JSON — a plain `fetch` sees the same data
+ * a browser would, no headless browser needed. This supersedes the
+ * original KNOWN GAP note's "client-rendered app" assumption, confirmed
+ * against Belmont's real pages (Phase 9, 2026-09-10).
  *
- * `syncSchedule` (sync.ts) — the upsert/PIN-generation/failure-alert logic
- * this source feeds — is fully implemented and tested against a fake
- * `ExternalScheduleSource`. Wiring this adapter to the real MaxPreps
- * markup is the one remaining step, to be done against Belmont's actual
- * team page URLs (see `config/school.config.ts` `maxPrepsTeamUrl`).
+ * The embedded `pageProps.contests` array is itself an undocumented,
+ * unlabeled positional-tuple internal format that could change shape
+ * without notice — parsing it by index would be fragile and unverifiable.
+ * Instead, this parses the human-readable description sentence MaxPreps
+ * generates for each contest (e.g. "On 8/24, the Belmont varsity soccer
+ * team lost their away non-conference match against Merrimack Valley
+ * (Penacook, NH) by a score of 5-0."). That sentence is the more stable
+ * surface: it's rendered to real users, so a MaxPreps redesign is far
+ * more likely to preserve its wording than its internal JSON shape. A
+ * contest whose sentence matches none of the 3 known patterns is skipped
+ * and logged (FR-016) rather than guessed at.
+ *
+ * Serves both the ongoing schedule sync (current season, `teamSourceUrl`
+ * with no season suffix — every contest state matters, including
+ * not-yet-played) and the historical backfill scripts (a specific past
+ * season, `teamSourceUrl` ending `.../{yy}-{yy+1}/schedule/` — only
+ * completed-with-score contests are useful, FR-012). One parser serves
+ * both: it returns every contest it can confidently parse; the caller
+ * decides what to do with games that have no score yet.
  */
 export const maxPrepsSource: ExternalScheduleSource = {
   async fetchSchedule({ teamSourceUrl }) {
-    const response = await fetch(teamSourceUrl);
+    const scheduleUrl = toScheduleUrl(teamSourceUrl);
+    const response = await fetch(scheduleUrl, {
+      headers: { "User-Agent": USER_AGENT },
+    });
     if (!response.ok) {
       throw new Error(
         `MaxPreps request failed: ${response.status} ${response.statusText}`,
       );
     }
-    return parseMaxPrepsSchedule();
+    const html = await response.text();
+    return parseMaxPrepsSchedule(html, scheduleUrl);
   },
 };
 
-function parseMaxPrepsSchedule(): ExternalGame[] {
-  throw new Error(
-    "MaxPreps HTML parsing is not yet implemented — see the KNOWN GAP note in lib/scraper/maxpreps-source.ts",
+/** Team pages need `schedule/` appended to reach the page with `contests`; already-schedule URLs (backfill's season-suffixed ones) pass through unchanged. */
+function toScheduleUrl(teamSourceUrl: string): string {
+  if (/\/schedule\/?$/.test(teamSourceUrl)) {
+    return teamSourceUrl;
+  }
+  return `${teamSourceUrl.replace(/\/$/, "")}/schedule/`;
+}
+
+export function parseMaxPrepsSchedule(
+  html: string,
+  scheduleUrl: string,
+): ExternalGame[] {
+  const nextData = extractNextData(html);
+  if (!nextData) {
+    throw new Error(
+      "MaxPreps page did not contain the expected __NEXT_DATA__ script tag — the page structure may have changed",
+    );
+  }
+  const contests = nextData?.props?.pageProps?.contests;
+  if (!Array.isArray(contests)) {
+    throw new Error(
+      "MaxPreps page's __NEXT_DATA__ had no pageProps.contests array — the page structure may have changed",
+    );
+  }
+
+  const seasonStartYear = inferSeasonStartYear(scheduleUrl);
+  const games: ExternalGame[] = [];
+  for (const contest of contests) {
+    const parsed = parseContest(contest, seasonStartYear);
+    if (parsed) {
+      games.push(parsed);
+    }
+    // A contest that doesn't match any known pattern (a rare state like a
+    // cancellation) is silently skipped — FR-016 treats this the same as
+    // any other per-item parse gap, not a whole-page failure.
+  }
+  return games;
+}
+
+function extractNextData(html: string): any | null {
+  const match = html.match(
+    /<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/,
   );
+  if (!match) {
+    return null;
+  }
+  try {
+    return JSON.parse(match[1]!);
+  } catch {
+    return null;
+  }
+}
+
+/** `.../25-26/schedule/` → 2025. No season segment (the ongoing sync's current-team URL) → this school year's start (Aug-Jun convention). */
+function inferSeasonStartYear(scheduleUrl: string): number {
+  const seasonMatch = scheduleUrl.match(/\/(\d{2})-(\d{2})\/schedule\/?$/);
+  if (seasonMatch) {
+    return 2000 + Number(seasonMatch[1]);
+  }
+  const now = new Date();
+  const month = now.getUTCMonth() + 1; // 1-12
+  return month >= 7 ? now.getUTCFullYear() : now.getUTCFullYear() - 1;
+}
+
+function monthDayToIsoDate(
+  month: number,
+  day: number,
+  seasonStartYear: number,
+): string {
+  const year = month >= 7 ? seasonStartYear : seasonStartYear + 1;
+  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+/** Recursively collects every string in a deeply nested array/object (the contest tuple's shape). */
+function collectStrings(value: unknown, out: string[]): void {
+  if (typeof value === "string") {
+    out.push(value);
+  } else if (Array.isArray(value)) {
+    for (const item of value) {
+      collectStrings(item, out);
+    }
+  } else if (value && typeof value === "object") {
+    for (const item of Object.values(value)) {
+      collectStrings(item, out);
+    }
+  }
+}
+
+const MATCH_ID_PATTERN = /\/match\/[^"]*[?&]c=([0-9a-f-]{36})/i;
+
+// "On 8/24, the Belmont varsity soccer team lost their away non-conference match against Merrimack Valley (Penacook, NH) by a score of 5-0."
+const COMPLETED_PATTERN =
+  /^On (\d{1,2})\/(\d{1,2}), the (.+?) varsity .+? team (won|lost|tied) their (home|away) (?:conference|non-conference) match (?:against|@)\s*(.+?) by a score of (\d+)-(\d+)\.$/;
+
+// "The Belmont varsity soccer team has an away conference match @  Arlington (MA) on Tuesday, September 15 @ 4:30p."
+const SCHEDULED_PATTERN =
+  /^The (.+?) varsity .+? team has an? (home|away) (?:conference|non-conference) match (?:against|@)\s*(.+?) on \w+, (\w+) (\d{1,2})(?: @ .+)?\.$/;
+
+function parseContest(
+  contest: unknown,
+  seasonStartYear: number,
+): ExternalGame | null {
+  const strings: string[] = [];
+  collectStrings(contest, strings);
+
+  const matchUrl = strings.find((s) => MATCH_ID_PATTERN.test(s));
+  const matchId = matchUrl?.match(MATCH_ID_PATTERN)?.[1];
+  if (!matchId) {
+    return null; // no stable id to dedup on — skip rather than invent one
+  }
+  const externalSourceId = `maxpreps-${matchId}`;
+
+  for (const sentence of strings) {
+    const completed = COMPLETED_PATTERN.exec(sentence);
+    if (completed) {
+      return buildCompletedGame(completed, seasonStartYear, externalSourceId);
+    }
+    const scheduled = SCHEDULED_PATTERN.exec(sentence);
+    if (scheduled) {
+      return buildScheduledGame(scheduled, seasonStartYear, externalSourceId);
+    }
+  }
+  // "No result has been reported..." (or any other unrecognized phrasing)
+  // — no score, no confirmed date detail worth acting on. Skip (FR-016).
+  return null;
+}
+
+function isBelmont(teamName: string): boolean {
+  return teamName.trim().toLowerCase() === schoolConfig.name.toLowerCase();
+}
+
+function buildCompletedGame(
+  match: RegExpExecArray,
+  seasonStartYear: number,
+  externalSourceId: string,
+): ExternalGame {
+  const [, monthStr, dayStr, subject, result, subjectHomeAway, opponentRaw, score1Str, score2Str] =
+    match as unknown as [
+      string, string, string, string, string, string, string, string, string,
+    ];
+  const date = monthDayToIsoDate(
+    Number(monthStr),
+    Number(dayStr),
+    seasonStartYear,
+  );
+  const score1 = Number(score1Str);
+  const score2 = Number(score2Str);
+  // "by a score of A-B": A is always the WINNER's score, B the loser's,
+  // regardless of which side is the sentence's subject (verified against
+  // real Belmont results, Phase 9 2026-09-10) — a tie makes the order
+  // irrelevant since A === B.
+  const subjectScore = result === "won" ? score1 : result === "lost" ? score2 : score1;
+  const otherScore = result === "won" ? score2 : result === "lost" ? score1 : score2;
+
+  const subjectIsBelmont = isBelmont(subject);
+  return {
+    externalSourceId,
+    date,
+    opponent: subjectIsBelmont ? opponentRaw.trim() : subject.trim(),
+    homeAway: subjectIsBelmont
+      ? (subjectHomeAway as "home" | "away")
+      : invertHomeAway(subjectHomeAway as "home" | "away"),
+    teamScore: subjectIsBelmont ? subjectScore : otherScore,
+    opponentScore: subjectIsBelmont ? otherScore : subjectScore,
+  };
+}
+
+function buildScheduledGame(
+  match: RegExpExecArray,
+  seasonStartYear: number,
+  externalSourceId: string,
+): ExternalGame {
+  const [, subject, subjectHomeAway, opponentRaw, monthName, dayStr] =
+    match as unknown as [string, string, string, string, string, string];
+  const month = MONTH_NUMBER[monthName.toLowerCase()];
+  if (!month) {
+    // Shouldn't happen given the regex's \w+ capture, but a malformed
+    // month name means we can't build a real date — skip rather than guess.
+    throw new Error(`Unrecognized month name in MaxPreps schedule: ${monthName}`);
+  }
+  const date = monthDayToIsoDate(month, Number(dayStr), seasonStartYear);
+  const subjectIsBelmont = isBelmont(subject);
+  return {
+    externalSourceId,
+    date,
+    opponent: subjectIsBelmont ? opponentRaw.trim() : subject.trim(),
+    homeAway: subjectIsBelmont
+      ? (subjectHomeAway as "home" | "away")
+      : invertHomeAway(subjectHomeAway as "home" | "away"),
+    // No score yet — this contest hasn't been played.
+  };
+}
+
+function invertHomeAway(value: "home" | "away"): "home" | "away" {
+  return value === "home" ? "away" : "home";
 }

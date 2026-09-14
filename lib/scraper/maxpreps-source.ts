@@ -70,12 +70,28 @@ function toScheduleUrl(teamSourceUrl: string): string {
   return `${teamSourceUrl.replace(/\/$/, "")}/schedule/`;
 }
 
+/**
+ * Confirmed against real Belmont pages (tennis, rugby — Gate 4 real-run,
+ * 2026-09-11): a team with literally no schedule ever entered on MaxPreps
+ * gets served a different, older (non-Next.js) fallback page template
+ * with this exact copy, not the modern app shell — so it has no
+ * `__NEXT_DATA__` at all. That's a legitimate zero-games result, not a
+ * parse failure to alert on. Matches on "have any schedule data" rather
+ * than including "doesn't" — the real page HTML-entity-encodes the
+ * apostrophe (`doesn&#39;t`), which a literal `doesn't` substring would
+ * never match.
+ */
+const NO_SCHEDULE_DATA_MARKER = "have any schedule data";
+
 export function parseMaxPrepsSchedule(
   html: string,
   scheduleUrl: string,
 ): ExternalGame[] {
   const nextData = extractNextData(html);
   if (!nextData) {
+    if (html.includes(NO_SCHEDULE_DATA_MARKER)) {
+      return [];
+    }
     throw new Error(
       "MaxPreps page did not contain the expected __NEXT_DATA__ script tag — the page structure may have changed",
     );
@@ -154,15 +170,23 @@ function collectStrings(value: unknown, out: string[]): void {
   }
 }
 
-const MATCH_ID_PATTERN = /\/match\/[^"]*[?&]c=([0-9a-f-]{36})/i;
+// MaxPreps uses sport-appropriate terminology throughout — "match" for
+// soccer/volleyball/tennis, "game" for field hockey/lacrosse/ice hockey/
+// baseball/softball (confirmed against all of Belmont's real 25-26 pages,
+// Gate 4 real-run, 2026-09-11: field hockey/lacrosse/ice hockey/baseball/
+// softball all use "game" in both the URL path (`/game/...`, not
+// `/match/...`) and every description sentence). Both are accepted
+// everywhere a literal "match" appeared before.
+const CONTEST_ID_PATTERN = /\/(?:match|game)\/[^"]*[?&]c=([0-9a-f-]{36})/i;
 
 // "On 8/24, the Belmont varsity soccer team lost their away non-conference match against Merrimack Valley (Penacook, NH) by a score of 5-0."
+// "On 9/3, the Melrose varsity field hockey team lost their away conference game against Belmont (MA) by a score of 9-0."
 const COMPLETED_PATTERN =
-  /^On (\d{1,2})\/(\d{1,2}), the (.+?) varsity .+? team (won|lost|tied) their (home|away) (?:conference|non-conference) match (?:against|@)\s*(.+?) by a score of (\d+)-(\d+)\.$/;
+  /^On (\d{1,2})\/(\d{1,2}), the (.+?) varsity .+? team (won|lost|tied) their (home|away) (?:conference|non-conference) (?:match|game) (?:against|@)\s*(.+?) by a score of (\d+)-(\d+)\.$/;
 
 // "The Belmont varsity soccer team has an away conference match @  Arlington (MA) on Tuesday, September 15 @ 4:30p."
 const SCHEDULED_PATTERN =
-  /^The (.+?) varsity .+? team has an? (home|away) (?:conference|non-conference) match (?:against|@)\s*(.+?) on \w+, (\w+) (\d{1,2})(?: @ .+)?\.$/;
+  /^The (.+?) varsity .+? team has an? (home|away) (?:conference|non-conference) (?:match|game) (?:against|@)\s*(.+?) on \w+, (\w+) (\d{1,2})(?: @ .+)?\.$/;
 
 function parseContest(
   contest: unknown,
@@ -171,12 +195,12 @@ function parseContest(
   const strings: string[] = [];
   collectStrings(contest, strings);
 
-  const matchUrl = strings.find((s) => MATCH_ID_PATTERN.test(s));
-  const matchId = matchUrl?.match(MATCH_ID_PATTERN)?.[1];
-  if (!matchId) {
+  const contestUrl = strings.find((s) => CONTEST_ID_PATTERN.test(s));
+  const contestId = contestUrl?.match(CONTEST_ID_PATTERN)?.[1];
+  if (!contestId) {
     return null; // no stable id to dedup on — skip rather than invent one
   }
-  const externalSourceId = `maxpreps-${matchId}`;
+  const externalSourceId = `maxpreps-${contestId}`;
 
   for (const sentence of strings) {
     const completed = COMPLETED_PATTERN.exec(sentence);

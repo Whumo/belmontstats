@@ -107,3 +107,73 @@ describe("parseMaxPrepsSchedule (current/future season, no score yet)", () => {
     });
   });
 });
+
+/**
+ * Real bug found at Gate 4's actual backfill run (2026-09-11): MaxPreps
+ * uses sport-appropriate terminology throughout, not just "match" —
+ * field hockey (and lacrosse/ice hockey/baseball/softball) use "game" in
+ * both the description sentence and the contest detail URL path
+ * (`/game/...`, not `/match/...`). The original regex/URL pattern only
+ * matched "match", silently returning zero games for 5 of FR-012's 9
+ * in-scope sports on the real backfill run before this fixture/test
+ * caught it.
+ */
+describe("parseMaxPrepsSchedule (real fixture, 'game'-wording sport)", () => {
+  const html = readFileSync(
+    "tests/fixtures/maxpreps-field-hockey-25-26.html",
+    "utf-8",
+  );
+  const games = parseMaxPrepsSchedule(
+    html,
+    "https://www.maxpreps.com/ma/belmont/belmont-marauders/field-hockey/25-26/schedule/",
+  );
+
+  it("parses every completed contest despite the sentence using 'game' instead of 'match'", () => {
+    expect(games).toHaveLength(14);
+  });
+
+  it("parses a game where the opponent is the sentence's subject, inverting home/away and score order", () => {
+    // "On 9/3, the Melrose varsity field hockey team lost their away
+    // conference game against Belmont (MA) by a score of 9-0." — Melrose
+    // (subject) away means Belmont home; Melrose lost, so the first
+    // score (9) is the winner's (Belmont's).
+    const g = games.find((g) => g.date === "2025-09-03");
+    expect(g).toMatchObject({
+      opponent: "Melrose",
+      homeAway: "home",
+      teamScore: 9,
+      opponentScore: 0,
+    });
+  });
+});
+
+/**
+ * Real bug found at the same Gate 4 run: a sport with literally no
+ * schedule ever entered on MaxPreps (tennis, rugby) gets served a
+ * different, older fallback page template with no __NEXT_DATA__ at all
+ * — the original code treated this identically to a genuine parse
+ * failure (throw, alert, log as broken) instead of "legitimately zero
+ * games." Confirmed the fallback page's own copy ("Unfortunately
+ * MaxPreps doesn't have any schedule data...") HTML-entity-encodes the
+ * apostrophe (`doesn&#39;t`), which the first fix attempt (matching a
+ * literal `doesn't` substring) would never have matched either.
+ */
+describe("parseMaxPrepsSchedule (real fixture, no-schedule-data fallback page)", () => {
+  it("returns an empty array instead of throwing", () => {
+    const html = readFileSync(
+      "tests/fixtures/maxpreps-tennis-no-schedule-data.html",
+      "utf-8",
+    );
+    const games = parseMaxPrepsSchedule(
+      html,
+      "https://www.maxpreps.com/ma/belmont/belmont-marauders/tennis/25-26/schedule/",
+    );
+    expect(games).toEqual([]);
+  });
+
+  it("still throws for a page that has neither __NEXT_DATA__ nor the no-schedule-data marker", () => {
+    expect(() =>
+      parseMaxPrepsSchedule("<html><body>Not Found</body></html>", "https://example.com/schedule/"),
+    ).toThrow();
+  });
+});

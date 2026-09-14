@@ -81,6 +81,7 @@ describe("mergePerformances (real fixtures)", () => {
       json,
       "2025-09-09",
       "ML-12 Wk 1: Belmont @ Stoneham",
+      "F",
       byDate,
     );
 
@@ -105,6 +106,20 @@ describe("mergePerformances (real fixtures)", () => {
     ).toBe(false);
   });
 
+  it("excludes the requested gender's own teammates when the wrong gender code is passed (regression: a 'boys' fetch previously pulled in every girls result at the same meet)", () => {
+    const json = JSON.parse(
+      readFileSync(
+        "tests/fixtures/milesplit-performances-705068-cc.json",
+        "utf-8",
+      ),
+    );
+    const byDate = new Map<string, ExternalStatResult>();
+    // This fixture is entirely girls (F) results — requesting "M" must
+    // exclude every row, not just Stoneham's.
+    mergePerformances(json, "2025-09-09", "Meet", "M", byDate);
+    expect(byDate.get("2025-09-09")?.athleteResults ?? []).toHaveLength(0);
+  });
+
   it("converts a field (distance) event's units to decimal feet, detected via the mark's dash format", () => {
     const json = JSON.parse(
       readFileSync(
@@ -113,7 +128,13 @@ describe("mergePerformances (real fixtures)", () => {
       ),
     );
     const byDate = new Map<string, ExternalStatResult>();
-    mergePerformances(json, "2025-12-16", "ML-12 Varsity Block #1", byDate);
+    mergePerformances(
+      json,
+      "2025-12-16",
+      "ML-12 Varsity Block #1",
+      "M",
+      byDate,
+    );
 
     const result = byDate.get("2025-12-16");
     expect(result).toBeDefined();
@@ -135,7 +156,13 @@ describe("mergePerformances (real fixtures)", () => {
       ),
     );
     const byDate = new Map<string, ExternalStatResult>();
-    mergePerformances(json, "2025-12-16", "ML-12 Varsity Block #1", byDate);
+    mergePerformances(
+      json,
+      "2025-12-16",
+      "ML-12 Varsity Block #1",
+      "M",
+      byDate,
+    );
     expect(byDate.size).toBe(1); // one meet, one date, regardless of how many events/athletes
     const eventNames = new Set(
       byDate.get("2025-12-16")!.athleteResults.map((r) => r.eventName),

@@ -1,4 +1,8 @@
-import { schoolConfig, type SportName } from "@/config/school.config";
+import {
+  schoolConfig,
+  type Gender,
+  type SportName,
+} from "@/config/school.config";
 import type { ExternalStatResult, ExternalStatSource } from "./types";
 
 const USER_AGENT =
@@ -16,6 +20,21 @@ const SEASON_PARAM: Partial<Record<SportName, "cc" | "indoor" | "outdoor">> = {
   cross_country: "cc",
   track: "indoor",
   outdoor_track: "outdoor",
+};
+
+/**
+ * MileSplit's own single-letter gender code (each performance row's
+ * `gender` field). A meet's result files are grouped by division/level
+ * (e.g. "Varsity Boys", "JV Girls"), not strictly by gender, and a dual
+ * meet's boys and girls races both post to the same meet — without this
+ * filter, a "boys" fetch silently pulled in every girls result at the
+ * same meet too (found at Gate 4's real backfill run, 2026-09-14: 0 of
+ * ~5,000 name-match attempts succeeded partly because boys/girls results
+ * were merged together before ever reaching the roster-match step).
+ */
+const MILESPLIT_GENDER: Record<Gender, "M" | "F"> = {
+  boys: "M",
+  girls: "F",
 };
 
 /**
@@ -91,11 +110,12 @@ const PERFORMANCE_FIELDS = [
  * `run-sync.ts` already does at its own level).
  */
 export const mileSplitSource: ExternalStatSource = {
-  async fetchResults({ sport, teamSourceUrl }) {
+  async fetchResults({ sport, gender, teamSourceUrl }) {
     const seasonParam = SEASON_PARAM[sport];
     if (!seasonParam) {
       throw new Error(`MileSplit does not cover sport "${sport}"`);
     }
+    const genderCode = MILESPLIT_GENDER[gender];
     const { teamId, year } = parseTeamSourceUrl(teamSourceUrl);
 
     const scheduleJson = await fetchJson(
@@ -129,7 +149,7 @@ export const mileSplitSource: ExternalStatSource = {
         } catch {
           continue; // FR-016
         }
-        mergePerformances(perfJson, meet.date, meet.name, byDate);
+        mergePerformances(perfJson, meet.date, meet.name, genderCode, byDate);
       }
     }
     return [...byDate.values()];
@@ -253,12 +273,11 @@ interface PerformanceRow {
   teamName?: string;
   firstName?: string;
   lastName?: string;
+  gender?: string;
 }
 
 /** "6-4" / "21-6.75" (feet-inches) → distance; "6.60" / "1:27.93" (seconds/minutes:seconds) → time. Data-driven, not an event-name allowlist, since MileSplit's own `mark` formatting already encodes which kind of result this is. */
-function parsePerformanceRow(
-  row: PerformanceRow,
-): {
+function parsePerformanceRow(row: PerformanceRow): {
   eventName: string;
   resultValue: number;
   resultType: "time" | "distance";
@@ -285,7 +304,8 @@ function parsePerformanceRow(
 
 /**
  * Merges one file's rows (already scoped to one meet) into the running
- * per-meet-date map, filtering to Belmont's own athletes only.
+ * per-meet-date map, filtering to Belmont's own athletes of the
+ * requested gender only.
  *
  * `date`/`opponent` come from the schedule response (`ScheduleMeet`), not
  * from this response's own `_embedded.meet` — confirmed against real
@@ -293,11 +313,18 @@ function parsePerformanceRow(
  * `PERFORMANCE_FIELDS` list (required to get `eventName`/`mark` at all)
  * has the side effect of stripping `_embedded.meet` down to just
  * `id`/`profileUrl`, with no date or name left to read.
+ *
+ * `genderCode` filters to just "M" or "F" — a meet's result files are
+ * grouped by division/level, not strictly by gender (a dual meet posts
+ * both team's, and both genders', races under the same meet), so without
+ * this a "boys" fetch would also pull in every girls result at the same
+ * meet (Gate 4 real-run finding, 2026-09-14).
  */
 export function mergePerformances(
   perfJson: unknown,
   date: string,
   opponent: string,
+  genderCode: "M" | "F",
   byDate: Map<string, ExternalStatResult>,
 ): void {
   const rows = (perfJson as { data?: PerformanceRow[] })?.data;
@@ -308,6 +335,9 @@ export function mergePerformances(
   for (const row of rows) {
     if (row.teamName !== schoolConfig.fullName) {
       continue; // every other team's athletes at this meet
+    }
+    if (row.gender !== genderCode) {
+      continue; // the other gender's race, posted to the same meet
     }
     const parsed = parsePerformanceRow(row);
     if (!parsed) {

@@ -1,7 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db/client";
-import { game, gameStatCrossCountry, season, team } from "@/schema";
+import {
+  game,
+  gamePendingResult,
+  gameStatCrossCountry,
+  season,
+  team,
+} from "@/schema";
 import { backfillMileSplitTeam } from "@/lib/scraper/milesplit-backfill";
 import type { ExternalStatSource } from "@/lib/scraper/types";
 import { resetDb } from "../helpers/db";
@@ -167,6 +173,48 @@ describe("backfillMileSplitTeam", () => {
     );
     expect(result.athletesAttached).toBe(1);
     expect(result.athletesUnmatched).toBe(1);
+
+    // Gate 4 finding (2026-09-14): the unmatched result isn't discarded —
+    // it's held for admin review (schema/pending-result.ts).
+    const pending = await db.select().from(gamePendingResult);
+    expect(pending).toHaveLength(1);
+    expect(pending[0]?.athleteName).toBe("Nobody On Roster");
+    expect(pending[0]?.resultValue).toBe(1100);
+  });
+
+  it("re-running before the pending name is resolved does not create duplicate pending rows", async () => {
+    await seed2025SeasonTeam();
+    const fakeSource: ExternalStatSource = {
+      fetchResults: vi.fn().mockResolvedValue([
+        {
+          date: "2025-09-09",
+          opponent: "Meet",
+          athleteResults: [
+            {
+              athleteName: "Nobody On Roster",
+              eventName: "5000 Meter Run",
+              resultValue: 1100,
+            },
+          ],
+        },
+      ]),
+    };
+
+    await backfillMileSplitTeam(
+      fakeSource,
+      "cross_country",
+      "boys",
+      "https://example.com?year=2025",
+    );
+    await backfillMileSplitTeam(
+      fakeSource,
+      "cross_country",
+      "boys",
+      "https://example.com?year=2025",
+    );
+
+    const pending = await db.select().from(gamePendingResult);
+    expect(pending).toHaveLength(1);
   });
 
   it("logs a failure without throwing when a team's page can't be parsed (FR-016)", async () => {

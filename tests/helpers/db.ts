@@ -3,6 +3,7 @@ import {
   athlete,
   contributionRecord,
   game,
+  gamePendingResult,
   gameStatCrossCountry,
   gameStatDiamond,
   gameStatDiving,
@@ -34,6 +35,7 @@ export async function resetDb(): Promise<void> {
   await db.delete(gameStatWrestling);
   await db.delete(gameStatRugby);
   await db.delete(gameStatDiving);
+  await db.delete(gamePendingResult);
   await db.delete(rosterEntry);
   await db.delete(game);
   await db.delete(athlete);

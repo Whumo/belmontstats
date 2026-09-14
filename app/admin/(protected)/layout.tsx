@@ -12,6 +12,7 @@ const ADMIN_NAV_LINKS: AdminNavLink[] = [
   { href: "/admin/games", label: "Games" },
   { href: "/admin/rosters", label: "Rosters" },
   { href: "/admin/sync", label: "Sync" },
+  { href: "/admin/backfill-review", label: "Backfill Review" },
 ];
 
 /**

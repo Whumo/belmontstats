@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db/client";
-import { game } from "@/schema";
+import { game, gamePendingResult } from "@/schema";
 import { generatePin, hashPin } from "@/lib/auth/hash";
 import { mileSplitSource } from "./milesplit-source";
 import { attachAthleteResult, matchRosterAthleteByName } from "./stat-sync";
@@ -148,8 +148,38 @@ export async function backfillMileSplitTeam(
         athleteResult.athleteName,
       );
       if (!athleteId) {
+        // No roster exists yet for a 2025-26 historical team (FR-008
+        // scoped roster entry to current teams only) — held for admin
+        // review (`/admin/backfill-review`, schema/pending-result.ts)
+        // rather than discarded or auto-created (founder decision
+        // 2026-09-14). Re-run-safe: skip if this exact (game, athlete,
+        // event) pending row already exists, same dedup spirit as
+        // FR-026 — a re-run before the admin resolves it shouldn't pile
+        // up duplicates.
+        const alreadyPending = await db
+          .select({ id: gamePendingResult.id })
+          .from(gamePendingResult)
+          .where(
+            and(
+              eq(gamePendingResult.gameId, gameId),
+              eq(gamePendingResult.athleteName, athleteResult.athleteName),
+              eq(gamePendingResult.eventName, athleteResult.eventName),
+            ),
+          )
+          .limit(1);
+        if (alreadyPending.length === 0) {
+          await db.insert(gamePendingResult).values({
+            gameId,
+            teamId,
+            athleteName: athleteResult.athleteName,
+            eventName: athleteResult.eventName,
+            resultValue: athleteResult.resultValue,
+            resultType: athleteResult.resultType ?? null,
+            place: athleteResult.place ?? null,
+          });
+        }
         summary.athletesUnmatched++;
-        continue; // Edge Cases: unmatched name is logged/counted, not blocking
+        continue;
       }
       await attachAthleteResult({
         sport,

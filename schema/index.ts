@@ -15,6 +15,7 @@ export * from "./stats/tennis";
 export * from "./stats/rugby";
 export * from "./stats/diving";
 export * from "./sync-status";
+export * from "./pending-result";
 // game_stat_golf/game_stat_wrestling (schema/stats/golf.ts,
 // schema/stats/wrestling.ts) stay exported here even though golf and
 // wrestling are retired (FR-039, FR-005) and their rows hard-deleted

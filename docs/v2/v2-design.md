@@ -49,9 +49,8 @@ Games, Rosters, Sync — uppercase, wide-tracked, Graduate font, matching
 underline. See FR-040.
 
 Reaching the admin section itself is unchanged (`/admin/login` → session
-cookie, URL/bookmark-based) — this nav only governs movement *between*
-admin subpages, now that this feature raises the section from 1 screen to
-5.
+cookie, URL/bookmark-based) — this nav only governs movement _between_
+admin subpages, now that this feature raises the section from 1 screen to 5.
 
 ## Admin routes (new)
 
@@ -119,16 +118,47 @@ last-success date (e.g. "SwimCloud sync hasn't succeeded since Aug 12").
 Stays visible until a sync succeeds again. Uses v1's amber token exactly
 as documented — a small accent, never a large surface.
 
+**MaxPreps manual trigger** (added Phase 8, founder-reported gap
+2026-09-11, not part of this review's original scope): a third control
+alongside SwimCloud/MileSplit, same inline-state convention. Unlike
+those two, it isn't lock-guarded (`sync_status` was always scoped to
+just the two zero-fallback pipelines) — MaxPreps's schedule sync is
+already idempotent/per-row-failure-isolated, so a manual trigger racing
+the 6-hourly cron just does some redundant work, not anything unsafe.
+
+## Backfill review (`/admin/backfill-review`, new — Phase 12, 2026-09-14)
+
+Not part of this review's original scope — added after Gate 4's first
+real MileSplit backfill run found the 2025-26 historical teams have no
+roster at all (roster entry was always scoped to current teams only),
+so every reported athlete name came back unmatched. Founder decision:
+hold each in a review queue rather than silently drop the data or
+auto-create athletes with no human review.
+
+**Layout**: a flat list, one row per (team, athlete name) group — name,
+sport/gender label, result count, and the distinct event names involved,
+so an admin can sanity-check before committing (e.g. "3 results, 5000
+Meter Run" reads as plausible; something wildly inconsistent stands out
+before creating a real record). Each row has a grade `<select>` (9-12,
+same range as one-at-a-time roster entry) plus two actions: "Create &
+attach" (creates the Athlete + RosterEntry, attaches every pending
+result, removes the row) and "Ignore" (removes the row, no record
+created). No bulk/select-all action — deliberately one-at-a-time, matching
+the "confirm before creating" intent the founder asked for; batch actions
+can be revisited if the per-name volume turns out to make that painful in
+practice (same "revisit if real usage shows fatigue" framing as the
+roster-entry-progress-feedback item already deferred below).
+
 ## Status pill (updated)
 
 `StatusPill` (`components/status-pill.tsx`) goes from 4 states to 7, and
 from one undifferentiated maroon pill to three visual tiers (FR-042):
 
-| Tier | States | Treatment |
-| --- | --- | --- |
-| Action-relevant | `awaiting_stats`, `corrected` | Maroon fill (unchanged) |
-| Informational | `final_score_only`, `no_data_available` | Neutral gray-outline pill |
-| Automated | `stats_synced` | Navy-fill pill |
+| Tier            | States                                  | Treatment                 |
+| --------------- | --------------------------------------- | ------------------------- |
+| Action-relevant | `awaiting_stats`, `corrected`           | Maroon fill (unchanged)   |
+| Informational   | `final_score_only`, `no_data_available` | Neutral gray-outline pill |
+| Automated       | `stats_synced`                          | Navy-fill pill            |
 
 Existing states not listed (`scheduled`, `stats_submitted`) keep their
 current treatment. The tiering exists so a status-grouped list (e.g. the
@@ -154,6 +184,7 @@ applies to the admin nav bar and both new admin routes; it does not
 retroactively change any already-shipped v1 page.
 
 **Admin nav bar** (FR-040):
+
 - Desktop/tablet: full horizontal nav (Games, Rosters, Sync) inline in
   the navy header, as specified above.
 - Mobile: collapses to a hamburger menu that opens a full-width dropdown
@@ -161,6 +192,7 @@ retroactively change any already-shipped v1 page.
   stays visible; the link row does not.
 
 **`/admin/rosters`**:
+
 - Desktop/tablet: two-column layout — the one-at-a-time/bulk-paste form
   on the left, the search/reuse suggestion card (when present) as a side
   panel to its right rather than stacked above; the roster-completion
@@ -173,6 +205,7 @@ retroactively change any already-shipped v1 page.
   single-column, one per row.
 
 **`/admin/sync`**:
+
 - Desktop/tablet: SwimCloud and MileSplit controls render as two cards
   side by side.
 - Mobile: the two cards stack full-width. The sync-health banner (when
@@ -181,7 +214,7 @@ retroactively change any already-shipped v1 page.
 
 **Box score diving section** (FR-037): already single-column-stacks-on-
 mobile per v1's existing card-grid convention — no change needed, this
-FR-044 policy applies to the *new* v2 screens listed above, not a
+FR-044 policy applies to the _new_ v2 screens listed above, not a
 retrofit of v1's page-by-page treatments.
 
 ## Accessibility: contrast verification required
@@ -217,14 +250,14 @@ finding above. Run with Claude Code or Codex; checkbox as you ship.
   - Surfaced by: Pass 2 issues 3/6 — FR-030, FR-038, FR-041, FR-044
   - Files: `app/admin/(protected)/sync/page.tsx` (new)
   - Verify: trigger a manual sync against a fake/failing source, confirm inline "Syncing..." → error message; simulate 2+ week gap, confirm banner appears
-- [ ] **T4 (P2, human: ~1h / CC: ~15min)** — components — Add 3-tier visual differentiation to `StatusPill` (maroon / gray-outline / navy) for the 7 `game_status` values
+- [x] **T4 (P2, human: ~1h / CC: ~15min)** — components — Add 3-tier visual differentiation to `StatusPill` (maroon / gray-outline / navy) for the 7 `game_status` values
   - Surfaced by: Pass 2 issue 5 — FR-042
-  - Files: `components/status-pill.tsx`
-  - Verify: render all 7 statuses side by side, confirm 3 visually distinct tiers
-- [ ] **T5 (P2, human: ~30min / CC: ~10min)** — accessibility — Verify WCAG AA contrast for the new gray-outline pill (text/border) and amber-accented banner/suggestion-card pairings
+  - Files: `components/status-pill.tsx`, tier-mapping logic split into `lib/game/status-pill-tier.ts` (this project has no JSX-transform configured for its Vite-based test runner, so the testable unit had to be a plain `.ts` module, not the `.tsx` component itself — avoided adding `@vitejs/plugin-react` just to test a className lookup)
+  - Verify: DONE (Phase 12, 2026-09-14) — seeded one real game per status on a live team page and confirmed live via the dev server: 4 maroon (Not played yet / Stats pending / Stats recorded / Stats recorded (corrected)), 2 gray-outline (Final score / No data available), 1 navy (Auto-synced); `tests/unit/status-pill.test.ts` covers the mapping
+- [x] **T5 (P2, human: ~30min / CC: ~10min)** — accessibility — Verify WCAG AA contrast for the new gray-outline pill (text/border) and amber-accented banner/suggestion-card pairings
   - Surfaced by: Pass 6 issue 2
   - Files: `components/status-pill.tsx`, new `/admin/rosters` and `/admin/sync` components
-  - Verify: contrast checker (e.g. browser devtools) reports ≥4.5:1 for both pairings
+  - Verify: DONE (Phase 12, 2026-09-14) — computed WCAG contrast ratios: gray-outline pill (Tailwind `text-gray-700` on white) ≈10.3:1; amber banner/suggestion-card (`text-amber-900` on `bg-amber-50`) ≈8.7:1. Both comfortably clear the 4.5:1 AA minimum for body text.
 
 _No new tasks from Pass 3 (declined — tracked as TODOS.md item instead), Pass 4 (constraint only, no separate build task), Pass 5 (doc-only, this file is the output)._
 

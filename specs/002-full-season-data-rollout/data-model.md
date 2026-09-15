@@ -52,7 +52,7 @@ repeated.
 
 - Existing columns (`id`, `label`, `start_date`, `end_date`) unchanged.
 - **`season_type`** (NEW, FR-024): `pgEnum("season_type", ["fall",
-  "winter", "spring"])`, `NOT NULL`. Explicit, queryable — never inferred
+"winter", "spring"])`, `NOT NULL`. Explicit, queryable — never inferred
   from `start_date`/`end_date` or parsed from `label`. Migrates alongside
   the `game_status` enum additions in one isolated pre-code migration
   batch (see Game below), since both are new enum types Postgres requires
@@ -152,8 +152,12 @@ pattern (`schema/stats/invasion.ts` et al.) exactly.
 
 ```ts
 export const gameStatRugby = pgTable("game_stat_rugby", {
-  gameId: uuid("game_id").notNull().references(() => game.id),
-  athleteId: uuid("athlete_id").notNull().references(() => athlete.id),
+  gameId: uuid("game_id")
+    .notNull()
+    .references(() => game.id),
+  athleteId: uuid("athlete_id")
+    .notNull()
+    .references(() => athlete.id),
   tries: integer("tries").notNull().default(0),
   conversions: integer("conversions").notNull().default(0),
   penaltyGoals: integer("penalty_goals").notNull().default(0),
@@ -176,8 +180,12 @@ time, and is deliberately its own table, not consolidated with
 
 ```ts
 export const gameStatDiving = pgTable("game_stat_diving", {
-  gameId: uuid("game_id").notNull().references(() => game.id),
-  athleteId: uuid("athlete_id").notNull().references(() => athlete.id),
+  gameId: uuid("game_id")
+    .notNull()
+    .references(() => game.id),
+  athleteId: uuid("athlete_id")
+    .notNull()
+    .references(() => athlete.id),
   eventName: text("event_name").notNull(),
   judgedScore: numeric("judged_score", { precision: 6, scale: 2 }).notNull(),
   place: integer("place"),
@@ -219,6 +227,44 @@ export const syncStatus = pgTable("sync_status", {
   banner and FR-030's inline "Synced — N results updated ... at HH:MM"
   message.
 - See `research.md` #1 for the full atomicity rationale.
+
+### GamePendingResult (NEW — `schema/pending-result.ts`, Gate 4/Phase 12 finding, not part of the original plan)
+
+```ts
+export const gamePendingResult = pgTable("game_pending_result", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  gameId: uuid("game_id")
+    .notNull()
+    .references(() => game.id),
+  teamId: uuid("team_id")
+    .notNull()
+    .references(() => team.id),
+  athleteName: text("athlete_name").notNull(),
+  eventName: text("event_name").notNull(),
+  resultValue: numeric("result_value", { mode: "number" }).notNull(),
+  resultType: text("result_type"), // "time" | "distance" | null
+  place: integer("place"),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+```
+
+- Added when the first real MileSplit backfill run found the 2025-26
+  historical teams (`seed-2025-26-season-teams.ts`) have no roster at
+  all — every reported athlete name came back unmatched. Founder
+  decision (2026-09-14): hold the result here instead of discarding it
+  or auto-creating an Athlete with no human review.
+- Resolved via `/admin/backfill-review` (`lib/db/backfill-review.ts`):
+  "create" turns a (team, athleteName) group into a real Athlete +
+  RosterEntry and attaches every pending row for it via the same
+  `attachAthleteResult` the ongoing sync uses, then deletes the rows;
+  "ignore" just deletes them. Rows only ever represent what's still
+  awaiting a decision — nothing is soft-deleted or archived.
+- Not scoped to MileSplit specifically — the same gap will recur for
+  SwimCloud (US9) whenever that's unblocked, and this table already
+  covers it (no sport/source column needed; the write path derives
+  everything it needs from `teamId`/`gameId`).
 
 ### ExternalStatSource (NEW interface — `lib/scraper/types.ts`, FR-035)
 
@@ -265,7 +311,7 @@ export interface ExternalStatSource {
   with `resource` set to the roster entry's or team's ID rather than a
   game ID — no new columns needed, since the table is already generic
   over `resource`.
-- FR-047's edit flow (correcting a synced game) reuses the *existing*
+- FR-047's edit flow (correcting a synced game) reuses the _existing_
   box-score-write `ContributionRecord` path unchanged — `action: "edit"`,
   same as any other sport's correction. No distinction is made in the
   audit trail between "editing a human-submitted box score" and "editing
@@ -282,9 +328,9 @@ export interface ExternalStatSource {
 ## Migrations (3, in dependency order)
 
 1. **Enum values** (isolated, FR-025): `ALTER TYPE game_status ADD VALUE
-   'final_score_only'`, `'no_data_available'`, `'stats_synced'` — plus
+'final_score_only'`, `'no_data_available'`, `'stats_synced'` — plus
    `CREATE TYPE season_type AS ENUM (...)` and `CREATE TYPE sync_source AS
-   ENUM (...)`. No application code references any new value until this
+ENUM (...)`. No application code references any new value until this
    migration is confirmed live (Postgres constraint: a new enum value
    can't be used in the same transaction that adds it).
 2. **New tables/columns**: `season.season_type` (NOT NULL — requires a
@@ -308,14 +354,14 @@ export interface ExternalStatSource {
   `"outdoor_track"` are new, independent values, not a rename of
   `"track_and_field"` (FR-049).
 - Extend `volleyball`'s `genders` array from `["girls"]` to `["boys",
-  "girls"]` (spec.md Assumptions — no new `SportName`, just an extended
+"girls"]` (spec.md Assumptions — no new `SportName`, just an extended
   array).
 - Add `statShapeBySport` entries: `rugby → "rugby"`. Swimming's box-score
   rendering handles the swimming+diving dual-shape case outside the
   single-value `statShapeBySport` lookup (see gameStatDiving above), so
   no `"swim_dive" → "diving"` entry is added there.
 - Per rollout-order (Constitution-adjacent decision, `docs/v2/
-  v2-ceo-review.md` Section 9A): this config change and its code deploy
+v2-ceo-review.md` Section 9A): this config change and its code deploy
   MUST land **before** Migration 2's Season/Team seeding script runs,
   since `SportName` is static TypeScript, not DB-driven — inverted from
   the usual "migrate first" convention.

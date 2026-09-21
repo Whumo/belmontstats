@@ -55,4 +55,4 @@
 | 409*   | TransactionAbortedError | "Something went wrong saving — nothing was saved, please try again" | Retry once automatically, then show message; preserve entered form data |
 
 *Transient — the server retries once internally before surfacing this to
-the client (per `docs/eng-review.md` Section 2 decision).
+the client (per `docs/v1/v1-eng-review.md` Section 2 decision).

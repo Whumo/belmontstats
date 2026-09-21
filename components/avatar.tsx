@@ -2,7 +2,7 @@ const SILHOUETTE =
   'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100"><rect width="100" height="100" fill="%23E2E8F0"/><circle cx="50" cy="38" r="18" fill="%2364748B"/><path d="M50 62c-15 0-25 10-25 22h50c0-12-10-22-25-22z" fill="%2364748B"/></svg>';
 
 /**
- * docs/design.md "Avatars/photos": missing-photo fallback is a flat gray
+ * docs/v1/v1-design.md "Avatars/photos": missing-photo fallback is a flat gray
  * silhouette, never a broken image or empty box. The Athlete entity has no
  * photoUrl field yet, so this always renders the silhouette for now.
  */

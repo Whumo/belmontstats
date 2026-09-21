@@ -5,7 +5,6 @@ import { formatSportLabel } from "@/lib/game/labels";
 import { StatusPill } from "@/components/status-pill";
 import { EditGameButton } from "@/components/edit-game-button";
 import { BoxScoreTable } from "./box-score-table";
-import { ShareCardButton } from "./share-card-button";
 
 export const revalidate = 300;
 
@@ -100,7 +99,6 @@ export default async function BoxScorePage({
               <BoxScoreStatsSection shape={meta.shape} gameId={gameId} />
             </section>
           )}
-          <ShareCardButton gameId={gameId} />
         </>
       )}
     </main>

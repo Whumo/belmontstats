@@ -10,7 +10,7 @@ const SPORT_LABELS: Record<SportName, string> = {
   baseball: "Baseball",
   softball: "Softball",
   cross_country: "Cross Country",
-  track: "Track",
+  track: "Indoor Track",
   outdoor_track: "Outdoor Track",
   swimming: "Swim & Dive",
   tennis: "Tennis",

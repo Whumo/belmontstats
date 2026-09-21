@@ -105,4 +105,4 @@ contributor-identity data (FR-021).
 
 **Expected**: the page still loads (SC-007). Simulate a database
 connection error on an uncached request — expect the friendly retry page,
-not a raw 500 (`docs/eng-review.md` Failure Modes table).
+not a raw 500 (`docs/v1/v1-eng-review.md` Failure Modes table).

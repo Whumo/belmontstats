@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import { Logo } from "@/components/logo";
 
-/** Auto-rotating action-photo slideshow (docs/design.md hero pattern) — plain CSS crossfade, no animation library. */
+/** Auto-rotating action-photo slideshow (docs/v1/v1-design.md hero pattern) — plain CSS crossfade, no animation library. */
 export function HeroSlideshow({ images }: { images: string[] }) {
   const [index, setIndex] = useState(0);
 

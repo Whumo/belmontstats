@@ -7,6 +7,43 @@ Additional items from `/plan-ceo-review` (2026-09-09) on the Full-Season Data
 Rollout feature (spec 002), CEO plan:
 `~/.gstack/projects/hpapajani-Varsity_Sports_App/ceo-plans/2026-09-09-full-season-data-rollout.md`.
 
+v3 roadmap (2026-09-19), CEO plan: `docs/v3/v3-ceo-review.md`.
+
+## Fixed — stray test data on boys soccer's public team page (v3 Step 1, 2026-09-19)
+
+**What:** A leftover "Test Season" (2020-01-01 to 2099-12-31) with one
+boys-soccer Team row, one "Test Opponent" game, and two `contribution_record`
+audit rows was sitting in the shared dev database and rendering as its own
+"Boys Soccer" entry (`getAllTeams()`, `lib/db/public-reads.ts:64-85`, has
+no filtering for "current" season and sorts by `season.startDate` ascending
+— 2020 sorted first). Deleted all 4 rows directly; verified no other sport
+or team had similar contamination (checked for any `season.label` matching
+"Test" and any `athlete.firstName` matching "Test" — this was isolated).
+**Why:** Surfaced while investigating v3 backlog item 4.8 ("boys soccer
+needs backfilling") — the real 2025-26 season data was already correctly
+backfilled (20 games, verified via `scripts/backfill-maxpreps.ts`); the
+premise was wrong, the actual bug was this stray row.
+**Context:** Root cause is very likely a test run writing to the real dev
+DB instead of an isolated one — this project has no separate test
+database (see the shared dev/test DB note elsewhere in this file/memory).
+Not fixing that underlying risk here — just the resulting contamination.
+**Depends on:** Nothing — done.
+
+## Removed — image share feature (v3 Step 1, 2026-09-19)
+
+**What:** Deleted `lib/share-card/`, `share-card-button.tsx`,
+`share-image/route.ts`, and `tests/unit/share-card.test.ts` — the box
+score's "share as image" download feature. Removed the `<ShareCardButton>`
+usage from `app/(public)/box-score/[gameId]/page.tsx`.
+**Why:** Founder direction (v3 backlog item 4.6) — not used, cut for
+simplicity rather than maintained unused.
+**Salvageable if revisited:** the removed code generated a shareable PNG
+box-score card server-side (`share-image/route.ts`) — if a "share this
+result" feature is wanted again later, that's the pattern to look at in
+git history (commit predates 2026-09-19) rather than rebuilding from
+scratch.
+**Depends on:** Nothing — done.
+
 ## P1 — Belmont/parent buy-in conversation
 
 **What:** Talk to the Belmont High School athletic director/administration

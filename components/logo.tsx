@@ -1,6 +1,6 @@
 import { schoolConfig } from "@/config/school.config";
 
-/** Wordmark + logo mark per docs/design.md "Brand" — no image asset yet, so the mark is always the "B" badge. */
+/** Wordmark + logo mark per docs/v1/v1-design.md "Brand" — no image asset yet, so the mark is always the "B" badge. */
 export function Logo({ size = 40 }: { size?: number }) {
   return (
     <span className="flex items-center gap-3">

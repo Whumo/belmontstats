@@ -128,7 +128,7 @@ git status              # ✓ .env never appears
 - [x] T035 [US1] [CODE] Implement box-score write service — transaction-wrapped, idempotent upsert — in `lib/db/box-score.ts` (depends on T015, T016, T034). Split across `lib/db/stat-shapes.ts` (per-shape row builders) and `lib/db/stat-validation.ts` (shared field validators) to keep each function small (CX-009) and avoid duplicating the 4 flat-numeric shapes' validation logic (DES-016).
 - [x] T036 [US1] [CODE] Implement `POST /api/entry/[gameId]` route handler in `app/api/entry/[gameId]/route.ts` (depends on T035; thin per ARCH-001)
 - [x] T037 [US1] [CODE] Implement the entry form UI (per-sport stat fields, contributor-name field, empty-submission client block) in `app/entry/[gameId]/` (`page.tsx` server component + `entry-form.tsx`/`flat-athlete-fields.tsx`/`event-fields.tsx` client components — track/swimming get a repeating add/remove event-row UI since an athlete can compete in multiple events per meet). **AMENDED 2026-09-07** (founder feedback during Gate 2 walkthrough): stat fields were originally always visible, with the access code enforced only at final submission — the crew could see the whole roster and form before proving they held a valid code. Split into two steps: a PIN-only screen first, verified against a new `POST /api/entry/[gameId]/verify-pin` route (`lib/auth/pin.ts`'s existing check, no new business logic — thin per ARCH-001), and only once that passes does the contributor-name/stat-fields screen appear.
-- [x] T038 [US1] [CODE] Wire `TransactionAbortedError` retry-once + form-data preservation in `app/entry/[gameId]/entry-form.tsx` (depends on T018) — client retries the whole request once on a 409 before showing the error; the write service (T035) also retries its transaction once internally, matching both the contract's stated client behavior and `docs/ceo-review.md`'s "retry once, then show message" decision.
+- [x] T038 [US1] [CODE] Wire `TransactionAbortedError` retry-once + form-data preservation in `app/entry/[gameId]/entry-form.tsx` (depends on T018) — client retries the whole request once on a 409 before showing the error; the write service (T035) also retries its transaction once internally, matching both the contract's stated client behavior and `docs/v1/v1-ceo-review.md`'s "retry once, then show message" decision.
 
 **Checkpoint**: User Story 1 fully functional and independently testable.
 
@@ -376,7 +376,7 @@ Task: "E2E test: crew submission journey in tests/e2e/entry-submit.spec.ts"
 Not applicable at this project's current solo-founder scale, but if help is
 recruited: after Gate 2, US3/US4/US5/US6 have no mutual dependencies and
 could be split across separate git worktrees per the eng-review's
-Worktree Parallelization Strategy (`docs/eng-review.md`).
+Worktree Parallelization Strategy (`docs/v1/v1-eng-review.md`).
 
 ---
 

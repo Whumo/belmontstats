@@ -1,7 +1,7 @@
 @import url("https://fonts.googleapis.com/css2?family=Graduate&family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap");
 @import "tailwindcss";
 
-/* docs/design.md is the source of truth for these tokens — light mode only for v1. */
+/* docs/v1/v1-design.md is the source of truth for these tokens — light mode only for v1. */
 @theme {
   --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Graduate", serif;

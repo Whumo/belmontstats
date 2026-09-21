@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Search, Shield } from "lucide-react";
 import { Logo } from "@/components/logo";
 
-/** Sticky nav per docs/design.md "Header/nav" — only links to pages that actually exist in v1. */
+/** Sticky nav per docs/v1/v1-design.md "Header/nav" — only links to pages that actually exist in v1. */
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-50 border-b-2 border-maroon bg-navy text-white shadow-xl">

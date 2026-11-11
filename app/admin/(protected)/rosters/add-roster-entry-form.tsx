@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { computeGrade } from "@/lib/athlete/grade";
 
 const LABEL = "flex flex-col gap-1 text-xs font-semibold text-gray-600";
 const INPUT =
@@ -18,6 +19,18 @@ interface SearchMatch {
   grade: number | null;
 }
 
+/** Live preview text shown beside the graduation-year input (003-v3-roadmap/class-year-alumni-model FR-002). */
+function gradePreview(classYear: string): string | null {
+  if (classYear.trim() === "" || Number.isNaN(Number(classYear))) {
+    return null;
+  }
+  const computed = computeGrade(Number(classYear), new Date());
+  if (computed === null) {
+    return null;
+  }
+  return computed.kind === "alumni" ? "Alumnus" : `Grade ${computed.value}`;
+}
+
 /**
  * One-at-a-time add-athlete form (T021, T029, FR-007, FR-021, FR-022
  * AMENDED). Fires the search/reuse check on name-blur/debounce once
@@ -29,7 +42,7 @@ export function AddRosterEntryForm({ teamId }: { teamId: string }) {
   const router = useRouter();
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
-  const [grade, setGrade] = useState("9");
+  const [classYear, setClassYear] = useState("");
   const [jerseyNumber, setJerseyNumber] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -37,19 +50,29 @@ export function AddRosterEntryForm({ teamId }: { teamId: string }) {
   const [dismissed, setDismissed] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  function scheduleSearch(nextFirst: string, nextLast: string, nextGrade: string) {
+  /**
+   * Dedup search now keys on classYear, not grade (FR-009) — a stable
+   * identity that doesn't drift year to year. Without a classYear entered
+   * there's no reliable key to search on, so the check is simply skipped
+   * (spec.md Assumptions: an accepted limitation, not a bug).
+   */
+  function scheduleSearch(nextFirst: string, nextLast: string, nextClassYear: string) {
     if (debounceRef.current) {
       clearTimeout(debounceRef.current);
     }
     setDismissed(false);
     debounceRef.current = setTimeout(async () => {
-      if (nextFirst.trim().length === 0 || nextLast.trim().length === 0) {
+      if (
+        nextFirst.trim().length === 0 ||
+        nextLast.trim().length === 0 ||
+        nextClassYear.trim().length === 0
+      ) {
         setMatch(null);
         return;
       }
       const params = new URLSearchParams({
         name: `${nextFirst} ${nextLast}`,
-        grade: nextGrade,
+        classYear: nextClassYear,
       });
       try {
         const response = await fetch(`/api/admin/rosters/search?${params}`);
@@ -72,7 +95,7 @@ export function AddRosterEntryForm({ teamId }: { teamId: string }) {
           teamId,
           firstName,
           lastName,
-          grade: Number(grade),
+          classYear: Number(classYear),
           reuseAthleteId,
           jerseyNumber: jerseyNumber.trim() === "" ? null : Number(jerseyNumber),
         }),
@@ -83,7 +106,7 @@ export function AddRosterEntryForm({ teamId }: { teamId: string }) {
       }
       setFirstName("");
       setLastName("");
-      setGrade("9");
+      setClassYear("");
       setJerseyNumber("");
       setMatch(null);
       setDismissed(false);
@@ -113,7 +136,7 @@ export function AddRosterEntryForm({ teamId }: { teamId: string }) {
             value={firstName}
             onChange={(e) => {
               setFirstName(e.target.value);
-              scheduleSearch(e.target.value, lastName, grade);
+              scheduleSearch(e.target.value, lastName, classYear);
             }}
             required
             className={INPUT}
@@ -126,28 +149,30 @@ export function AddRosterEntryForm({ teamId }: { teamId: string }) {
             value={lastName}
             onChange={(e) => {
               setLastName(e.target.value);
-              scheduleSearch(firstName, e.target.value, grade);
+              scheduleSearch(firstName, e.target.value, classYear);
             }}
             required
             className={INPUT}
           />
         </label>
-        <label htmlFor="grade" className={LABEL}>
-          Grade
-          <select
-            id="grade"
-            value={grade}
+        <label htmlFor="classYear" className={LABEL}>
+          Grad. year
+          <input
+            id="classYear"
+            type="number"
+            value={classYear}
             onChange={(e) => {
-              setGrade(e.target.value);
+              setClassYear(e.target.value);
               scheduleSearch(firstName, lastName, e.target.value);
             }}
-            className={INPUT}
-          >
-            <option value="9">9</option>
-            <option value="10">10</option>
-            <option value="11">11</option>
-            <option value="12">12</option>
-          </select>
+            required
+            className={`${INPUT} w-24`}
+          />
+          {gradePreview(classYear) && (
+            <span className="text-xs font-normal text-gray-500">
+              {gradePreview(classYear)}
+            </span>
+          )}
         </label>
         <label htmlFor="jerseyNumber" className={LABEL}>
           # (optional)

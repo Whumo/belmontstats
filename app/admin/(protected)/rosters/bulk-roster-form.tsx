@@ -12,7 +12,7 @@ interface BulkResult {
   reason?: string;
 }
 
-/** Bulk CSV/paste import (T032, FR-021 AMENDED): one `name,grade` line per athlete, no header. */
+/** Bulk CSV/paste import (T032, FR-021 AMENDED): one `name,classYear` line per athlete, no header — grade is always computed from classYear, never a direct input. */
 export function BulkRosterForm({ teamId }: { teamId: string }) {
   const router = useRouter();
   const [paste, setPaste] = useState("");
@@ -48,14 +48,15 @@ export function BulkRosterForm({ teamId }: { teamId: string }) {
     <div className="space-y-3">
       <form onSubmit={handleSubmit} className="space-y-3">
         <label htmlFor="bulk-paste" className="flex flex-col gap-1 text-xs font-semibold text-gray-600">
-          Paste roster (one per line: Name, Grade, Number — number is optional)
+          Paste roster (one per line: Name, Grad. year, Number — number is
+          optional; grade is computed automatically)
           <textarea
             id="bulk-paste"
             value={paste}
             onChange={(e) => setPaste(e.target.value)}
             required
             rows={6}
-            placeholder={"Sarah Chen,11,7\nJordan Lee,10"}
+            placeholder={"Sarah Chen,2027,7\nJordan Lee,2028"}
             className="rounded-lg border border-gray-200 bg-gray-50 p-3 font-mono text-sm outline-none focus:border-maroon"
           />
         </label>

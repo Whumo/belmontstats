@@ -1,0 +1,89 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { NextRequest } from "next/server";
+import { eq } from "drizzle-orm";
+import { db } from "@/lib/db/client";
+import { contributionRecord, season, team } from "@/schema";
+import { buildSessionCookieValue } from "@/lib/auth/admin-session";
+import { POST as createGameRoute } from "@/app/api/admin/games/route";
+import { resetDb } from "../helpers/db";
+
+async function seedTeam(): Promise<string> {
+  const [seasonRow] = await db
+    .insert(season)
+    .values({
+      label: "Fall 2026",
+      startDate: "2026-09-01",
+      endDate: "2026-11-15",
+      seasonType: "fall",
+    })
+    .returning();
+  const [teamRow] = await db
+    .insert(team)
+    .values({ sport: "soccer", gender: "boys", seasonId: seasonRow!.id })
+    .returning();
+  return teamRow!.id;
+}
+
+function createGame(body: Record<string, unknown>, cookieValue?: string): Promise<Response> {
+  const headers: HeadersInit = { "Content-Type": "application/json" };
+  if (cookieValue !== undefined) {
+    headers["cookie"] = `admin_session=${cookieValue}`;
+  }
+  const request = new NextRequest("http://localhost/api/admin/games", {
+    method: "POST",
+    headers,
+    body: JSON.stringify(body),
+  });
+  return createGameRoute(request);
+}
+
+describe("POST /api/admin/games", () => {
+  beforeEach(async () => {
+    await resetDb();
+  });
+
+  it("rejects a request with no session cookie", async () => {
+    const teamId = await seedTeam();
+    const response = await createGame({
+      teamId,
+      opponent: "Weston",
+      date: "2026-10-20",
+      homeAway: "home",
+    });
+    expect(response.status).toBe(401);
+  });
+
+  it("creates a game with a fresh PIN and audits it (FR-008/FR-018)", async () => {
+    const teamId = await seedTeam();
+    const response = await createGame(
+      { teamId, opponent: "Weston", date: "2026-10-20", homeAway: "home" },
+      buildSessionCookieValue(),
+    );
+    expect(response.status).toBe(201);
+    const body = await response.json();
+    expect(body.gameId).toBeTruthy();
+    expect(body.pin).toMatch(/^\d+$/);
+
+    const records = await db
+      .select()
+      .from(contributionRecord)
+      .where(eq(contributionRecord.gameId, body.gameId));
+    expect(records.some((r) => r.action === "create")).toBe(true);
+  });
+
+  it("rejects an exact duplicate (team, date, opponent) with 409 (FR-009)", async () => {
+    const teamId = await seedTeam();
+    const cookie = buildSessionCookieValue();
+    const first = await createGame(
+      { teamId, opponent: "Weston", date: "2026-10-20", homeAway: "home" },
+      cookie,
+    );
+    expect(first.status).toBe(201);
+
+    const second = await createGame(
+      { teamId, opponent: "Weston", date: "2026-10-20", homeAway: "home" },
+      cookie,
+    );
+    expect(second.status).toBe(409);
+  });
+});

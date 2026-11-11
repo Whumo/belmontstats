@@ -2,6 +2,13 @@
 
 import { useState } from "react";
 
+/**
+ * FR-006 (003-v3-roadmap/admin-panel-ux): relabeled "Regenerate" — the
+ * safe, primary PIN action (always issues a valid new PIN, never leaves
+ * the game inaccessible). Calls the same `revokeAndReissuePin()` endpoint
+ * unchanged; only the UI label/styling changed to read as primary next
+ * to the new, genuinely dangerous `RevokeOnlyButton`.
+ */
 export function RevokePinButton({ gameId }: { gameId: string }) {
   const [newPin, setNewPin] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -42,7 +49,7 @@ export function RevokePinButton({ gameId }: { gameId: string }) {
         disabled={pending}
         className="font-display min-h-9 rounded-lg bg-navy px-4 text-xs font-semibold tracking-widest text-white uppercase shadow-md transition hover:bg-navy-light disabled:opacity-50"
       >
-        {pending ? "Revoking..." : "Revoke & reissue PIN"}
+        {pending ? "Regenerating..." : "Regenerate"}
       </button>
       {error && (
         <p role="alert" className="text-sm text-red-600">

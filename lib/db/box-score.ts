@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { safeRevalidatePath } from "@/lib/cache/revalidate";
 import { db } from "@/lib/db/client";
 import { contributionRecord, game, team } from "@/schema";
@@ -91,7 +91,7 @@ async function getGameContext(
     })
     .from(game)
     .innerJoin(team, eq(game.teamId, team.id))
-    .where(eq(game.id, gameId))
+    .where(and(eq(game.id, gameId), isNull(game.deletedAt)))
     .limit(1);
   const row = rows[0];
   if (!row) {

@@ -1,6 +1,7 @@
-import { asc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { athlete, game, rosterEntry, season, team } from "@/schema";
+import { getCurrentTeamIds } from "@/lib/db/current-teams";
 import {
   getEffectiveGameStatus,
   type GameStatus,
@@ -33,7 +34,7 @@ export async function getTodaysGames(): Promise<TodayGame[]> {
     })
     .from(game)
     .innerJoin(team, eq(game.teamId, team.id))
-    .where(eq(game.date, today));
+    .where(and(eq(game.date, today), isNull(game.deletedAt)));
 
   return rows.map((r) => ({
     gameId: r.gameId,
@@ -57,11 +58,18 @@ export interface TeamListing {
 }
 
 /**
- * Teams index page: every team, grouped under its season heading (FR-001,
- * User Story 1's own Independent Test) — every team page is also
- * reachable from here without knowing its URL.
+ * Teams index page: the current team for every sport/gender, grouped under
+ * its season heading (FR-001, User Story 1's own Independent Test) — every
+ * team page is also reachable from here without knowing its URL. Scoped to
+ * `getCurrentTeamIds()` — a sport/gender with Team rows in more than one
+ * Season (every one of them, once a school year rolls over) would
+ * otherwise list twice.
  */
 export async function getAllTeams(): Promise<TeamListing[]> {
+  const currentTeamIds = await getCurrentTeamIds();
+  if (currentTeamIds.size === 0) {
+    return [];
+  }
   const rows = await db
     .select({
       teamId: team.id,
@@ -73,6 +81,7 @@ export async function getAllTeams(): Promise<TeamListing[]> {
     })
     .from(team)
     .innerJoin(season, eq(team.seasonId, season.id))
+    .where(inArray(team.id, [...currentTeamIds]))
     .orderBy(asc(season.startDate), team.sport, team.gender);
 
   return rows.map((r) => ({
@@ -99,7 +108,74 @@ export interface TeamScheduleData {
   sport: SportName;
   gender: Gender;
   games: TeamScheduleGame[];
-  roster: { id: string; firstName: string; lastName: string }[];
+  roster: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    jerseyNumber: number | null;
+  }[];
+}
+
+export interface TeamSeasonSummary {
+  teamId: string;
+  seasonLabel: string;
+  seasonType: SeasonType;
+  wins: number;
+  losses: number;
+  ties: number;
+}
+
+/**
+ * 003-v3-roadmap/design-overhaul: cross-season query — `Team` rows are
+ * partitioned per season by design (`schema/team.ts`'s
+ * `unique(sport, gender, seasonId)`), so a new season means new `Team`
+ * rows and no existing query grouped them across years. Serves both the
+ * team page's season dropdown (options list) and the Program History
+ * page (full per-season record). Ordered most-recent-season-first.
+ */
+export async function getTeamSeasonHistory(
+  sport: SportName,
+  gender: Gender,
+): Promise<TeamSeasonSummary[]> {
+  const rows = await db
+    .select({
+      teamId: team.id,
+      seasonLabel: season.label,
+      seasonType: season.seasonType,
+      seasonStart: season.startDate,
+    })
+    .from(team)
+    .innerJoin(season, eq(team.seasonId, season.id))
+    .where(and(eq(team.sport, sport), eq(team.gender, gender)))
+    .orderBy(desc(season.startDate));
+
+  const summaries: TeamSeasonSummary[] = [];
+  for (const row of rows) {
+    const gameRows = await db
+      .select({ teamScore: game.teamScore, opponentScore: game.opponentScore })
+      .from(game)
+      .where(and(eq(game.teamId, row.teamId), isNull(game.deletedAt)));
+    let wins = 0;
+    let losses = 0;
+    let ties = 0;
+    for (const g of gameRows) {
+      if (g.teamScore === null || g.opponentScore === null) {
+        continue;
+      }
+      if (g.teamScore > g.opponentScore) wins++;
+      else if (g.teamScore < g.opponentScore) losses++;
+      else ties++;
+    }
+    summaries.push({
+      teamId: row.teamId,
+      seasonLabel: row.seasonLabel,
+      seasonType: row.seasonType,
+      wins,
+      losses,
+      ties,
+    });
+  }
+  return summaries;
 }
 
 /** Team page: FR-001 schedule + roster, empty-state-friendly (Acceptance Scenario 4). */
@@ -119,13 +195,17 @@ export async function getTeamSchedule(
   const gameRows = await db
     .select()
     .from(game)
-    .where(eq(game.teamId, teamId))
+    .where(and(eq(game.teamId, teamId), isNull(game.deletedAt)))
     .orderBy(game.date);
   const roster = await db
     .select({
       id: athlete.id,
       firstName: athlete.firstName,
       lastName: athlete.lastName,
+      // 003-v3-roadmap/design-overhaul research.md #3: this select was
+      // missing jerseyNumber entirely, even though the column exists and
+      // the admin roster screen already uses it.
+      jerseyNumber: rosterEntry.jerseyNumber,
     })
     .from(rosterEntry)
     .innerJoin(athlete, eq(rosterEntry.athleteId, athlete.id))

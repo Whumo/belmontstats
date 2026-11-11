@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { athlete, game, rosterEntry, team } from "@/schema";
 import {
@@ -45,7 +45,7 @@ export async function getEntryPageData(
     })
     .from(game)
     .innerJoin(team, eq(game.teamId, team.id))
-    .where(eq(game.id, gameId))
+    .where(and(eq(game.id, gameId), isNull(game.deletedAt)))
     .limit(1);
 
   const gameRow = rows[0];

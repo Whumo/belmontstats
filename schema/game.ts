@@ -5,6 +5,7 @@ import {
   pgEnum,
   pgTable,
   text,
+  timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
 import { team } from "./team";
@@ -51,4 +52,13 @@ export const game = pgTable("game", {
   /** Hashed access code (research.md #3) — never stored in plaintext. */
   pinHash: text("pin_hash").notNull(),
   pinRevoked: boolean("pin_revoked").notNull().default(false),
+  /**
+   * Soft-delete (admin-panel-ux delete-game feature): a real DELETE is
+   * blocked by ON DELETE NO ACTION from contribution_record, the
+   * game_stat_ tables, and game_pending_result once any of those exist for
+   * a game (which is most games), and would destroy the ARCH-002 audit
+   * trail anyway. Null means live; every public/admin/search/entry read
+   * path filters this out.
+   */
+  deletedAt: timestamp("deleted_at", { withTimezone: true }),
 });

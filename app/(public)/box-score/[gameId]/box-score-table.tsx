@@ -1,4 +1,5 @@
 import type { BoxScoreStats } from "@/lib/db/box-score-read";
+import { formatDuration } from "@/lib/game/labels";
 
 const TH =
   "p-3 text-left font-display text-xs font-semibold uppercase tracking-wider text-navy";
@@ -40,7 +41,9 @@ export function BoxScoreTable({ stats }: { stats: BoxScoreStats }) {
                 </td>
                 {columns.map((c) => (
                   <td key={c} className={TD_NUM}>
-                    {row[c]}
+                    {c === "timeSeconds"
+                      ? formatDuration(row[c] as number)
+                      : row[c]}
                   </td>
                 ))}
               </tr>
@@ -102,7 +105,11 @@ export function BoxScoreTable({ stats }: { stats: BoxScoreStats }) {
                 {row.events.map((event, i) => (
                   <tr key={i}>
                     <td className={TD}>{event.eventName}</td>
-                    <td className={TD_NUM}>{event.resultValue}</td>
+                    <td className={TD_NUM}>
+                      {event.resultType === "time"
+                        ? formatDuration(event.resultValue)
+                        : event.resultValue}
+                    </td>
                     <td className={`${TD} text-center`}>
                       {event.place ?? "—"}
                     </td>

@@ -1,5 +1,5 @@
 ---
-status: PLAN ONLY — not implemented
+status: IMPLEMENTED — see specs/003-v3-roadmap/design-overhaul/tasks.md
 ---
 
 # Design Review: Design Overhaul (v3 Step 4)

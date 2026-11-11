@@ -5,4 +5,11 @@ export const athlete = pgTable("athlete", {
   firstName: text("first_name").notNull(),
   lastName: text("last_name").notNull(),
   grade: integer("grade"),
+  /**
+   * NEW (003-v3-roadmap/class-year-alumni-model): graduation year. Once
+   * set, this is the single source of truth for grade/alumni status
+   * (computed via lib/athlete/grade.ts's computeGrade()) — `grade` above
+   * is only read as a fallback for athletes not yet migrated.
+   */
+  classYear: integer("class_year"),
 });

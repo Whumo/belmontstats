@@ -147,6 +147,14 @@ export const schoolConfig = {
   name: "Belmont",
   fullName: "Belmont High School",
   mascot: "Marauders",
+  /**
+   * NEW (003-v3-roadmap/design-overhaul, research.md #2): two-letter
+   * state code, used by formatOpponentName() to suppress a redundant
+   * in-state suffix on MaxPreps-sourced opponent names (e.g. "Weston
+   * (MA)" -> "Weston"). Keeping this in config, not hardcoded in the
+   * formatter, matches this file's own stated portability goal.
+   */
+  homeState: "MA",
   colors: {
     primary: "#0A1F44", // Belmont navy — structural/brand color (docs/v1/v1-design.md)
     secondary: "#6B0F1A", // Belmont maroon — accent/action color (docs/v1/v1-design.md)

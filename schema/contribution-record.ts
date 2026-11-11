@@ -13,6 +13,14 @@ export const contributionActionEnum = pgEnum("contribution_action", [
   "revoke",
   "create",
   "remove",
+  /**
+   * NEW (003-v3-roadmap/admin-panel-ux): true revoke-without-reissue —
+   * distinct from the existing "revoke" value above, which (despite its
+   * name) actually means regenerate/reissue (lib/db/admin-games.ts's
+   * revokeAndReissuePin, already shipped). This is the genuinely new,
+   * dangerous capability that can leave a game with no valid PIN.
+   */
+  "pin_revoke",
 ]);
 
 export const contributionRecord = pgTable("contribution_record", {

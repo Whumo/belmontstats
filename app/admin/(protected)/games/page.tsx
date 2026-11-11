@@ -1,7 +1,10 @@
 import { getAdminGamesList, type AdminGameRow } from "@/lib/db/admin-games";
-import { formatStatusLabel } from "@/lib/game/labels";
+import { getAllTeams } from "@/lib/db/public-reads";
+import { formatSportLabel, formatStatusLabel } from "@/lib/game/labels";
 import type { GameStatus } from "@/lib/game/effective-status";
-import { RevokePinButton } from "./revoke-pin-button";
+import { GameEditPanel } from "./game-edit-panel";
+import { PinStatusBadge } from "./pin-status-badge";
+import { NewGameButton } from "./new-game-button";
 
 // Extended 4 → 7 values (FR-042, contracts/stat-sync.md's 3-call-site
 // list) — every game_status value gets its own admin section.
@@ -36,12 +39,19 @@ function groupByStatus(
 export const dynamic = "force-dynamic";
 
 export default async function AdminGamesPage() {
-  const games = await getAdminGamesList();
+  const [games, teams] = await Promise.all([getAdminGamesList(), getAllTeams()]);
   const grouped = groupByStatus(games);
+  const teamOptions = teams.map((t) => ({
+    teamId: t.teamId,
+    label: `${formatSportLabel(t.sport, t.gender)} (${t.seasonLabel})`,
+  }));
 
   return (
     <>
-      <h1 className="athletic-title text-2xl font-bold text-navy">Games</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="athletic-title text-2xl font-bold text-navy">Games</h1>
+        <NewGameButton teams={teamOptions} />
+      </div>
       {STATUS_ORDER.map((status) => (
         <section
           key={status}
@@ -62,7 +72,10 @@ export default async function AdminGamesPage() {
                   <span className="text-sm font-semibold text-navy">
                     {g.team} vs {g.opponent} ({g.date})
                   </span>
-                  <RevokePinButton gameId={g.gameId} />
+                  <div className="flex items-center gap-2">
+                    <PinStatusBadge status={g.pinStatus} />
+                    <GameEditPanel game={g} />
+                  </div>
                 </li>
               ))}
             </ul>

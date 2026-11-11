@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/lib/db/client";
-import { season, team } from "@/schema";
+import { athlete, rosterEntry, season, team } from "@/schema";
 import {
   createRosterEntry,
   editRosterEntry,
@@ -40,14 +40,19 @@ describe("roster-admin -> public roster page", () => {
       teamId,
       firstName: "Sarah",
       lastName: "Chen",
-      grade: 11,
+      classYear: new Date().getUTCFullYear() + 2,
       reuseAthleteId: null,
       ipAddress: "127.0.0.1",
     });
 
     const data = await getTeamSchedule(teamId);
     expect(data?.roster).toEqual([
-      { id: athleteId, firstName: "Sarah", lastName: "Chen" },
+      {
+        id: athleteId,
+        firstName: "Sarah",
+        lastName: "Chen",
+        jerseyNumber: null,
+      },
     ]);
   });
 
@@ -57,7 +62,7 @@ describe("roster-admin -> public roster page", () => {
       teamId,
       firstName: "Jordan",
       lastName: "Lee",
-      grade: 10,
+      classYear: new Date().getUTCFullYear() + 2,
       reuseAthleteId: null,
       ipAddress: "127.0.0.1",
     });
@@ -68,16 +73,24 @@ describe("roster-admin -> public roster page", () => {
     expect(data?.roster).toEqual([]);
   });
 
-  it("edit updates the athlete's grade seen on future reads", async () => {
+  it("edit updates a legacy (pre-class-year, not-yet-migrated) athlete's grade seen on future reads (FR-003's fallback case)", async () => {
     const teamId = await seedTeam();
-    const { athleteId } = await createRosterEntry({
-      teamId,
-      firstName: "Jamie",
-      lastName: "Fox",
-      grade: 9,
-      reuseAthleteId: null,
-      ipAddress: "127.0.0.1",
-    });
+    // classYear is required going forward (createRosterEntry no longer
+    // accepts a raw grade at all), so a "no classYear yet" athlete — the
+    // only case editRosterEntry still lets a raw grade edit take effect —
+    // has to be constructed directly, simulating data that predates this
+    // feature rather than something the app can create today.
+    const [athleteRow] = await db
+      .insert(athlete)
+      .values({
+        firstName: "Jamie",
+        lastName: "Fox",
+        grade: 9,
+        classYear: null,
+      })
+      .returning();
+    const athleteId = athleteRow!.id;
+    await db.insert(rosterEntry).values({ athleteId, teamId });
 
     await editRosterEntry({
       teamId,
@@ -90,5 +103,37 @@ describe("roster-admin -> public roster page", () => {
     const roster = await getTeamRosterForAdmin(teamId);
     expect(roster[0]?.grade).toBe(10);
     expect(roster[0]?.jerseyNumber).toBe(7);
+  });
+
+  it("edit updates an athlete's first/last name, visible on the public roster too", async () => {
+    const teamId = await seedTeam();
+    const { athleteId } = await createRosterEntry({
+      teamId,
+      firstName: "Iggy",
+      lastName: "Mattoras",
+      classYear: new Date().getUTCFullYear() + 2,
+      reuseAthleteId: null,
+      ipAddress: "127.0.0.1",
+    });
+
+    await editRosterEntry({
+      teamId,
+      athleteId,
+      firstName: "Iggy",
+      lastName: "Matorras",
+      ipAddress: "127.0.0.1",
+    });
+
+    const adminRoster = await getTeamRosterForAdmin(teamId);
+    expect(adminRoster[0]).toMatchObject({
+      firstName: "Iggy",
+      lastName: "Matorras",
+    });
+
+    const publicData = await getTeamSchedule(teamId);
+    expect(publicData?.roster[0]).toMatchObject({
+      firstName: "Iggy",
+      lastName: "Matorras",
+    });
   });
 });

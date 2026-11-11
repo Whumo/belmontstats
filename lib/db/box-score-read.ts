@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { athlete, game, team } from "@/schema";
 import { gameStatInvasion } from "@/schema/stats/invasion";
@@ -51,7 +51,7 @@ export async function getBoxScoreMeta(
     })
     .from(game)
     .innerJoin(team, eq(game.teamId, team.id))
-    .where(eq(game.id, gameId))
+    .where(and(eq(game.id, gameId), isNull(game.deletedAt)))
     .limit(1);
   const row = rows[0];
   if (!row) {
@@ -251,7 +251,9 @@ async function selectSwimming(gameId: string): Promise<EventAthleteStats[]> {
     .from(gameStatSwimming)
     .innerJoin(athlete, eq(gameStatSwimming.athleteId, athlete.id))
     .where(eq(gameStatSwimming.gameId, gameId));
-  return groupEvents(rows);
+  // Always a time (unlike track, which mixes time/distance events) —
+  // synthesized since the column itself carries no resultType (FR-010).
+  return groupEvents(rows.map((r) => ({ ...r, resultType: "time" as const })));
 }
 
 async function selectDiving(gameId: string): Promise<EventAthleteStats[]> {

@@ -6,6 +6,7 @@ import { gameStatDiving } from "@/schema/stats/diving";
 import { gameStatCrossCountry } from "@/schema/stats/cross-country";
 import { gameStatTrackField } from "@/schema/stats/track-field";
 import { generatePin, hashPin } from "@/lib/auth/hash";
+import { invalidateSummaryCache } from "@/lib/ai-search/cache";
 import type { SportName } from "@/config/school.config";
 import type { ExternalStatResult } from "./types";
 
@@ -114,6 +115,15 @@ export async function syncStatsForTeam(
       .update(game)
       .set({ gameStatus: "stats_synced" })
       .where(eq(game.id, matchedGame.id));
+  }
+
+  // 003-v3-roadmap/search-architecture FR-008, research.md #3: this is
+  // the single funnel point all 3 cron-driven sync paths (schedule sync,
+  // weekly MileSplit/SwimCloud, the MaxPreps manual trigger) write
+  // through — one invalidation call site here covers all of them, same
+  // as the entry API covers the other write path.
+  if (summary.attached > 0) {
+    await invalidateSummaryCache();
   }
 
   return summary;

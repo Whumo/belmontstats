@@ -63,7 +63,11 @@ test.describe("Public browsing", () => {
     await db.delete(game).where(eq(game.teamId, teamId));
 
     await page.goto(`/team/${teamId}`);
-    await expect(page.getByText("No games scheduled yet.")).toBeVisible();
+    // Wording updated in 003-v3-roadmap/design-overhaul (FR edge case:
+    // "No games yet this season.") — shown in both the highlight strip and
+    // the schedule section now, so assert at least one is visible rather
+    // than a single unique match.
+    await expect(page.getByText("No games yet this season.").first()).toBeVisible();
   });
 
   test("shows 'stats pending' for a played game with no submission", async ({

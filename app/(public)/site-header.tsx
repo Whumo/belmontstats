@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Search, Shield } from "lucide-react";
 import { Logo } from "@/components/logo";
+import { AdminLink } from "./admin-link";
 
 /** Sticky nav per docs/v1/v1-design.md "Header/nav" — only links to pages that actually exist in v1. */
 export function SiteHeader() {
@@ -31,6 +32,7 @@ export function SiteHeader() {
             <Search size={14} />
             Search
           </Link>
+          <AdminLink />
         </nav>
       </div>
     </header>

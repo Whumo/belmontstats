@@ -3,6 +3,7 @@ import { assertValidPin } from "@/lib/auth/pin";
 import { submitBoxScore } from "@/lib/db/box-score";
 import { getClientIpFromHeaders } from "@/lib/http/client-ip";
 import { toErrorResponse } from "@/lib/errors";
+import { invalidateSummaryCache } from "@/lib/ai-search/cache";
 
 interface EntryRequestBody {
   pin: string;
@@ -48,6 +49,10 @@ export async function POST(
       stats: body.stats,
       ipAddress: getClientIpFromHeaders(request.headers),
     });
+    // 003-v3-roadmap/search-architecture FR-008: crew stat submission is
+    // one of the two write paths the cached fallback summary must stay
+    // fresh against (the other is lib/scraper/stat-sync.ts).
+    await invalidateSummaryCache();
     return NextResponse.json(result);
   } catch (error) {
     const { status, body: errorBody } = toErrorResponse(error);

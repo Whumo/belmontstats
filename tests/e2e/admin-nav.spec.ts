@@ -23,7 +23,7 @@ test.describe("Admin nav — mobile hamburger", () => {
       {
         name: "admin_session",
         value: buildSessionCookieValue(),
-        url: "http://localhost:3000",
+        url: "http://localhost:3001",
       },
     ]);
     await context.setDefaultTimeout(10000);

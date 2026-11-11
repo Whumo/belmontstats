@@ -1,5 +1,5 @@
 ---
-status: PLAN ONLY — not implemented
+status: IMPLEMENTED — see specs/003-v3-roadmap/admin-panel-ux/tasks.md
 ---
 
 # Design Review: Admin Panel UX (v3 Step 5)

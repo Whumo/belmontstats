@@ -19,12 +19,18 @@ export function RosterEntryRow({
 }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
+  const [firstName, setFirstName] = useState(entry.firstName);
+  const [lastName, setLastName] = useState(entry.lastName);
   const [grade, setGrade] = useState(String(entry.grade ?? 9));
+  const [classYear, setClassYear] = useState(
+    entry.classYear === null ? "" : String(entry.classYear),
+  );
   const [jerseyNumber, setJerseyNumber] = useState(
     entry.jerseyNumber === null ? "" : String(entry.jerseyNumber),
   );
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const hasClassYear = entry.classYear !== null;
 
   async function handleSave() {
     setError(null);
@@ -36,8 +42,19 @@ export function RosterEntryRow({
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            grade: Number(grade),
-            jerseyNumber: jerseyNumber.trim() === "" ? null : Number(jerseyNumber),
+            firstName,
+            lastName,
+            // FR-003: grade is a no-op once classYear is set (service layer
+            // enforces this too) — only send it when this athlete has no
+            // classYear on record and isn't getting one in this same edit.
+            ...(hasClassYear || classYear.trim() !== ""
+              ? {}
+              : { grade: Number(grade) }),
+            ...(classYear.trim() !== ""
+              ? { classYear: Number(classYear) }
+              : {}),
+            jerseyNumber:
+              jerseyNumber.trim() === "" ? null : Number(jerseyNumber),
           }),
         },
       );
@@ -76,22 +93,62 @@ export function RosterEntryRow({
   if (editing) {
     return (
       <li className="flex flex-wrap items-center gap-3 py-3">
-        <span className="font-semibold text-navy">
-          {entry.firstName} {entry.lastName}
-        </span>
         <label className="flex items-center gap-1 text-xs text-gray-600">
-          Grade
-          <select
-            value={grade}
-            onChange={(e) => setGrade(e.target.value)}
+          First name
+          <input
+            type="text"
+            value={firstName}
+            onChange={(e) => setFirstName(e.target.value)}
+            required
             className={INPUT_SM}
-          >
-            <option value="9">9</option>
-            <option value="10">10</option>
-            <option value="11">11</option>
-            <option value="12">12</option>
-          </select>
+          />
         </label>
+        <label className="flex items-center gap-1 text-xs text-gray-600">
+          Last name
+          <input
+            type="text"
+            value={lastName}
+            onChange={(e) => setLastName(e.target.value)}
+            required
+            className={INPUT_SM}
+          />
+        </label>
+        {hasClassYear ? (
+          <label className="flex items-center gap-1 text-xs text-gray-600">
+            Grad. year
+            <input
+              type="number"
+              value={classYear}
+              onChange={(e) => setClassYear(e.target.value)}
+              className={INPUT_SM}
+            />
+          </label>
+        ) : (
+          <>
+            <label className="flex items-center gap-1 text-xs text-gray-600">
+              Grade
+              <select
+                value={grade}
+                onChange={(e) => setGrade(e.target.value)}
+                className={INPUT_SM}
+              >
+                <option value="9">9</option>
+                <option value="10">10</option>
+                <option value="11">11</option>
+                <option value="12">12</option>
+              </select>
+            </label>
+            <label className="flex items-center gap-1 text-xs text-gray-600">
+              Grad. year (optional)
+              <input
+                type="number"
+                value={classYear}
+                onChange={(e) => setClassYear(e.target.value)}
+                className={INPUT_SM}
+              />
+            </label>
+          </>
+        )}
         <label className="flex items-center gap-1 text-xs text-gray-600">
           #
           <input
@@ -132,7 +189,7 @@ export function RosterEntryRow({
           {entry.firstName} {entry.lastName}
         </span>
         <span className="ml-2 text-gray-500">
-          Grade {entry.grade ?? "—"}
+          {entry.isAlumnus ? "Alumnus" : `Grade ${entry.grade ?? "—"}`}
           {entry.jerseyNumber !== null ? ` · #${entry.jerseyNumber}` : ""}
         </span>
       </span>

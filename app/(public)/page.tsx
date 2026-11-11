@@ -1,9 +1,10 @@
-import Link from "next/link";
 import { Calendar } from "lucide-react";
+import Link from "next/link";
 import { schoolConfig } from "@/config/school.config";
 import { getTodaysGames } from "@/lib/db/public-reads";
-import { formatSportLabel, formatStatusLabel } from "@/lib/game/labels";
+import { formatOpponentName, formatSportLabel, formatStatusLabel } from "@/lib/game/labels";
 import { EditGameButton } from "@/components/edit-game-button";
+import { SearchForm } from "@/app/(public)/search/search-form";
 import { HeroSlideshow } from "./hero-slideshow";
 
 export const revalidate = 300;
@@ -24,12 +25,9 @@ export default async function HomePage() {
             Schedules, box scores, and season stats for every{" "}
             {schoolConfig.fullName} varsity team.
           </p>
-          <Link
-            href="/search"
-            className="font-display mt-6 inline-block rounded-lg bg-navy px-6 py-3 text-xs font-semibold tracking-widest text-white uppercase shadow-lg transition hover:bg-navy-light"
-          >
-            Ask about a stat
-          </Link>
+          <div className="mt-6">
+            <SearchForm />
+          </div>
         </div>
         <div className="flex justify-center md:col-span-5">
           <HeroSlideshow images={schoolConfig.heroImages} />
@@ -46,20 +44,19 @@ export default async function HomePage() {
         ) : (
           <ul className="mt-4 divide-y divide-gray-100">
             {games.map((g) => (
-              <li
-                key={g.gameId}
-                className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm"
-              >
+              <li key={g.gameId} className="flex items-center gap-3 py-3 text-sm">
                 <Link
                   href={`/team/${g.teamId}`}
-                  className="font-semibold text-navy hover:underline"
+                  className="min-w-0 flex-1 hover:underline"
                 >
-                  {formatSportLabel(g.sport, g.gender)}
+                  <span className="block font-semibold text-navy">
+                    {formatSportLabel(g.sport, g.gender)}
+                  </span>
+                  <span className="text-gray-500">
+                    vs. {formatOpponentName(g.opponent)} ({g.homeAway})
+                  </span>
                 </Link>
-                <span className="text-gray-500">
-                  vs. {g.opponent} ({g.homeAway})
-                </span>
-                <div className="flex items-center gap-2">
+                <div className="flex shrink-0 items-center gap-2">
                   <Link
                     href={`/box-score/${g.gameId}`}
                     className="font-mono text-xs font-bold tracking-wide text-maroon uppercase hover:underline"

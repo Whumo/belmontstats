@@ -81,7 +81,7 @@ describe("backfill-review", () => {
       teamId,
       athleteName: "New Runner",
       action: "create",
-      grade: 10,
+      classYear: new Date().getUTCFullYear() + 1,
       ipAddress: "127.0.0.1",
     });
     expect(result.athleteId).toBeTruthy();
@@ -92,7 +92,7 @@ describe("backfill-review", () => {
       .where(eq(athlete.id, result.athleteId!));
     expect(athleteRow?.firstName).toBe("New");
     expect(athleteRow?.lastName).toBe("Runner");
-    expect(athleteRow?.grade).toBe(10);
+    expect(athleteRow?.grade).toBeNull(); // never stored directly — classYear is the only source of truth
 
     const rosterRows = await db
       .select()
@@ -111,6 +111,25 @@ describe("backfill-review", () => {
 
     const remainingPending = await listPendingAthletes();
     expect(remainingPending).toHaveLength(0);
+  });
+
+  it("'create' with a classYear stores it on the new athlete (003-v3-roadmap/class-year-alumni-model FR-007)", async () => {
+    const { teamId } = await seedPending();
+    const nextYear = new Date().getUTCFullYear() + 1;
+
+    const result = await resolvePendingAthlete({
+      teamId,
+      athleteName: "New Runner",
+      action: "create",
+      classYear: nextYear,
+      ipAddress: "127.0.0.1",
+    });
+
+    const [athleteRow] = await db
+      .select()
+      .from(athlete)
+      .where(eq(athlete.id, result.athleteId!));
+    expect(athleteRow?.classYear).toBe(nextYear);
   });
 
   it("'ignore' deletes the pending rows without creating an athlete", async () => {

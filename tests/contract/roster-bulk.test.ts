@@ -38,6 +38,9 @@ async function seedTeam(): Promise<string> {
   return teamRow!.id;
 }
 
+const y1 = new Date().getUTCFullYear() + 1;
+const y2 = new Date().getUTCFullYear() + 2;
+
 describe("POST /api/admin/rosters/bulk", () => {
   beforeEach(async () => {
     await resetDb();
@@ -45,21 +48,21 @@ describe("POST /api/admin/rosters/bulk", () => {
 
   it("rejects a request with no session cookie", async () => {
     const teamId = await seedTeam();
-    const response = await postBulk({ teamId, paste: "Sarah Chen,11" });
+    const response = await postBulk({ teamId, paste: `Sarah Chen,${y1}` });
     expect(response.status).toBe(401);
   });
 
   it("commits valid lines independently of one malformed line, per-line result list", async () => {
     const teamId = await seedTeam();
     const response = await postBulk(
-      { teamId, paste: "Sarah Chen,11\nJordan Lee,10\nBad Row Here" },
+      { teamId, paste: `Sarah Chen,${y1}\nJordan Lee,${y2}\nBad Row Here` },
       buildSessionCookieValue(),
     );
     const body = await response.json();
     expect(response.status).toBe(200);
     expect(body.results).toHaveLength(3);
-    expect(body.results[0]).toMatchObject({ line: "Sarah Chen,11", status: "added" });
-    expect(body.results[1]).toMatchObject({ line: "Jordan Lee,10", status: "added" });
+    expect(body.results[0]).toMatchObject({ line: `Sarah Chen,${y1}`, status: "added" });
+    expect(body.results[1]).toMatchObject({ line: `Jordan Lee,${y2}`, status: "added" });
     expect(body.results[2]).toMatchObject({ line: "Bad Row Here", status: "failed" });
     expect(body.results[2].reason).toBeTruthy();
 
@@ -73,11 +76,11 @@ describe("POST /api/admin/rosters/bulk", () => {
   it("never creates duplicate Athletes via search/reuse — bulk always creates new", async () => {
     const teamId = await seedTeam();
     await postBulk(
-      { teamId, paste: "Sarah Chen,11" },
+      { teamId, paste: `Sarah Chen,${y1}` },
       buildSessionCookieValue(),
     );
     const response = await postBulk(
-      { teamId: await seedTeam(), paste: "Sarah Chen,11" },
+      { teamId: await seedTeam(), paste: `Sarah Chen,${y1}` },
       buildSessionCookieValue(),
     );
     const body = await response.json();
@@ -89,7 +92,7 @@ describe("POST /api/admin/rosters/bulk", () => {
   it("accepts an optional third field for jersey number", async () => {
     const teamId = await seedTeam();
     const response = await postBulk(
-      { teamId, paste: "Sarah Chen,11,7\nJordan Lee,10" },
+      { teamId, paste: `Sarah Chen,${y1},7\nJordan Lee,${y2}` },
       buildSessionCookieValue(),
     );
     const body = await response.json();
@@ -108,7 +111,7 @@ describe("POST /api/admin/rosters/bulk", () => {
   it("rejects a non-integer jersey number as a per-line failure", async () => {
     const teamId = await seedTeam();
     const response = await postBulk(
-      { teamId, paste: "Sarah Chen,11,not-a-number" },
+      { teamId, paste: `Sarah Chen,${y1},not-a-number` },
       buildSessionCookieValue(),
     );
     const body = await response.json();

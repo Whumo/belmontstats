@@ -17,6 +17,7 @@ import {
   gameStatWrestling,
   rateLimitBucket,
   rosterEntry,
+  searchCache,
   season,
   team,
 } from "@/schema";
@@ -42,4 +43,5 @@ export async function resetDb(): Promise<void> {
   await db.delete(team);
   await db.delete(season);
   await db.delete(rateLimitBucket);
+  await db.delete(searchCache);
 }

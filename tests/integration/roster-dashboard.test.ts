@@ -42,7 +42,7 @@ describe("getRosterDashboard", () => {
       teamId,
       firstName: "Sarah",
       lastName: "Chen",
-      grade: 11,
+      classYear: new Date().getUTCFullYear() + 1,
       reuseAthleteId: null,
       ipAddress: "127.0.0.1",
     });
@@ -61,7 +61,7 @@ describe("getRosterDashboard", () => {
       teamId: t1,
       firstName: "A",
       lastName: "B",
-      grade: 9,
+      classYear: new Date().getUTCFullYear() + 3,
       reuseAthleteId: null,
       ipAddress: "127.0.0.1",
     });
@@ -69,7 +69,7 @@ describe("getRosterDashboard", () => {
       teamId: t2,
       firstName: "C",
       lastName: "D",
-      grade: 9,
+      classYear: new Date().getUTCFullYear() + 3,
       reuseAthleteId: null,
       ipAddress: "127.0.0.1",
     });

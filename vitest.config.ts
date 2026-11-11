@@ -2,7 +2,10 @@ import { defineConfig } from "vitest/config";
 import path from "node:path";
 import fs from "node:fs";
 
-const envPath = path.resolve(import.meta.dirname, ".env");
+// .env.test points DATABASE_URL at an isolated `test` schema (same Postgres
+// instance, via search_path) so resetDb()'s truncation can never touch the
+// real dev data living in the `public` schema. See scripts/clone-test-schema.mjs.
+const envPath = path.resolve(import.meta.dirname, ".env.test");
 if (fs.existsSync(envPath)) {
   process.loadEnvFile(envPath);
 }

@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { getBoxScoreMeta, getBoxScoreStats } from "@/lib/db/box-score-read";
 import type { StatShape } from "@/config/school.config";
-import { formatSportLabel } from "@/lib/game/labels";
+import { formatOpponentName, formatSportLabel } from "@/lib/game/labels";
 import { StatusPill } from "@/components/status-pill";
 import { EditGameButton } from "@/components/edit-game-button";
 import { BoxScoreTable } from "./box-score-table";
@@ -25,7 +25,8 @@ export default async function BoxScorePage({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h1 className="athletic-title text-2xl font-bold text-navy md:text-3xl">
-              {formatSportLabel(meta.sport, meta.gender)} vs. {meta.opponent}
+              {formatSportLabel(meta.sport, meta.gender)} vs.{" "}
+              {formatOpponentName(meta.opponent)}
             </h1>
             <p className="mt-1 text-sm text-gray-500">
               {meta.date} ({meta.homeAway})

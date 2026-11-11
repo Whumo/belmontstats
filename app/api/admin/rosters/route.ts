@@ -11,7 +11,7 @@ interface CreateRosterBody {
   teamId: string;
   firstName: string;
   lastName: string;
-  grade: number;
+  classYear: number;
   reuseAthleteId: string | null;
   jerseyNumber: number | null;
 }
@@ -20,12 +20,19 @@ function parseBody(body: unknown): CreateRosterBody | null {
   if (typeof body !== "object" || body === null) {
     return null;
   }
-  const { teamId, firstName, lastName, grade, reuseAthleteId, jerseyNumber } =
-    body as Record<string, unknown>;
+  const {
+    teamId,
+    firstName,
+    lastName,
+    classYear,
+    reuseAthleteId,
+    jerseyNumber,
+  } = body as Record<string, unknown>;
   if (
     typeof teamId !== "string" ||
     typeof firstName !== "string" ||
     typeof lastName !== "string" ||
+    typeof classYear !== "number" ||
     (reuseAthleteId !== null && typeof reuseAthleteId !== "string") ||
     (jerseyNumber !== undefined &&
       jerseyNumber !== null &&
@@ -37,7 +44,7 @@ function parseBody(body: unknown): CreateRosterBody | null {
     teamId,
     firstName,
     lastName,
-    grade: typeof grade === "number" ? grade : Number(grade),
+    classYear,
     reuseAthleteId: reuseAthleteId ?? null,
     jerseyNumber: (jerseyNumber as number | null | undefined) ?? null,
   };

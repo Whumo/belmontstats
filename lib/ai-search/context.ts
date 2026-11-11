@@ -1,152 +1,38 @@
-import { db } from "@/lib/db/client";
-import { athlete, team } from "@/schema";
-import {
-  getTeamSchedule,
-  type TeamScheduleData,
-  type TeamScheduleGame,
-} from "@/lib/db/public-reads";
-import { getBoxScoreStats, type BoxScoreStats } from "@/lib/db/box-score-read";
-import { getAthleteSeasonRollup } from "@/lib/rollup";
-import type { AthleteSeasonRollup } from "@/lib/rollup";
-import { statShapeBySport } from "@/config/school.config";
-import { formatSportLabel, formatStatusLabel } from "@/lib/game/labels";
-
-export interface SearchContextEntry {
-  text: string;
-  sourceUrl: string;
-}
+import { getTeamSchedule } from "@/lib/db/public-reads";
+import { getCurrentTeamIds } from "@/lib/db/current-teams";
+import { formatSportLabel } from "@/lib/game/labels";
 
 /**
- * Builds the public-data-only context given to Gemini for one search
- * query (FR-020-022): every team's schedule/roster, every recorded game's
- * box score, and every athlete's season rollup — sourced from the same
- * read functions the public pages use, which already project out
- * pin_hash, admin session data, and ContributionRecord fields (FR-021).
+ * Builds a COMPACT season-summary fallback — used only when the model
+ * doesn't call a tool for a specific athlete/team/game (a generic
+ * question). This replaces the old buildSearchContext(), which
+ * re-fetched and re-serialized the entire school's box scores/rollups
+ * into every single prompt (the actual cause of the slowness/cost this
+ * redesign exists to fix, per the source eng review's grounding). Cached
+ * by lib/ai-search/cache.ts — this function is only called on a cache
+ * miss.
  */
-export async function buildSearchContext(): Promise<SearchContextEntry[]> {
-  const teamRows = await db.select({ id: team.id }).from(team);
-  const entries: SearchContextEntry[] = [];
+export async function buildFallbackSummary(): Promise<string> {
+  const currentTeamIds = await getCurrentTeamIds();
+  const lines: string[] = [];
 
-  for (const t of teamRows) {
-    const schedule = await getTeamSchedule(t.id);
+  for (const teamId of currentTeamIds) {
+    const schedule = await getTeamSchedule(teamId);
     if (!schedule) {
       continue;
     }
-    entries.push({
-      text: formatTeamSchedule(schedule),
-      sourceUrl: `/team/${t.id}`,
-    });
-
-    const shape = statShapeBySport[schedule.sport];
-    for (const g of schedule.games) {
-      if (
-        g.status !== "stats_submitted" &&
-        g.status !== "corrected" &&
-        g.status !== "stats_synced"
-      ) {
-        continue;
-      }
-      const stats = await getBoxScoreStats(shape, g.gameId);
-      entries.push({
-        text: formatBoxScore(schedule, g, stats),
-        sourceUrl: `/box-score/${g.gameId}`,
-      });
-    }
-  }
-
-  const athleteRows = await db.select({ id: athlete.id }).from(athlete);
-  for (const a of athleteRows) {
-    const rollup = await getAthleteSeasonRollup(a.id);
-    if (rollup && rollup.teams.length > 0) {
-      entries.push({
-        text: formatAthleteRollup(rollup),
-        sourceUrl: `/athlete/${a.id}`,
-      });
-    }
-  }
-
-  return entries;
-}
-
-function formatTeamSchedule(schedule: TeamScheduleData): string {
-  const lines = schedule.games.map(
-    (g) =>
-      `- ${g.date} vs ${g.opponent} (${g.homeAway}): ${formatStatusLabel(g.status)}`,
-  );
-  const roster =
-    schedule.roster.map((r) => `${r.firstName} ${r.lastName}`).join(", ") ||
-    "none yet";
-  return [
-    `Team: ${formatSportLabel(schedule.sport, schedule.gender)}`,
-    `Roster: ${roster}`,
-    "Schedule:",
-    ...(lines.length > 0 ? lines : ["  (no games scheduled yet)"]),
-  ].join("\n");
-}
-
-function formatBoxScore(
-  schedule: TeamScheduleData,
-  g: TeamScheduleGame,
-  stats: BoxScoreStats,
-): string {
-  const header = `Box score: ${formatSportLabel(schedule.sport, schedule.gender)} vs ${g.opponent} on ${g.date}`;
-  if (stats.rows.length === 0) {
-    return `${header}\n(no statistics recorded)`;
-  }
-
-  if (stats.kind === "flat") {
-    const lines = stats.rows.map((r) => {
-      const fields = Object.entries(r)
-        .filter(([k]) => !["athleteId", "firstName", "lastName"].includes(k))
-        .map(([k, v]) => `${k}=${v}`)
-        .join(", ");
-      return `- ${r.firstName} ${r.lastName}: ${fields}`;
-    });
-    return [header, ...lines].join("\n");
-  }
-
-  if (stats.kind === "tennis") {
-    const lines = stats.rows.map(
-      (r) =>
-        `- ${r.firstName} ${r.lastName}: ${r.matchResult}, sets ${r.setsWon}-${r.setsLost}`,
+    const played = schedule.games.filter(
+      (g) => g.teamScore !== null && g.opponentScore !== null,
     );
-    return [header, ...lines].join("\n");
+    const wins = played.filter((g) => g.teamScore! > g.opponentScore!).length;
+    const losses = played.filter((g) => g.teamScore! < g.opponentScore!).length;
+    const ties = played.length - wins - losses;
+    lines.push(
+      `${formatSportLabel(schedule.sport, schedule.gender)}: ${wins}-${losses}${ties > 0 ? `-${ties}` : ""} (${played.length} of ${schedule.games.length} games played)`,
+    );
   }
 
-  const lines = stats.rows.flatMap((r) =>
-    r.events.map(
-      (e) =>
-        `- ${r.firstName} ${r.lastName}, ${e.eventName}: ${e.resultValue}${e.place ? ` (place ${e.place})` : ""}`,
-    ),
-  );
-  return [header, ...lines].join("\n");
-}
-
-function formatAthleteRollup(rollup: AthleteSeasonRollup): string {
-  const lines = rollup.teams.map((t) => {
-    const label = formatSportLabel(t.sport, t.gender);
-    const progress = `(${t.gamesRecorded} of ${t.gamesPlayed} games recorded)`;
-    if (t.summary.kind === "totals") {
-      const totals = Object.entries(t.summary.totals)
-        .map(([k, v]) => `${k}=${v}`)
-        .join(", ");
-      return `  ${label}: ${totals} ${progress}`;
-    }
-    if (t.summary.kind === "record") {
-      const sets =
-        t.summary.setsWon !== undefined
-          ? `, sets ${t.summary.setsWon}-${t.summary.setsLost}`
-          : "";
-      return `  ${label}: ${t.summary.wins}-${t.summary.losses}${sets} ${progress}`;
-    }
-    const events = t.summary.entries
-      .map((e) => `${e.eventName ?? "race"} ${e.resultValue}`)
-      .join("; ");
-    return `  ${label}: ${events || "no results yet"} ${progress}`;
-  });
-  return [
-    `Athlete: ${rollup.firstName} ${rollup.lastName}`,
-    `Overall: ${rollup.gamesRecorded} of ${rollup.gamesPlayed} games recorded this season`,
-    ...lines,
-  ].join("\n");
+  return lines.length > 0
+    ? `Season summary (all teams):\n${lines.join("\n")}`
+    : "No teams or games are recorded yet this season.";
 }

@@ -1,5 +1,5 @@
 ---
-status: PLAN ONLY — not implemented
+status: IMPLEMENTED — see specs/003-v3-roadmap/search-architecture/tasks.md
 ---
 
 # Eng Review: Search Architecture Redesign (v3 Step 3)

@@ -6,13 +6,20 @@ import { buildSessionCookieValue } from "@/lib/auth/admin-session";
 import { GET as searchRoster } from "@/app/api/admin/rosters/search/route";
 import { resetDb } from "../helpers/db";
 
-/** T024 — contracts/roster-admin.md `GET /api/admin/rosters/search?name=&grade=`. */
-function getSearch(name: string, grade: string, cookieValue?: string): Promise<Response> {
+/**
+ * T024 — contracts/roster-admin.md `GET /api/admin/rosters/search?name=&classYear=`.
+ * Rekeyed from `grade` to `classYear` (003-v3-roadmap/class-year-alumni-model FR-009).
+ */
+function getSearch(
+  name: string,
+  classYear: string,
+  cookieValue?: string,
+): Promise<Response> {
   const headers: HeadersInit = {};
   if (cookieValue !== undefined) {
     headers["cookie"] = `admin_session=${cookieValue}`;
   }
-  const params = new URLSearchParams({ name, grade });
+  const params = new URLSearchParams({ name, classYear });
   const request = new NextRequest(
     `http://localhost/api/admin/rosters/search?${params}`,
     { headers },
@@ -26,18 +33,18 @@ describe("GET /api/admin/rosters/search", () => {
   });
 
   it("rejects a request with no session cookie", async () => {
-    const response = await getSearch("Sarah Chen", "11");
+    const response = await getSearch("Sarah Chen", "2028");
     expect(response.status).toBe(401);
   });
 
   it("returns an exact, case-insensitive, whitespace-trimmed match", async () => {
     await db
       .insert(athlete)
-      .values({ firstName: "Sarah", lastName: "Chen", grade: 11 });
+      .values({ firstName: "Sarah", lastName: "Chen", grade: 11, classYear: 2028 });
 
     const response = await getSearch(
       "  sarah   chen  ",
-      "11",
+      "2028",
       buildSessionCookieValue(),
     );
     const body = await response.json();
@@ -49,7 +56,7 @@ describe("GET /api/admin/rosters/search", () => {
   it("returns null for no match", async () => {
     const response = await getSearch(
       "Nobody Here",
-      "9",
+      "2030",
       buildSessionCookieValue(),
     );
     const body = await response.json();
@@ -58,11 +65,11 @@ describe("GET /api/admin/rosters/search", () => {
 
   it("treats 2+ ambiguous matches identically to zero matches", async () => {
     await db.insert(athlete).values([
-      { firstName: "Sam", lastName: "Lee", grade: 10 },
-      { firstName: "Sam", lastName: "Lee", grade: 10 },
+      { firstName: "Sam", lastName: "Lee", grade: 10, classYear: 2029 },
+      { firstName: "Sam", lastName: "Lee", grade: 10, classYear: 2029 },
     ]);
 
-    const response = await getSearch("Sam Lee", "10", buildSessionCookieValue());
+    const response = await getSearch("Sam Lee", "2029", buildSessionCookieValue());
     const body = await response.json();
     expect(body.match).toBeNull();
   });

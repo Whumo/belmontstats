@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { hasValidAdminSession } from "@/lib/auth/admin-session";
 import { Logo } from "@/components/logo";
 import { AdminNav, type AdminNavLink } from "@/components/admin-nav";
+import { logoutAction } from "@/app/admin/logout/actions";
 
 /**
  * FR-041: the 4 new admin capabilities resolve to 2 routes (Rosters,
@@ -33,7 +34,7 @@ export default async function ProtectedAdminLayout({
       <header className="border-b-2 border-maroon bg-navy px-4 py-3 text-white">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-4">
           <Logo size={32} />
-          <AdminNav links={ADMIN_NAV_LINKS} />
+          <AdminNav links={ADMIN_NAV_LINKS} logoutAction={logoutAction} />
         </div>
       </header>
       <main className="mx-auto max-w-3xl space-y-6 px-4 py-8">{children}</main>

@@ -130,6 +130,32 @@ export class InvalidGradeError extends AppError {
   }
 }
 
+export class EmptyOpponentError extends AppError {
+  constructor() {
+    super("Opponent name was empty", 400, "Opponent name is required");
+  }
+}
+
+export class DuplicateGameError extends AppError {
+  constructor() {
+    super(
+      "A game already exists for this team, date, and opponent",
+      409,
+      "A game already exists for this team, date, and opponent",
+    );
+  }
+}
+
+export class InvalidClassYearError extends AppError {
+  constructor(min: number, max: number) {
+    super(
+      `Class year must be between ${min} and ${max}`,
+      400,
+      `Enter a graduation year between ${min} and ${max}`,
+    );
+  }
+}
+
 export class InvalidSportError extends AppError {
   constructor() {
     super(

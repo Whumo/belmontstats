@@ -1,4 +1,4 @@
-import { and, eq, gte, lte } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { game, season, team } from "@/schema";
 import { generatePin, hashPin } from "@/lib/auth/hash";
@@ -66,9 +66,13 @@ export async function syncTeamSchedule(
   gender: Gender,
   teamSourceUrl: string,
 ): Promise<number> {
-  const teamId = await findCurrentTeamId(sport, gender);
-  if (!teamId) {
-    return 0; // no team configured for the current season yet — not a failure
+  // One query for every Team this sport/gender has ever had (typically 2-3
+  // rows), not one query per game — each game then resolves against this
+  // small in-memory list. Also the "no team configured at all yet" guard:
+  // skip fetching entirely rather than make a pointless network call.
+  const candidates = await loadSeasonTeams(sport, gender);
+  if (candidates.length === 0) {
+    return 0;
   }
 
   let externalGames;
@@ -86,6 +90,14 @@ export async function syncTeamSchedule(
   let processed = 0;
   for (const externalGame of externalGames) {
     try {
+      // Resolved per-game from the external source's own date (not
+      // "today") — a schedule page can legitimately include a game just
+      // before/after a season boundary, and it belongs on whichever
+      // season's Team actually covers that date.
+      const teamId = resolveTeamIdForDate(candidates, externalGame.date);
+      if (!teamId) {
+        continue; // no Team covers this game's date — not a failure
+      }
       await upsertGame(teamId, sport, externalGame);
       processed++;
     } catch (error) {
@@ -95,26 +107,64 @@ export async function syncTeamSchedule(
   return processed;
 }
 
-/** Exported for reuse by run-sync.ts (the SwimCloud/MileSplit stat pipeline) — same "current season's team" lookup. */
+interface SeasonTeamCandidate {
+  teamId: string;
+  startDate: string;
+  endDate: string;
+}
+
+/**
+ * Every Team this sport/gender has ever had, across every Season, ordered
+ * by season.startDate DESC — that order is what makes `resolveTeamIdForDate`'s
+ * tie-break deterministic (see its own doc comment).
+ */
+async function loadSeasonTeams(
+  sport: SportName,
+  gender: Gender,
+): Promise<SeasonTeamCandidate[]> {
+  const rows = await db
+    .select({
+      teamId: team.id,
+      startDate: season.startDate,
+      endDate: season.endDate,
+    })
+    .from(team)
+    .innerJoin(season, eq(team.seasonId, season.id))
+    .where(and(eq(team.sport, sport), eq(team.gender, gender)))
+    .orderBy(desc(season.startDate));
+  return rows;
+}
+
+/**
+ * The Team whose Season's date range covers `date` (data-model.md: a Team
+ * belongs to exactly one Season, keyed by (sport, gender, seasonId)).
+ * `candidates` must already be ordered by season.startDate DESC (see
+ * `loadSeasonTeams`) — that ordering is a deliberate tie-break, not just a
+ * stable sort: overlapping Season ranges for the same sport/gender should
+ * never happen in clean data, but did once (a leftover test-seeded "Test
+ * Season" row with a 2020–2099 range collided with the real current season
+ * and silently absorbed synced games meant for it) — if it happens again,
+ * this prefers the most recently *started* season rather than picking
+ * arbitrarily.
+ */
+function resolveTeamIdForDate(
+  candidates: SeasonTeamCandidate[],
+  date: string,
+): string | null {
+  const match = candidates.find(
+    (c) => c.startDate <= date && c.endDate >= date,
+  );
+  return match?.teamId ?? null;
+}
+
+/** Exported for reuse by run-sync.ts (the SwimCloud/MileSplit stat pipeline) — same lookup, resolved for today's date. */
 export async function findCurrentTeamId(
   sport: SportName,
   gender: Gender,
 ): Promise<string | null> {
   const today = new Date().toISOString().slice(0, 10);
-  const rows = await db
-    .select({ id: team.id })
-    .from(team)
-    .innerJoin(season, eq(team.seasonId, season.id))
-    .where(
-      and(
-        eq(team.sport, sport),
-        eq(team.gender, gender),
-        lte(season.startDate, today),
-        gte(season.endDate, today),
-      ),
-    )
-    .limit(1);
-  return rows[0]?.id ?? null;
+  const candidates = await loadSeasonTeams(sport, gender);
+  return resolveTeamIdForDate(candidates, today);
 }
 
 /**

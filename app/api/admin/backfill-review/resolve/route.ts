@@ -11,26 +11,28 @@ interface ResolveBody {
   teamId: string;
   athleteName: string;
   action: "create" | "ignore";
-  grade?: number;
+  classYear?: number;
+  reuseAthleteId?: string | null;
 }
 
 function parseBody(body: unknown): ResolveBody | null {
   if (typeof body !== "object" || body === null) {
     return null;
   }
-  const { teamId, athleteName, action, grade } = body as Record<
-    string,
-    unknown
-  >;
+  const { teamId, athleteName, action, classYear, reuseAthleteId } =
+    body as Record<string, unknown>;
   if (
     typeof teamId !== "string" ||
     typeof athleteName !== "string" ||
     (action !== "create" && action !== "ignore") ||
-    (grade !== undefined && typeof grade !== "number")
+    (classYear !== undefined && typeof classYear !== "number") ||
+    (reuseAthleteId !== undefined &&
+      reuseAthleteId !== null &&
+      typeof reuseAthleteId !== "string")
   ) {
     return null;
   }
-  return { teamId, athleteName, action, grade };
+  return { teamId, athleteName, action, classYear, reuseAthleteId };
 }
 
 /** Thin per ARCH-001 — POST /api/admin/backfill-review/resolve, one (team, athlete name) group per call. */

@@ -52,7 +52,13 @@ export function RosterDashboardSection({
               <li key={t.teamId}>
                 <Link
                   href={`/admin/rosters?teamId=${t.teamId}`}
-                  className="block rounded-full bg-surface-muted px-3 py-1.5 text-center text-xs font-semibold text-navy transition hover:bg-gray-200"
+                  // FR-011 (003-v3-roadmap/design-overhaul): reopened —
+                  // was flat by omission (bg-surface-muted with no
+                  // border/fill), not a deliberate low-emphasis choice.
+                  // Reuses status-pill-tier.ts's existing "informational"
+                  // gray-outline treatment (already verified WCAG AA) —
+                  // an intentional low-emphasis style, not silence.
+                  className="block rounded-full border border-gray-400 bg-white px-3 py-1.5 text-center text-xs font-semibold text-gray-700 transition hover:bg-gray-50"
                 >
                   {t.label} ({t.count})
                 </Link>

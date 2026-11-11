@@ -24,7 +24,13 @@ export interface AdminNavLink {
   label: string;
 }
 
-export function AdminNav({ links }: { links: AdminNavLink[] }) {
+export function AdminNav({
+  links,
+  logoutAction,
+}: {
+  links: AdminNavLink[];
+  logoutAction: () => Promise<void>;
+}) {
   const pathname = usePathname();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
@@ -44,9 +50,8 @@ export function AdminNav({ links }: { links: AdminNavLink[] }) {
     if (e.key !== "Tab" || !dialogRef.current) {
       return;
     }
-    const focusable = dialogRef.current.querySelectorAll<HTMLElement>(
-      "button, a[href]",
-    );
+    const focusable =
+      dialogRef.current.querySelectorAll<HTMLElement>("button, a[href]");
     if (focusable.length === 0) {
       return;
     }
@@ -79,6 +84,14 @@ export function AdminNav({ links }: { links: AdminNavLink[] }) {
             {link.label}
           </Link>
         ))}
+        <form action={logoutAction}>
+          <button
+            type="submit"
+            className="rounded-lg border border-gray-500 px-3 py-1.5 text-gray-300 transition hover:border-gray-300 hover:text-white"
+          >
+            Log out
+          </button>
+        </form>
       </nav>
 
       <button
@@ -127,6 +140,17 @@ export function AdminNav({ links }: { links: AdminNavLink[] }) {
               {link.label}
             </Link>
           ))}
+          <form
+            action={logoutAction}
+            className="mt-2 border-t border-white/10 pt-2"
+          >
+            <button
+              type="submit"
+              className="flex min-h-11 w-full items-center rounded-lg border border-gray-500 px-3 text-gray-300 transition hover:border-gray-300 hover:text-white"
+            >
+              Log out
+            </button>
+          </form>
         </nav>
       </dialog>
     </>

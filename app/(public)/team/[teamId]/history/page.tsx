@@ -1,0 +1,60 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getTeamSchedule, getTeamSeasonHistory } from "@/lib/db/public-reads";
+import { formatSportLabel } from "@/lib/game/labels";
+
+export const revalidate = 300;
+
+/**
+ * 003-v3-roadmap/design-overhaul User Story 4: season-by-season record
+ * for one program across years, distinct from the athlete career
+ * profile (this is program-level). Uses `getTeamSeasonHistory()` — the
+ * same cross-season query the team page's season dropdown uses.
+ */
+export default async function ProgramHistoryPage({
+  params,
+}: {
+  params: Promise<{ teamId: string }>;
+}) {
+  const { teamId } = await params;
+  const current = await getTeamSchedule(teamId);
+  if (!current) {
+    notFound();
+  }
+
+  const history = await getTeamSeasonHistory(current.sport, current.gender);
+
+  return (
+    <main className="space-y-6">
+      <h1 className="athletic-title text-2xl font-bold text-navy md:text-3xl">
+        {formatSportLabel(current.sport, current.gender)} — Program History
+      </h1>
+
+      <section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+        {history.length <= 2 ? (
+          <p className="text-gray-500">
+            Building history — check back as more seasons are recorded.
+          </p>
+        ) : null}
+        {history.length === 0 ? null : (
+          <ul className="mt-2 divide-y divide-gray-100">
+            {history.map((h) => (
+              <li key={h.teamId} className="flex items-center justify-between gap-3 py-3">
+                <Link
+                  href={`/team/${h.teamId}`}
+                  className="font-semibold text-navy hover:underline"
+                >
+                  {h.seasonLabel}
+                </Link>
+                <span className="font-mono text-sm font-bold text-maroon">
+                  {h.wins}-{h.losses}
+                  {h.ties > 0 ? `-${h.ties}` : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </main>
+  );
+}

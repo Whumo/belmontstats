@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { Send } from "lucide-react";
 
@@ -9,14 +9,51 @@ interface SearchResult {
   sourceUrl: string | null;
 }
 
+interface Suggestion {
+  kind: "athlete" | "team" | "game";
+  id: string;
+  label: string;
+  url: string;
+}
+
+/**
+ * 003-v3-roadmap/search-architecture User Stories 1-3: one input, dual
+ * behavior. As-you-type suggestions (structured lookup, no LLM call) show
+ * below the box; submitting without picking one routes to the full
+ * question-answering path instead (FR-003/FR-004).
+ */
 export function SearchForm() {
   const [question, setQuestion] = useState("");
   const [result, setResult] = useState<SearchResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  function handleChange(value: string) {
+    setQuestion(value);
+    if (debounceRef.current) {
+      clearTimeout(debounceRef.current);
+    }
+    if (value.trim().length === 0) {
+      setSuggestions([]);
+      return;
+    }
+    debounceRef.current = setTimeout(async () => {
+      try {
+        const params = new URLSearchParams({ q: value });
+        const response = await fetch(`/api/search/autocomplete?${params}`);
+        const body = await response.json();
+        setSuggestions(response.ok ? (body.results ?? []) : []);
+      } catch {
+        setSuggestions([]);
+      }
+    }, 200);
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    setSuggestions([]);
     setError(null);
     setResult(null);
     setSubmitting(true);
@@ -42,14 +79,15 @@ export function SearchForm() {
     <div className="rounded-2xl border border-gray-100 bg-white p-6 text-left shadow-sm">
       <form onSubmit={handleSubmit} className="flex flex-col gap-3 sm:flex-row">
         <label htmlFor="question" className="sr-only">
-          Your question
+          Search or ask a question
         </label>
         <input
           id="question"
           value={question}
-          onChange={(e) => setQuestion(e.target.value)}
-          placeholder="How many goals did Jane Doe score this season?"
+          onChange={(e) => handleChange(e.target.value)}
+          placeholder="Search an athlete, team, game — or ask a question"
           required
+          autoComplete="off"
           className="min-h-11 flex-1 rounded-lg border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm outline-none focus:border-maroon"
         />
         <button
@@ -61,6 +99,21 @@ export function SearchForm() {
           {submitting ? "Searching..." : "Ask"}
         </button>
       </form>
+      {suggestions.length > 0 && (
+        <ul className="mt-2 divide-y divide-gray-100 rounded-xl border border-gray-100 bg-white shadow-sm">
+          {suggestions.map((s) => (
+            <li key={`${s.kind}:${s.id}`}>
+              <Link
+                href={s.url}
+                onClick={() => setSuggestions([])}
+                className="block px-4 py-2.5 text-sm text-ink hover:bg-surface-muted"
+              >
+                {s.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
       {error && (
         <p role="alert" className="mt-4 text-sm text-red-600">
           {error}

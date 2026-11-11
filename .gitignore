@@ -9,6 +9,7 @@ dist/
 
 # Environment variables
 .env
+.env.test
 .env.local
 .env.*.local
 
@@ -31,3 +32,6 @@ Thumbs.db
 # TypeScript
 *.tsbuildinfo
 next-env.d.ts
+
+# Teamwork agent metadata
+.agents/

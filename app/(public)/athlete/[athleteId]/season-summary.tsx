@@ -1,4 +1,5 @@
 import type { SportSummary } from "@/lib/rollup";
+import { formatDuration, formatOpponentName } from "@/lib/game/labels";
 
 const FIELD_LABELS: Record<string, string> = {
   goals: "Goals",
@@ -71,10 +72,12 @@ export function SeasonSummary({ summary }: { summary: SportSummary }) {
           {summary.entries.map((entry, i) => (
             <tr key={i}>
               <td className={TD}>{entry.date}</td>
-              <td className={TD}>{entry.opponent}</td>
+              <td className={TD}>{formatOpponentName(entry.opponent)}</td>
               {hasEvents && <td className={TD}>{entry.eventName}</td>}
               <td className="p-2 text-center font-mono text-sm font-bold text-maroon">
-                {entry.resultValue}
+                {entry.resultType === "time" && entry.resultValue !== undefined
+                  ? formatDuration(entry.resultValue)
+                  : entry.resultValue}
               </td>
               <td className={`${TD} text-center`}>{entry.place ?? "—"}</td>
             </tr>

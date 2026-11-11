@@ -15,11 +15,13 @@
     "test:e2e": "playwright test",
     "db:push": "drizzle-kit push",
     "db:generate": "drizzle-kit generate",
+    "db:clone-test-schema": "tsx --env-file=.env scripts/clone-test-schema.ts",
     "seed:season-teams": "tsx --env-file=.env scripts/seed-season-teams.ts",
     "migrate:retire-sports": "tsx --env-file=.env scripts/hard-delete-retired-sports.ts",
     "seed:2025-26-season-teams": "tsx --env-file=.env scripts/seed-2025-26-season-teams.ts",
     "backfill:maxpreps": "tsx --env-file=.env scripts/backfill-maxpreps.ts",
-    "backfill:milesplit": "tsx --env-file=.env scripts/backfill-milesplit.ts"
+    "backfill:milesplit": "tsx --env-file=.env scripts/backfill-milesplit.ts",
+    "backfill:class-year": "tsx --env-file=.env scripts/backfill-class-year.ts"
   },
   "dependencies": {
     "@google/genai": "2.21.0",

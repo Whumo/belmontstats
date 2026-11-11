@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { game } from "@/schema";
-import { buildSearchContext } from "@/lib/ai-search/context";
+import { executeTool } from "@/lib/ai-search/tools";
 import { getBoxScoreMeta } from "@/lib/db/box-score-read";
 import { syncStatsForTeam } from "@/lib/scraper/stat-sync";
 import { resetDb } from "../helpers/db";
@@ -11,17 +11,18 @@ import { seedAthlete, seedGame } from "../helpers/seed";
 /**
  * T047 (US8, contracts/stat-sync.md's 3-call-site list): a `stats_synced`
  * game is treated as "has stats," same as `stats_submitted`/`corrected`.
- * Covers `lib/ai-search/context.ts` and `lib/db/box-score-read.ts`'s
- * status computation directly; the box-score page's own JSX branch and
- * the admin games page's 7-value grouping (already exercised structurally
- * since Phase 2) are verified manually against a running dev server.
+ * Rewritten for the tool-calling architecture (003-v3-roadmap/search-
+ * architecture) — previously asserted against buildSearchContext()'s full
+ * dump; now asserts against the getAthleteStats tool result, the
+ * equivalent surface under the new design. `lib/db/box-score-read.ts`'s
+ * status computation is covered directly by the second test below.
  */
 describe("stats_synced gating", () => {
   beforeEach(async () => {
     await resetDb();
   });
 
-  it("buildSearchContext includes a stats_synced game's box score", async () => {
+  it("getAthleteStats surfaces a stats_synced game's results", async () => {
     const { gameId, teamId } = await seedGame({
       sport: "swimming",
       gender: "girls",
@@ -48,8 +49,8 @@ describe("stats_synced gating", () => {
     const [updatedGame] = await db.select().from(game).where(eq(game.id, gameId));
     expect(updatedGame?.gameStatus).toBe("stats_synced");
 
-    const context = await buildSearchContext();
-    const serialized = JSON.stringify(context);
+    const result = await executeTool("getAthleteStats", { name: "Jane Doe" });
+    const serialized = JSON.stringify(result);
     expect(serialized).toContain("Jane");
     expect(serialized).toContain("100m Freestyle");
   });

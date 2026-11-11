@@ -1,5 +1,5 @@
 ---
-status: PLAN ONLY — not implemented
+status: IMPLEMENTED — see specs/003-v3-roadmap/class-year-alumni-model/tasks.md
 ---
 
 # Eng Review: Class/Graduation-Year Model (v3 Step 2)

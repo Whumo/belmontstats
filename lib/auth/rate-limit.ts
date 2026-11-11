@@ -18,6 +18,17 @@ export const adminLoginRule: RateLimitRule = {
 export const searchRule: RateLimitRule = { limit: 20, windowSeconds: 60 * 60 };
 
 /**
+ * Per visitor, structured-search autocomplete (003-v3-roadmap/search-
+ * architecture FR-009/research.md #5) — fires on every keystroke, so
+ * sized for that traffic pattern, separate from `searchRule`'s
+ * infrequent-full-question budget.
+ */
+export const autocompleteRule: RateLimitRule = {
+  limit: 60,
+  windowSeconds: 60,
+};
+
+/**
  * Fixed-window counter stored in Postgres (schema/rate-limit-bucket.ts) —
  * the DB this project already runs, so the check works correctly across
  * Vercel's stateless serverless invocations without a separate Redis

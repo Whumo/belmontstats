@@ -38,6 +38,8 @@ async function seedTeam(): Promise<string> {
   return teamRow!.id;
 }
 
+const nextYear = new Date().getUTCFullYear() + 1;
+
 describe("POST /api/admin/rosters", () => {
   beforeEach(async () => {
     await resetDb();
@@ -49,7 +51,7 @@ describe("POST /api/admin/rosters", () => {
       teamId,
       firstName: "Sarah",
       lastName: "Chen",
-      grade: 11,
+      classYear: nextYear,
       reuseAthleteId: null,
     });
     expect(response.status).toBe(401);
@@ -58,7 +60,7 @@ describe("POST /api/admin/rosters", () => {
   it("rejects an empty name with 400 EmptyNameError", async () => {
     const teamId = await seedTeam();
     const response = await postRoster(
-      { teamId, firstName: "", lastName: "Chen", grade: 11, reuseAthleteId: null },
+      { teamId, firstName: "", lastName: "Chen", classYear: nextYear, reuseAthleteId: null },
       buildSessionCookieValue(),
     );
     const body = await response.json();
@@ -66,21 +68,21 @@ describe("POST /api/admin/rosters", () => {
     expect(body.error).toBe("EmptyNameError");
   });
 
-  it("rejects an out-of-range grade with 400 InvalidGradeError", async () => {
+  it("rejects an out-of-range classYear with 400 InvalidClassYearError", async () => {
     const teamId = await seedTeam();
     const response = await postRoster(
-      { teamId, firstName: "Sarah", lastName: "Chen", grade: 13, reuseAthleteId: null },
+      { teamId, firstName: "Sarah", lastName: "Chen", classYear: 1800, reuseAthleteId: null },
       buildSessionCookieValue(),
     );
     const body = await response.json();
     expect(response.status).toBe(400);
-    expect(body.error).toBe("InvalidGradeError");
+    expect(body.error).toBe("InvalidClassYearError");
   });
 
   it("creates a new Athlete + RosterEntry and returns 201", async () => {
     const teamId = await seedTeam();
     const response = await postRoster(
-      { teamId, firstName: "Sarah", lastName: "Chen", grade: 11, reuseAthleteId: null },
+      { teamId, firstName: "Sarah", lastName: "Chen", classYear: nextYear, reuseAthleteId: null },
       buildSessionCookieValue(),
     );
     const body = await response.json();
@@ -99,7 +101,7 @@ describe("POST /api/admin/rosters", () => {
   it("links an existing athlete via reuseAthleteId without creating a new one", async () => {
     const teamId = await seedTeam();
     const first = await postRoster(
-      { teamId, firstName: "Sarah", lastName: "Chen", grade: 11, reuseAthleteId: null },
+      { teamId, firstName: "Sarah", lastName: "Chen", classYear: nextYear, reuseAthleteId: null },
       buildSessionCookieValue(),
     );
     const firstBody = await first.json();
@@ -110,7 +112,7 @@ describe("POST /api/admin/rosters", () => {
         teamId: secondTeamId,
         firstName: "unused",
         lastName: "unused",
-        grade: 0,
+        classYear: nextYear,
         reuseAthleteId: firstBody.athleteId,
       },
       buildSessionCookieValue(),
@@ -127,7 +129,7 @@ describe("POST /api/admin/rosters", () => {
         teamId,
         firstName: "Sarah",
         lastName: "Chen",
-        grade: 11,
+        classYear: nextYear,
         reuseAthleteId: null,
         jerseyNumber: 7,
       },

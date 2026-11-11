@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { athlete, game, rosterEntry, team } from "@/schema";
 import { gameStatCrossCountry } from "@/schema/stats/cross-country";
@@ -130,7 +130,11 @@ async function selectInvasionRows(teamId: string, athleteId: string) {
     .from(gameStatInvasion)
     .innerJoin(game, eq(gameStatInvasion.gameId, game.id))
     .where(
-      and(eq(game.teamId, teamId), eq(gameStatInvasion.athleteId, athleteId)),
+      and(
+        eq(game.teamId, teamId),
+        eq(gameStatInvasion.athleteId, athleteId),
+        isNull(game.deletedAt),
+      ),
     );
 }
 
@@ -146,7 +150,11 @@ async function selectVolleyballRows(teamId: string, athleteId: string) {
     .from(gameStatVolleyball)
     .innerJoin(game, eq(gameStatVolleyball.gameId, game.id))
     .where(
-      and(eq(game.teamId, teamId), eq(gameStatVolleyball.athleteId, athleteId)),
+      and(
+        eq(game.teamId, teamId),
+        eq(gameStatVolleyball.athleteId, athleteId),
+        isNull(game.deletedAt),
+      ),
     );
 }
 
@@ -163,7 +171,11 @@ async function selectDiamondRows(teamId: string, athleteId: string) {
     .from(gameStatDiamond)
     .innerJoin(game, eq(gameStatDiamond.gameId, game.id))
     .where(
-      and(eq(game.teamId, teamId), eq(gameStatDiamond.athleteId, athleteId)),
+      and(
+        eq(game.teamId, teamId),
+        eq(gameStatDiamond.athleteId, athleteId),
+        isNull(game.deletedAt),
+      ),
     );
 }
 
@@ -177,7 +189,11 @@ async function selectRugbyRows(teamId: string, athleteId: string) {
     .from(gameStatRugby)
     .innerJoin(game, eq(gameStatRugby.gameId, game.id))
     .where(
-      and(eq(game.teamId, teamId), eq(gameStatRugby.athleteId, athleteId)),
+      and(
+        eq(game.teamId, teamId),
+        eq(gameStatRugby.athleteId, athleteId),
+        isNull(game.deletedAt),
+      ),
     );
 }
 
@@ -185,7 +201,7 @@ async function selectCrossCountryLog(
   teamId: string,
   athleteId: string,
 ): Promise<SeasonLogEntry[]> {
-  return db
+  const rows = await db
     .select({
       gameId: game.id,
       opponent: game.opponent,
@@ -199,8 +215,11 @@ async function selectCrossCountryLog(
       and(
         eq(game.teamId, teamId),
         eq(gameStatCrossCountry.athleteId, athleteId),
+        isNull(game.deletedAt),
       ),
     );
+  // Always a time — same reasoning as selectSwimmingLog above.
+  return rows.map((r) => ({ ...r, resultType: "time" as const }));
 }
 
 async function selectTrackFieldLog(
@@ -220,7 +239,11 @@ async function selectTrackFieldLog(
     .from(gameStatTrackField)
     .innerJoin(game, eq(gameStatTrackField.gameId, game.id))
     .where(
-      and(eq(game.teamId, teamId), eq(gameStatTrackField.athleteId, athleteId)),
+      and(
+        eq(game.teamId, teamId),
+        eq(gameStatTrackField.athleteId, athleteId),
+        isNull(game.deletedAt),
+      ),
     );
 }
 
@@ -228,7 +251,7 @@ async function selectSwimmingLog(
   teamId: string,
   athleteId: string,
 ): Promise<SeasonLogEntry[]> {
-  return db
+  const rows = await db
     .select({
       gameId: game.id,
       opponent: game.opponent,
@@ -240,8 +263,16 @@ async function selectSwimmingLog(
     .from(gameStatSwimming)
     .innerJoin(game, eq(gameStatSwimming.gameId, game.id))
     .where(
-      and(eq(game.teamId, teamId), eq(gameStatSwimming.athleteId, athleteId)),
+      and(
+        eq(game.teamId, teamId),
+        eq(gameStatSwimming.athleteId, athleteId),
+        isNull(game.deletedAt),
+      ),
     );
+  // Always a time (unlike track, which mixes time/distance events) —
+  // synthesized since the column itself carries no resultType
+  // (003-v3-roadmap/design-overhaul FR-010).
+  return rows.map((r) => ({ ...r, resultType: "time" as const }));
 }
 
 async function selectDivingLog(
@@ -260,7 +291,11 @@ async function selectDivingLog(
     .from(gameStatDiving)
     .innerJoin(game, eq(gameStatDiving.gameId, game.id))
     .where(
-      and(eq(game.teamId, teamId), eq(gameStatDiving.athleteId, athleteId)),
+      and(
+        eq(game.teamId, teamId),
+        eq(gameStatDiving.athleteId, athleteId),
+        isNull(game.deletedAt),
+      ),
     );
 }
 
@@ -274,7 +309,11 @@ async function selectTennisRows(teamId: string, athleteId: string) {
     .from(gameStatTennis)
     .innerJoin(game, eq(gameStatTennis.gameId, game.id))
     .where(
-      and(eq(game.teamId, teamId), eq(gameStatTennis.athleteId, athleteId)),
+      and(
+        eq(game.teamId, teamId),
+        eq(gameStatTennis.athleteId, athleteId),
+        isNull(game.deletedAt),
+      ),
     );
 }
 
@@ -387,7 +426,7 @@ export async function getAthleteSeasonRollup(
     const gamesForTeam = await db
       .select({ status: game.gameStatus, date: game.date })
       .from(game)
-      .where(eq(game.teamId, row.teamId));
+      .where(and(eq(game.teamId, row.teamId), isNull(game.deletedAt)));
     const { summary, gamesRecorded } = await summarizeShapeForAthlete(
       shape,
       row.teamId,

@@ -19,7 +19,7 @@ export default async function EntryPage({
       <header className="border-b-2 border-maroon bg-navy px-4 py-3 text-white">
         <Logo size={32} />
       </header>
-      <main className="mx-auto max-w-lg space-y-4 px-4 py-6">
+      <main className="mx-auto max-w-4xl space-y-4 px-4 py-6">
         <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
           <h1 className="athletic-title text-xl font-bold text-navy">
             Enter stats vs. {data.opponent}
@@ -29,6 +29,7 @@ export default async function EntryPage({
         <EntryForm
           gameId={data.gameId}
           shape={data.shape}
+          sport={data.sport}
           roster={data.roster}
         />
       </main>

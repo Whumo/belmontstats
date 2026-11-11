@@ -7,9 +7,15 @@ import { FLAT_SHAPE_FIELDS } from "./field-descriptors";
 import { FlatAthleteFields } from "./flat-athlete-fields";
 import { EventFields, emptyEvent, type EventEntry } from "./event-fields";
 
+import { InvasionEntryForm } from "./invasion-entry-form";
+import { DiamondEntryForm } from "./diamond-entry-form";
+import { VolleyballEntryForm } from "./volleyball-entry-form";
+import { TennisEntryForm } from "./tennis-entry-form";
+
 export interface EntryFormProps {
   gameId: string;
   shape: StatShape;
+  sport?: string;
   roster: EntryPageAthlete[];
 }
 
@@ -25,7 +31,7 @@ const INPUT_LG =
 const PRIMARY_BUTTON =
   "font-display min-h-12 rounded-lg bg-maroon px-6 text-xs font-semibold tracking-widest text-white uppercase shadow-md transition hover:bg-maroon-light disabled:opacity-50";
 
-export function EntryForm({ gameId, shape, roster }: EntryFormProps) {
+export function EntryForm({ gameId, shape, sport = "soccer", roster }: EntryFormProps) {
   const [pin, setPin] = useState("");
   const [contributorName, setContributorName] = useState("");
   const [flatState, setFlatState] = useState<FlatState>({});
@@ -60,6 +66,23 @@ export function EntryForm({ gameId, shape, roster }: EntryFormProps) {
       setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
       setCheckingPin(false);
+    }
+  }
+
+  async function handleDirectSubmit(stats: { athleteId: string; statFields: unknown }[]) {
+    setError(null);
+    setSubmitting(true);
+    try {
+      const result = await submitWithRetry(gameId, {
+        pin,
+        contributorName,
+        stats,
+      });
+      setSuccess({ gameStatus: result.gameStatus });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong");
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -132,6 +155,66 @@ export function EntryForm({ gameId, shape, roster }: EntryFormProps) {
     );
   }
 
+  // Redesigned Form Routings
+  if (shape === "invasion") {
+    return (
+      <InvasionEntryForm
+        gameId={gameId}
+        sport={sport}
+        roster={roster}
+        pin={pin}
+        contributorName={contributorName}
+        onContributorNameChange={setContributorName}
+        onSubmitStats={handleDirectSubmit}
+        submitting={submitting}
+        error={error}
+      />
+    );
+  }
+
+  if (shape === "diamond") {
+    return (
+      <DiamondEntryForm
+        gameId={gameId}
+        roster={roster}
+        contributorName={contributorName}
+        onContributorNameChange={setContributorName}
+        onSubmitStats={handleDirectSubmit}
+        submitting={submitting}
+        error={error}
+      />
+    );
+  }
+
+  if (shape === "volleyball") {
+    return (
+      <VolleyballEntryForm
+        gameId={gameId}
+        roster={roster}
+        contributorName={contributorName}
+        onContributorNameChange={setContributorName}
+        onSubmitStats={handleDirectSubmit}
+        submitting={submitting}
+        error={error}
+      />
+    );
+  }
+
+  if (shape === "tennis") {
+    return (
+      <TennisEntryForm
+        gameId={gameId}
+        roster={roster}
+        contributorName={contributorName}
+        onContributorNameChange={setContributorName}
+        onSubmitStats={handleDirectSubmit}
+        submitting={submitting}
+        error={error}
+      />
+    );
+  }
+
+  // Fallback for Meet & Legacy Sports (trackAndField, swimming, diving, rugby, crossCountry)
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className={`${CARD} space-y-4`}>
@@ -150,6 +233,7 @@ export function EntryForm({ gameId, shape, roster }: EntryFormProps) {
       {roster.map((a) => (
         <fieldset key={a.id} className={`${CARD} space-y-3`}>
           <legend className="font-display px-1 text-sm font-semibold tracking-wide text-navy uppercase">
+            {a.jerseyNumber != null ? `#${a.jerseyNumber} ` : ""}
             {a.firstName} {a.lastName}
           </legend>
           {isEventShape ? (

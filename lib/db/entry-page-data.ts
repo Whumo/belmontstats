@@ -12,6 +12,7 @@ export interface EntryPageAthlete {
   id: string;
   firstName: string;
   lastName: string;
+  jerseyNumber: number | null;
 }
 
 export interface EntryPageData {
@@ -68,6 +69,7 @@ export async function getEntryPageData(
       id: athlete.id,
       firstName: athlete.firstName,
       lastName: athlete.lastName,
+      jerseyNumber: rosterEntry.jerseyNumber,
     })
     .from(rosterEntry)
     .innerJoin(athlete, eq(rosterEntry.athleteId, athlete.id))

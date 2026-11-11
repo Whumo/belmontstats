@@ -35,12 +35,11 @@ describe("getEffectiveGameStatus", () => {
     );
   });
 
-  // T012: field hockey never gets a box score (FR-006/FR-018) — a
-  // past-date scheduled game computes to final_score_only, not
-  // awaiting_stats ("stats pending" would be a lie for this sport).
-  it("computes final_score_only for a past-date scheduled field-hockey game", () => {
+  // In V3, field hockey has been enabled as an enterable invasion sport — a
+  // past-date scheduled game computes to awaiting_stats.
+  it("computes awaiting_stats for a past-date scheduled field-hockey game", () => {
     expect(getEffectiveGameStatus("scheduled", PAST_DATE, "field_hockey")).toBe(
-      "final_score_only",
+      "awaiting_stats",
     );
   });
 

@@ -39,11 +39,11 @@ The V3 roadmap overhaul delivers:
 ## Milestones
 | # | Name | Scope | Dependencies | Status |
 |---|------|-------|-------------|--------|
-| M1 | Environment & Commit (R1 & R2) | Install Git, commit 177 uncommitted files, verify duplicate athlete merge script | none | PLANNED |
-| M2 | Roster & Sport Config (R3 Foundation) | Enable field hockey entry, expose jersey numbers in entry page data | none | PLANNED |
-| M3 | Invasion Stat-Entry & Shot Chart (R3) | Accordions, goalkeeper toggle, PIM, SVG shot chart, derived stats, auto-tallies | M2 | PLANNED |
-| M4 | Diamond, Volleyball, Tennis Forms (R3) | Sport-specific entry forms for diamond, volleyball, and tennis | none | PLANNED |
-| M5 | Quality Assurance & Clean Working Tree | Unit tests for new components, typecheck, lint, clean git commit | M1, M3, M4 | PLANNED |
+| M1 | Environment & Commit (R1 & R2) | Install Git, commit 177 uncommitted files, verify duplicate athlete merge script | none | DONE |
+| M2 | Roster & Sport Config (R3 Foundation) | Enable field hockey entry, expose jersey numbers in entry page data | none | DONE |
+| M3 | Invasion Stat-Entry & Shot Chart (R3) | Accordions, goalkeeper toggle, PIM, SVG shot chart, derived stats, auto-tallies | M2 | DONE |
+| M4 | Diamond, Volleyball, Tennis Forms (R3) | Sport-specific entry forms for diamond, volleyball, and tennis | none | DONE |
+| M5 | Quality Assurance & Clean Working Tree | Unit tests for new components, typecheck, lint, clean git commit | M1, M3, M4 | DONE |
 
 ## Interface Contracts
 ### `app/entry/[gameId]/entry-form.tsx` ↔ Sport Family Components

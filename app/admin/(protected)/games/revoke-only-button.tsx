@@ -65,8 +65,8 @@ export function RevokeOnlyButton({
           Revoke this PIN?
         </h2>
         <p className="mt-3 text-sm text-gray-600">
-          No new access code will be issued — the stats crew won&apos;t be
-          able to enter data for this game until an admin regenerates a
+          No new access code will be issued. The stats crew cannot
+          enter data for this game until an admin regenerates a
           PIN. This cannot be undone.
         </p>
         {error && (

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { hasValidAdminSession } from "@/lib/auth/admin-session";
 import { Logo } from "@/components/logo";
@@ -13,6 +14,7 @@ const ADMIN_NAV_LINKS: AdminNavLink[] = [
   { href: "/admin/games", label: "Games" },
   { href: "/admin/rosters", label: "Rosters" },
   { href: "/admin/sync", label: "Sync" },
+  { href: "/admin/traffic", label: "Traffic" },
   { href: "/admin/backfill-review", label: "Backfill Review" },
 ];
 
@@ -33,7 +35,13 @@ export default async function ProtectedAdminLayout({
     <>
       <header className="border-b-2 border-maroon bg-navy px-4 py-3 text-white">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-4">
-          <Logo size={32} />
+          <Link
+            href="/"
+            aria-label="Return to Belmont Stats home"
+            className="transition hover:opacity-90"
+          >
+            <Logo size={32} />
+          </Link>
           <AdminNav links={ADMIN_NAV_LINKS} logoutAction={logoutAction} />
         </div>
       </header>

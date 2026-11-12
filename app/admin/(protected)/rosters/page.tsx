@@ -71,7 +71,7 @@ export default async function RostersPage({
         <>
           <section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
             <h2 className="font-display text-sm font-semibold tracking-wider text-navy uppercase">
-              Add athletes — {formatSportLabel(selectedTeam.sport, selectedTeam.gender)}
+              Add athletes: {formatSportLabel(selectedTeam.sport, selectedTeam.gender)}
             </h2>
             <div className="mt-3">
               <RosterEntryPanel teamId={selectedTeam.teamId} />

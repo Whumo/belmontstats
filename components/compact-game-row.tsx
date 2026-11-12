@@ -3,10 +3,10 @@ import type { GameCardData } from "@/components/game-card";
 import { formatOpponentName } from "@/lib/game/labels";
 
 const RESULT_STYLE = {
-  win: "text-[#6B0F1A]",
-  loss: "text-[#475569]",
-  tie: "text-[#92400e]",
-  none: "text-gray-400",
+  win: "text-[#6B0F1A] dark:text-[#fca5a5]",
+  loss: "text-[#b91c1c] dark:text-[#f87171]",
+  tie: "text-[#92400e] dark:text-[#fcd34d]",
+  none: "text-gray-400 dark:text-gray-500",
 } as const;
 
 function resultLetter(

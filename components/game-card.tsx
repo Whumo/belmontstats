@@ -17,13 +17,16 @@ export interface GameCardData {
 
 /** FR-009: WCAG AA (4.5:1) contrast, values computed and verified in the source design review. */
 const RESULT_STYLE = {
-  win: "bg-[#fdf2f2] text-[#6B0F1A]",
-  loss: "bg-[#f1f5f9] text-[#475569]",
-  tie: "bg-[#fffbeb] text-[#92400e]",
-  none: "bg-surface-muted text-gray-500",
+  win: "bg-[#fdf2f2] text-[#6B0F1A] dark:bg-[#381014] dark:text-[#fca5a5]",
+  loss: "bg-[#fef2f2] text-[#b91c1c] dark:bg-[#450a0a] dark:text-[#f87171]",
+  tie: "bg-[#fffbeb] text-[#92400e] dark:bg-[#451a03] dark:text-[#fcd34d]",
+  none: "bg-surface-muted text-gray-500 dark:bg-surface-card dark:text-gray-400",
 } as const;
 
-function resultLetter(teamScore: number | null, opponentScore: number | null): {
+function resultLetter(
+  teamScore: number | null,
+  opponentScore: number | null,
+): {
   letter: string;
   kind: keyof typeof RESULT_STYLE;
 } {
@@ -73,7 +76,11 @@ export function GameCard({
       </Link>
       <div className="flex shrink-0 items-center gap-2">
         <StatusPill status={game.status} />
-        <EditGameButton gameId={game.gameId} status={game.status} sport={sport} />
+        <EditGameButton
+          gameId={game.gameId}
+          status={game.status}
+          sport={sport}
+        />
       </div>
     </li>
   );

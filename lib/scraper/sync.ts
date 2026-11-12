@@ -196,18 +196,35 @@ async function upsertGame(
     .where(eq(game.externalSourceId, externalGame.externalSourceId))
     .limit(1);
 
+  let existingGame = existing[0];
+  if (!existingGame) {
+    const duplicate = await db
+      .select({ id: game.id })
+      .from(game)
+      .where(
+        and(
+          eq(game.teamId, teamId),
+          eq(game.date, externalGame.date),
+          eq(game.opponent, externalGame.opponent),
+        ),
+      )
+      .limit(1);
+    existingGame = duplicate[0];
+  }
+
   const hasScore =
     externalGame.teamScore !== undefined &&
     externalGame.opponentScore !== undefined;
   const advanceToFinalScoreOnly = hasScore && NO_STAT_ENTRY_SPORTS.has(sport);
 
-  if (existing[0]) {
+  if (existingGame) {
     await db
       .update(game)
       .set({
         opponent: externalGame.opponent,
         date: externalGame.date,
         homeAway: externalGame.homeAway,
+        externalSourceId: externalGame.externalSourceId,
         // Never clears an already-recorded score: the source reporting a
         // result once and then omitting it later (e.g. a transient parse
         // gap) shouldn't erase real data.
@@ -219,7 +236,7 @@ async function upsertGame(
         }),
         ...(advanceToFinalScoreOnly && { gameStatus: "final_score_only" }),
       })
-      .where(eq(game.id, existing[0].id));
+      .where(eq(game.id, existingGame.id));
     return;
   }
 

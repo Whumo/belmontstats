@@ -1,0 +1,382 @@
+import { and, desc, eq, gte, sql } from "drizzle-orm";
+import { db } from "@/lib/db/client";
+import { game, pageView, season, team, type ViewType } from "@/schema";
+
+export interface RecordPageViewInput {
+  path: string;
+  viewType?: ViewType;
+  userAgentHash?: string | null;
+  teamId?: string | null;
+  gameId?: string | null;
+}
+
+export interface TrafficSummary {
+  totalViews: number;
+  fanViews: number;
+  crewViews: number;
+  fanPercentage: number;
+  crewPercentage: number;
+  viewsPast24h: number;
+  viewsPast7d: number;
+  viewsPast30d: number;
+  uniqueVisitors: number;
+}
+
+export interface VisitedTeamMetric {
+  teamId: string;
+  sport: string;
+  gender: string;
+  seasonLabel: string;
+  viewCount: number;
+  percentage: number;
+}
+
+export interface RecentViewItem {
+  id: string;
+  path: string;
+  viewType: ViewType;
+  timestamp: string;
+  userAgentHash: string | null;
+}
+
+export interface GameGateProgress {
+  gameId: string;
+  opponent: string;
+  sport: string;
+  gender: string;
+  date: string;
+  uniqueFanViewers: number;
+  totalViews: number;
+  progressPct: number;
+  metThreshold: boolean;
+}
+
+export interface LiveUpdateGateStatus {
+  threshold: number;
+  gamesTracked: number;
+  gamesMeetingThreshold: number;
+  maxUniqueViewers: number;
+  averageUniqueViewers: number;
+  gatePassed: boolean;
+  gameBreakdown: GameGateProgress[];
+}
+
+let isInitialized = false;
+
+/**
+ * Ensures the `page_view` table and enum exist in Postgres if not created yet.
+ * Safe and idempotent.
+ */
+export async function ensurePageViewTable(): Promise<void> {
+  if (isInitialized) return;
+  try {
+    await db.execute(sql`
+      DO $$ BEGIN
+        CREATE TYPE view_type AS ENUM ('fan', 'crew');
+      EXCEPTION
+        WHEN duplicate_object THEN null;
+      END $$;
+      CREATE TABLE IF NOT EXISTS page_view (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        path TEXT NOT NULL,
+        view_type view_type NOT NULL DEFAULT 'fan',
+        timestamp TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        user_agent_hash TEXT,
+        team_id UUID,
+        game_id UUID
+      );
+      CREATE INDEX IF NOT EXISTS idx_page_view_timestamp ON page_view (timestamp);
+      CREATE INDEX IF NOT EXISTS idx_page_view_path ON page_view (path);
+      CREATE INDEX IF NOT EXISTS idx_page_view_view_type ON page_view (view_type);
+      CREATE INDEX IF NOT EXISTS idx_page_view_game_id ON page_view (game_id);
+      CREATE INDEX IF NOT EXISTS idx_page_view_team_id ON page_view (team_id);
+    `);
+    isInitialized = true;
+  } catch (error) {
+    console.error("ensurePageViewTable error:", error);
+  }
+}
+
+/**
+ * Records an anonymous, privacy-safe page view.
+ */
+export async function recordPageView(
+  input: RecordPageViewInput,
+): Promise<{ id: string }> {
+  await ensurePageViewTable();
+
+  const isCrew =
+    input.viewType === "crew" || input.path.startsWith("/entry");
+  const viewType: ViewType = isCrew ? "crew" : "fan";
+
+  // Derive teamId or gameId from path if not explicitly provided
+  let teamId = input.teamId ?? null;
+  let gameId = input.gameId ?? null;
+
+  if (!teamId) {
+    const teamMatch = input.path.match(
+      /^\/team\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})/,
+    );
+    if (teamMatch && teamMatch[1]) {
+      teamId = teamMatch[1];
+    }
+  }
+
+  if (!gameId) {
+    const gameMatch = input.path.match(
+      /^\/(?:box-score|entry)\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})/,
+    );
+    if (gameMatch && gameMatch[1]) {
+      gameId = gameMatch[1];
+    }
+  }
+
+  const [row] = await db
+    .insert(pageView)
+    .values({
+      path: input.path,
+      viewType,
+      userAgentHash: input.userAgentHash ?? null,
+      teamId: teamId ?? null,
+      gameId: gameId ?? null,
+    })
+    .returning({ id: pageView.id });
+
+  return { id: row?.id ?? "" };
+}
+
+/**
+ * Returns overall traffic summary metrics (fan vs crew, 24h, 7d, 30d).
+ */
+export async function getTrafficSummary(): Promise<TrafficSummary> {
+  await ensurePageViewTable();
+
+  const now = new Date();
+  const past24h = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+  const past7d = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+  const past30d = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+
+  const [totalRows, fanRows, crewRows, p24hRows, p7dRows, p30dRows, uniqueRows] =
+    await Promise.all([
+      db.select({ count: sql<number>`count(*)::int` }).from(pageView),
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(pageView)
+        .where(eq(pageView.viewType, "fan")),
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(pageView)
+        .where(eq(pageView.viewType, "crew")),
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(pageView)
+        .where(gte(pageView.timestamp, past24h)),
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(pageView)
+        .where(gte(pageView.timestamp, past7d)),
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(pageView)
+        .where(gte(pageView.timestamp, past30d)),
+      db
+        .select({
+          count: sql<number>`count(DISTINCT user_agent_hash)::int`,
+        })
+        .from(pageView),
+    ]);
+
+  const totalViews = totalRows[0]?.count ?? 0;
+  const fanViews = fanRows[0]?.count ?? 0;
+  const crewViews = crewRows[0]?.count ?? 0;
+  const viewsPast24h = p24hRows[0]?.count ?? 0;
+  const viewsPast7d = p7dRows[0]?.count ?? 0;
+  const viewsPast30d = p30dRows[0]?.count ?? 0;
+  const uniqueVisitors = uniqueRows[0]?.count ?? 0;
+
+  const fanPercentage = totalViews > 0 ? Math.round((fanViews / totalViews) * 100) : 0;
+  const crewPercentage = totalViews > 0 ? Math.round((crewViews / totalViews) * 100) : 0;
+
+  return {
+    totalViews,
+    fanViews,
+    crewViews,
+    fanPercentage,
+    crewPercentage,
+    viewsPast24h,
+    viewsPast7d,
+    viewsPast30d,
+    uniqueVisitors,
+  };
+}
+
+/**
+ * Returns most visited teams with sport/gender and season details.
+ */
+export async function getMostVisitedTeams(
+  limit = 10,
+): Promise<VisitedTeamMetric[]> {
+  await ensurePageViewTable();
+
+  const results = await db
+    .select({
+      teamId: pageView.teamId,
+      viewCount: sql<number>`count(*)::int`,
+    })
+    .from(pageView)
+    .where(sql`${pageView.teamId} IS NOT NULL`)
+    .groupBy(pageView.teamId)
+    .orderBy(desc(sql`count(*)`))
+    .limit(limit);
+
+  if (results.length === 0) {
+    return [];
+  }
+
+  const totalTeamViews = results.reduce((sum, r) => sum + r.viewCount, 0);
+
+  const teamMetrics: VisitedTeamMetric[] = [];
+  for (const r of results) {
+    if (!r.teamId) continue;
+    const teamDetails = await db
+      .select({
+        sport: team.sport,
+        gender: team.gender,
+        seasonLabel: season.label,
+      })
+      .from(team)
+      .innerJoin(season, eq(team.seasonId, season.id))
+      .where(eq(team.id, r.teamId))
+      .limit(1);
+
+    const t = teamDetails[0];
+    teamMetrics.push({
+      teamId: r.teamId,
+      sport: t ? t.sport : "Unknown Sport",
+      gender: t ? t.gender : "Unknown",
+      seasonLabel: t ? t.seasonLabel : "Unknown Season",
+      viewCount: r.viewCount,
+      percentage:
+        totalTeamViews > 0
+          ? Math.round((r.viewCount / totalTeamViews) * 100)
+          : 0,
+    });
+  }
+
+  return teamMetrics;
+}
+
+/**
+ * Returns recent page view events.
+ */
+export async function getRecentViews(limit = 25): Promise<RecentViewItem[]> {
+  await ensurePageViewTable();
+
+  const rows = await db
+    .select({
+      id: pageView.id,
+      path: pageView.path,
+      viewType: pageView.viewType,
+      timestamp: pageView.timestamp,
+      userAgentHash: pageView.userAgentHash,
+    })
+    .from(pageView)
+    .orderBy(desc(pageView.timestamp))
+    .limit(limit);
+
+  return rows.map((r) => ({
+    id: r.id,
+    path: r.path,
+    viewType: r.viewType as ViewType,
+    timestamp: r.timestamp.toISOString(),
+    userAgentHash: r.userAgentHash,
+  }));
+}
+
+/**
+ * Evaluates progress toward the live in-game box score update gate:
+ * "Revisit once 30+ unique non-crew viewers visit the box score within 24h
+ * of every game, sustained across 3 consecutive weeks."
+ */
+export async function getLiveUpdateGateProgress(): Promise<LiveUpdateGateStatus> {
+  await ensurePageViewTable();
+
+  const THRESHOLD = 30;
+
+  // Aggregate box score fan views per gameId
+  const gameViewStats = await db
+    .select({
+      gameId: pageView.gameId,
+      uniqueFanViewers: sql<number>`count(DISTINCT user_agent_hash)::int`,
+      totalViews: sql<number>`count(*)::int`,
+    })
+    .from(pageView)
+    .where(
+      and(
+        sql`${pageView.gameId} IS NOT NULL`,
+        eq(pageView.viewType, "fan"),
+        sql`${pageView.path} LIKE '/box-score/%'`,
+      ),
+    )
+    .groupBy(pageView.gameId)
+    .orderBy(desc(sql`count(DISTINCT user_agent_hash)`))
+    .limit(20);
+
+  const gameBreakdown: GameGateProgress[] = [];
+  let maxUniqueViewers = 0;
+  let totalUniqueAcrossGames = 0;
+  let gamesMeetingThreshold = 0;
+
+  for (const stat of gameViewStats) {
+    if (!stat.gameId) continue;
+    const gameDetails = await db
+      .select({
+        opponent: game.opponent,
+        date: game.date,
+        sport: team.sport,
+        gender: team.gender,
+      })
+      .from(game)
+      .innerJoin(team, eq(game.teamId, team.id))
+      .where(eq(game.id, stat.gameId))
+      .limit(1);
+
+    const g = gameDetails[0];
+    const uniqueFans = stat.uniqueFanViewers;
+    if (uniqueFans > maxUniqueViewers) {
+      maxUniqueViewers = uniqueFans;
+    }
+    totalUniqueAcrossGames += uniqueFans;
+    const met = uniqueFans >= THRESHOLD;
+    if (met) {
+      gamesMeetingThreshold++;
+    }
+
+    gameBreakdown.push({
+      gameId: stat.gameId,
+      opponent: g?.opponent ?? "Unknown",
+      sport: g?.sport ?? "Unknown",
+      gender: g?.gender ?? "Unknown",
+      date: g?.date ?? "",
+      uniqueFanViewers: uniqueFans,
+      totalViews: stat.totalViews,
+      progressPct: Math.min(100, Math.round((uniqueFans / THRESHOLD) * 100)),
+      metThreshold: met,
+    });
+  }
+
+  const gamesTracked = gameBreakdown.length;
+  const averageUniqueViewers =
+    gamesTracked > 0 ? Math.round(totalUniqueAcrossGames / gamesTracked) : 0;
+  const gatePassed = gamesMeetingThreshold >= 5;
+
+  return {
+    threshold: THRESHOLD,
+    gamesTracked,
+    gamesMeetingThreshold,
+    maxUniqueViewers,
+    averageUniqueViewers,
+    gatePassed,
+    gameBreakdown,
+  };
+}

@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { formatDuration, formatOpponentName } from "@/lib/game/labels";
+import {
+  computeTeamRecord,
+  formatDistance,
+  formatDuration,
+  formatOpponentName,
+  formatStatValue,
+  formatTeamRecord,
+} from "@/lib/game/labels";
 
 describe("formatOpponentName", () => {
   it("suppresses the home state's suffix", () => {
@@ -34,5 +41,68 @@ describe("formatDuration", () => {
 
   it("pads sub-10 seconds with a leading zero", () => {
     expect(formatDuration(65)).toBe("1:05.00");
+  });
+});
+
+describe("computeTeamRecord / formatTeamRecord", () => {
+  it("counts wins, losses, ties and skips unplayed games", () => {
+    const record = computeTeamRecord([
+      { teamScore: 3, opponentScore: 1 },
+      { teamScore: 0, opponentScore: 2 },
+      { teamScore: 1, opponentScore: 1 },
+      { teamScore: null, opponentScore: null },
+    ]);
+    expect(record).toEqual({ wins: 1, losses: 1, ties: 1 });
+    expect(formatTeamRecord(record)).toBe("1-1-1");
+  });
+
+  it("omits ties when there are none", () => {
+    const record = computeTeamRecord([
+      { teamScore: 4, opponentScore: 0 },
+      { teamScore: 2, opponentScore: 1 },
+    ]);
+    expect(formatTeamRecord(record)).toBe("2-0");
+  });
+
+  it("returns 0-0 when no games have scores", () => {
+    expect(formatTeamRecord(computeTeamRecord([]))).toBe("0-0");
+  });
+});
+
+describe("formatDistance", () => {
+  it("rounds decimal marks to 2 decimal places", () => {
+    expect(formatDistance(21.5625)).toBe("21.56");
+  });
+
+  it("pads single decimal digits with trailing zero", () => {
+    expect(formatDistance(18.1)).toBe("18.10");
+  });
+
+  it("formats integers to 2 decimal places", () => {
+    expect(formatDistance(6)).toBe("6.00");
+  });
+
+  it("handles zero correctly", () => {
+    expect(formatDistance(0)).toBe("0.00");
+  });
+
+  it("rounds up when appropriate", () => {
+    expect(formatDistance(15.996)).toBe("16.00");
+  });
+});
+
+describe("formatStatValue", () => {
+  it("formats time values via formatDuration", () => {
+    expect(formatStatValue(65, "time")).toBe("1:05.00");
+    expect(formatStatValue(45.67, "time")).toBe("0:45.67");
+  });
+
+  it("formats distance values via formatDistance", () => {
+    expect(formatStatValue(21.5625, "distance")).toBe("21.56");
+    expect(formatStatValue(18.1, "distance")).toBe("18.10");
+  });
+
+  it("defaults to distance formatting when resultType is omitted", () => {
+    expect(formatStatValue(6)).toBe("6.00");
   });
 });

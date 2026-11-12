@@ -38,7 +38,7 @@ export function SyncTriggerButton({
         throw new Error(body.message ?? "Something went wrong");
       }
       setState("success");
-      setMessage(`Synced — ${body.resultsUpdated} result(s) updated.`);
+      setMessage(`Synced: ${body.resultsUpdated} result(s) updated.`);
       // "Last successful sync" (and the stale-sync warning banner) are
       // rendered server-side from sync_status — without this they'd keep
       // showing the pre-sync date until the admin manually reloads,

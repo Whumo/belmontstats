@@ -1,13 +1,20 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Calendar, ClipboardList } from "lucide-react";
+import { schoolConfig } from "@/config/school.config";
 import {
   getTeamSchedule,
   getTeamSeasonHistory,
   type TeamScheduleGame,
 } from "@/lib/db/public-reads";
-import { formatOpponentName, formatSportLabel } from "@/lib/game/labels";
+import {
+  computeTeamRecord,
+  formatOpponentName,
+  formatSportLabel,
+  formatTeamRecord,
+} from "@/lib/game/labels";
 import { Avatar } from "@/components/avatar";
+import { SportIconBadge } from "@/components/sport-icon-badge";
 import { SeasonSelect } from "./season-select";
 import { ScheduleSection } from "./schedule-section";
 
@@ -44,6 +51,22 @@ function buildSchedulePreview(games: TeamScheduleGame[]): TeamScheduleGame[] {
   return [...withinWindow].sort(byDateDescending);
 }
 
+function getTeamHeaderImage(sport: string, gender: string): string {
+  if (sport === "soccer" && gender === "boys") {
+    return "/images/teams/soccer-boys-header.jpg";
+  }
+  if (sport === "soccer" && gender === "girls") {
+    return "/images/teams/soccer-girls-header.jpg";
+  }
+  if ((sport === "track" || sport === "outdoor_track") && gender === "boys") {
+    return "/images/teams/track-boys-header.jpg";
+  }
+  if ((sport === "track" || sport === "outdoor_track") && gender === "girls") {
+    return "/images/teams/track-girls-header.jpg";
+  }
+  return "/images/team-banner-placeholder.svg";
+}
+
 export default async function TeamPage({
   params,
   searchParams,
@@ -65,21 +88,66 @@ export default async function TeamPage({
     teamId: h.teamId,
     seasonLabel: h.seasonLabel,
   }));
+  const currentSeason = history.find((h) => h.teamId === effectiveTeamId);
+  const record = computeTeamRecord(data.games);
+  const recordLabel = formatTeamRecord(record);
 
   const highlight = mostRecentOrNext(data.games);
   const previewGames = buildSchedulePreview(data.games);
   const allGamesDescending = [...data.games].sort(byDateDescending);
+  const headerBgImage = getTeamHeaderImage(data.sport, data.gender);
 
   return (
     <main className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="athletic-title text-2xl font-bold text-navy md:text-3xl">
-          {formatSportLabel(data.sport, data.gender)}
-        </h1>
-        {seasonOptions.length > 1 && (
-          <SeasonSelect options={seasonOptions} currentTeamId={effectiveTeamId} />
-        )}
-      </div>
+      {/* Team review banner: name, gender-tinted sport icon, real or placeholder background image, and season record. */}
+      <header
+        aria-label="Team review"
+        className="relative overflow-hidden rounded-3xl border border-navy/20 bg-navy bg-cover bg-center text-white shadow-md"
+        style={{
+          backgroundImage: `url('${headerBgImage}')`,
+        }}
+      >
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-r from-navy/90 via-navy/80 to-maroon/75"
+        />
+        <div className="relative flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:justify-between md:p-8">
+          <div className="flex min-w-0 items-center gap-4">
+            <SportIconBadge
+              sport={data.sport}
+              gender={data.gender}
+              size="lg"
+              className="shadow-sm"
+            />
+            <div className="min-w-0">
+              <p className="font-mono text-xs font-semibold tracking-widest text-amber uppercase">
+                {schoolConfig.name} {schoolConfig.mascot}
+                {currentSeason ? ` · ${currentSeason.seasonLabel}` : ""}
+              </p>
+              <h1 className="athletic-title mt-1 text-2xl font-bold text-white md:text-3xl">
+                {formatSportLabel(data.sport, data.gender)}
+              </h1>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="rounded-2xl border border-white/15 bg-white/10 px-4 py-2.5 backdrop-blur-xs">
+              <span className="block font-mono text-[10px] font-semibold tracking-widest text-gray-200 uppercase">
+                Record
+              </span>
+              <span className="font-mono text-2xl font-bold text-white">
+                {recordLabel}
+              </span>
+            </div>
+            {seasonOptions.length > 1 && (
+              <SeasonSelect
+                options={seasonOptions}
+                currentTeamId={effectiveTeamId}
+              />
+            )}
+          </div>
+        </div>
+      </header>
 
       {/* FR-001: most recent result or next game, above the fold, no scrolling needed. */}
       <section className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
@@ -89,9 +157,11 @@ export default async function TeamPage({
             className="flex items-center justify-between gap-3 text-sm hover:underline"
           >
             <span className="font-semibold text-navy">
-              vs. {formatOpponentName(highlight.opponent)} ({highlight.homeAway})
+              vs. {formatOpponentName(highlight.opponent)} ({highlight.homeAway}
+              )
             </span>
-            {highlight.teamScore !== null && highlight.opponentScore !== null ? (
+            {highlight.teamScore !== null &&
+            highlight.opponentScore !== null ? (
               <span className="font-mono font-bold text-maroon">
                 {highlight.teamScore}-{highlight.opponentScore}
               </span>

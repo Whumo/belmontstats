@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db/client";
-import { contributionRecord, season, team } from "@/schema";
+import { contributionRecord, game, season, team } from "@/schema";
 import { buildSessionCookieValue } from "@/lib/auth/admin-session";
 import { POST as createGameRoute } from "@/app/api/admin/games/route";
 import { resetDb } from "../helpers/db";
@@ -69,6 +69,33 @@ describe("POST /api/admin/games", () => {
       .from(contributionRecord)
       .where(eq(contributionRecord.gameId, body.gameId));
     expect(records.some((r) => r.action === "create")).toBe(true);
+  });
+
+  it("creates an event/meet with eventName, startTime, and dual scores", async () => {
+    const teamId = await seedTeam();
+    const response = await createGame(
+      {
+        teamId,
+        eventName: "Belmont Invitational",
+        opponent: "Reggie Lewis Center",
+        date: "2026-10-25",
+        startTime: "9:30 AM",
+        homeAway: "home",
+        teamScore: 65,
+        opponentScore: 50,
+      },
+      buildSessionCookieValue(),
+    );
+    expect(response.status).toBe(201);
+    const body = await response.json();
+    expect(body.gameId).toBeTruthy();
+
+    const [row] = await db.select().from(game).where(eq(game.id, body.gameId));
+    expect(row?.eventName).toBe("Belmont Invitational");
+    expect(row?.opponent).toBe("Reggie Lewis Center");
+    expect(row?.startTime).toBe("9:30 AM");
+    expect(row?.teamScore).toBe(65);
+    expect(row?.opponentScore).toBe(50);
   });
 
   it("rejects an exact duplicate (team, date, opponent) with 409 (FR-009)", async () => {

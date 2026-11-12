@@ -13,21 +13,53 @@ interface EditGameBody {
   opponent?: string;
   date?: string;
   homeAway?: "home" | "away";
+  teamScore?: number | null;
+  opponentScore?: number | null;
+  startTime?: string | null;
+  eventName?: string | null;
 }
 
 function parseBody(body: unknown): EditGameBody | null {
   if (typeof body !== "object" || body === null) {
     return null;
   }
-  const { opponent, date, homeAway } = body as Record<string, unknown>;
+  const {
+    opponent,
+    date,
+    homeAway,
+    teamScore,
+    opponentScore,
+    startTime,
+    eventName,
+  } = body as Record<string, unknown>;
   if (
     (opponent !== undefined && typeof opponent !== "string") ||
     (date !== undefined && typeof date !== "string") ||
-    (homeAway !== undefined && homeAway !== "home" && homeAway !== "away")
+    (homeAway !== undefined && homeAway !== "home" && homeAway !== "away") ||
+    (teamScore !== undefined &&
+      teamScore !== null &&
+      typeof teamScore !== "number") ||
+    (opponentScore !== undefined &&
+      opponentScore !== null &&
+      typeof opponentScore !== "number") ||
+    (startTime !== undefined &&
+      startTime !== null &&
+      typeof startTime !== "string") ||
+    (eventName !== undefined &&
+      eventName !== null &&
+      typeof eventName !== "string")
   ) {
     return null;
   }
-  return { opponent, date, homeAway } as EditGameBody;
+  return {
+    opponent,
+    date,
+    homeAway,
+    teamScore,
+    opponentScore,
+    startTime,
+    eventName,
+  } as EditGameBody;
 }
 
 /** Thin per ARCH-001 (contracts/game-edit-and-pin.md `PATCH /api/admin/games/[gameId]`). */

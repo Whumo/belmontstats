@@ -153,13 +153,13 @@ export const schoolConfig = {
     primary: "#0A1F44", // Belmont navy — structural/brand color (docs/v1/v1-design.md)
     secondary: "#6B0F1A", // Belmont maroon — accent/action color (docs/v1/v1-design.md)
   },
-  /**
-   * Static action-photo paths for the home page hero slideshow
-   * (docs/v1/v1-design.md "Photo mechanism") — public/ paths, e.g.
-   * "/team-photos/1.jpg". Empty until real photos are added; no code
-   * change needed to populate later, just add files + paths here.
-   */
-  heroImages: [] as string[],
+  heroImages: [
+    "/images/hero/hero-1.jpg",
+    "/images/hero/hero-2.jpg",
+    "/images/hero/hero-3.jpg",
+    "/images/hero/hero-4.jpg",
+    "/images/hero/hero-5.jpg",
+  ],
   sports: [
     // Phase 8 (T071): MaxPreps gives soccer separate boys/girls pages —
     // the base URL resolves to the boys team.

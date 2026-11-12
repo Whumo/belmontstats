@@ -53,16 +53,21 @@ export default async function SyncPage() {
         </section>
       )}
 
-      <section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
-        <h2 className="font-display text-sm font-semibold tracking-wider text-navy uppercase">
-          MaxPreps
-        </h2>
-        <p className="mt-1 text-sm text-gray-500">
-          Schedules and final scores — runs automatically every 6 hours; trigger
-          manually to pick up changes sooner.
-        </p>
-        <div className="mt-3">
-          <SyncTriggerButton source="maxpreps" label="MaxPreps" />
+      <section className="rounded-2xl border border-navy/20 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="font-display text-base font-semibold tracking-wider text-navy uppercase dark:text-white">
+              Schedule Scan
+            </h2>
+            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+              Scans all configured varsity sport schedules (MaxPreps, MileSplit) and updates upcoming
+              games and events across all teams without duplicate records. Runs automatically every 6 hours;
+              trigger on-demand to pick up changes immediately.
+            </p>
+          </div>
+        </div>
+        <div className="mt-4">
+          <SyncTriggerButton source="maxpreps" label="All Schedules" />
         </div>
       </section>
 

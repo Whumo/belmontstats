@@ -1,5 +1,5 @@
 import type { BoxScoreStats } from "@/lib/db/box-score-read";
-import { formatDuration } from "@/lib/game/labels";
+import { formatDistance, formatDuration } from "@/lib/game/labels";
 
 const TH =
   "p-3 text-left font-display text-xs font-semibold uppercase tracking-wider text-navy";
@@ -108,7 +108,7 @@ export function BoxScoreTable({ stats }: { stats: BoxScoreStats }) {
                     <td className={TD_NUM}>
                       {event.resultType === "time"
                         ? formatDuration(event.resultValue)
-                        : event.resultValue}
+                        : formatDistance(event.resultValue)}
                     </td>
                     <td className={`${TD} text-center`}>
                       {event.place ?? "—"}

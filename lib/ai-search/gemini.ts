@@ -82,18 +82,22 @@ export interface ToolConfig {
   execute: (name: string, args: Record<string, unknown>) => Promise<unknown>;
 }
 
+let latestInteractionId: string | null = null;
+
+export function getLastInteractionId(): string | null {
+  return latestInteractionId;
+}
+
 /**
- * Sends `prompt` to Gemini Flash-Lite and returns its raw text answer.
- * When `toolConfig` is provided, the model may call one or more of the
- * declared tools before answering — this function executes each call via
- * `toolConfig.execute()` and feeds the result back (research.md #1),
- * looping up to MAX_TOOL_ROUNDS times.
+ * Executes a Gemini request with support for multi-turn interactions
+ * via `previousInteractionId` and tool round-trips.
  */
-export async function askGemini(
+export async function askGeminiWithInteraction(
   prompt: string,
   systemInstruction: string,
   toolConfig?: ToolConfig,
-): Promise<string> {
+  previousInteractionId?: string | null,
+): Promise<{ text: string; interactionId: string | null }> {
   const model = getClient();
   const tools = toolConfig?.definitions.map((d) => ({
     type: "function" as const,
@@ -104,21 +108,46 @@ export async function askGemini(
 
   let interaction;
   try {
-    interaction = await model.interactions.create({
+    const params: {
+      model: string;
+      input: string;
+      system_instruction: string;
+      tools?: typeof tools;
+      previous_interaction_id?: string;
+    } = {
       model: MODEL,
       input: prompt,
       system_instruction: systemInstruction,
       tools,
-    });
+    };
+    if (previousInteractionId) {
+      params.previous_interaction_id = previousInteractionId;
+    }
+    interaction = await model.interactions.create(params);
   } catch {
-    throw new AISearchUnavailableError();
+    // If a multi-turn previous interaction ID expired or failed, retry fresh without it
+    if (previousInteractionId) {
+      try {
+        interaction = await model.interactions.create({
+          model: MODEL,
+          input: prompt,
+          system_instruction: systemInstruction,
+          tools,
+        });
+      } catch {
+        throw new AISearchUnavailableError();
+      }
+    } else {
+      throw new AISearchUnavailableError();
+    }
   }
 
   for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
     const steps: unknown[] = interaction.steps;
     const text = extractModelOutputText(steps);
     if (text !== null) {
-      return text;
+      latestInteractionId = interaction.id ?? null;
+      return { text, interactionId: interaction.id ?? null };
     }
 
     const callSteps = steps.filter(isFunctionCallStep);
@@ -152,4 +181,27 @@ export async function askGemini(
   }
 
   throw new AISearchUnavailableError();
+}
+
+/**
+ * Sends `prompt` to Gemini Flash-Lite and returns its raw text answer.
+ * When `toolConfig` is provided, the model may call one or more of the
+ * declared tools before answering — this function executes each call via
+ * `toolConfig.execute()` and feeds the result back (research.md #1),
+ * looping up to MAX_TOOL_ROUNDS times.
+ * Supports multi-turn interaction chaining via optional `previousInteractionId`.
+ */
+export async function askGemini(
+  prompt: string,
+  systemInstruction: string,
+  toolConfig?: ToolConfig,
+  previousInteractionId?: string | null,
+): Promise<string> {
+  const { text } = await askGeminiWithInteraction(
+    prompt,
+    systemInstruction,
+    toolConfig,
+    previousInteractionId,
+  );
+  return text;
 }

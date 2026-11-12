@@ -29,3 +29,4 @@ export * from "./search-cache";
 // anymore (StatShape no longer has "golf"/"wrestling").
 export * from "./stats/golf";
 export * from "./stats/wrestling";
+export * from "./page-view";

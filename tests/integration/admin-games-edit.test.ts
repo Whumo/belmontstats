@@ -76,6 +76,49 @@ describe("PATCH /api/admin/games/[gameId]", () => {
     expect(row?.opponent).toBe("Original Opponent");
   });
 
+  it("updates teamScore, opponentScore, startTime, and eventName for dual-meet and event tracking", async () => {
+    const { gameId } = await seedGame({ sport: "track", gender: "boys" });
+
+    const response = await patchGame(
+      gameId,
+      {
+        eventName: "Middlesex League Championship",
+        startTime: "10:00 AM",
+        teamScore: 78,
+        opponentScore: 62,
+      },
+      buildSessionCookieValue(),
+    );
+    expect(response.status).toBe(200);
+
+    const [row] = await db.select().from(game).where(eq(game.id, gameId));
+    expect(row?.eventName).toBe("Middlesex League Championship");
+    expect(row?.startTime).toBe("10:00 AM");
+    expect(row?.teamScore).toBe(78);
+    expect(row?.opponentScore).toBe(62);
+  });
+
+  it("allows setting scores back to null", async () => {
+    const { gameId } = await seedGame({ sport: "track", gender: "girls" });
+
+    await patchGame(
+      gameId,
+      { teamScore: 50, opponentScore: 40 },
+      buildSessionCookieValue(),
+    );
+
+    const clearResponse = await patchGame(
+      gameId,
+      { teamScore: null, opponentScore: null },
+      buildSessionCookieValue(),
+    );
+    expect(clearResponse.status).toBe(200);
+
+    const [row] = await db.select().from(game).where(eq(game.id, gameId));
+    expect(row?.teamScore).toBeNull();
+    expect(row?.opponentScore).toBeNull();
+  });
+
   it("404s for a nonexistent game", async () => {
     const response = await patchGame(
       "00000000-0000-0000-0000-000000000000",

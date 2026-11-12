@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { Search, Shield } from "lucide-react";
+import { Info, Search, Shield } from "lucide-react";
 import { Logo } from "@/components/logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { AdminLink } from "./admin-link";
 
-/** Sticky nav per docs/v1/v1-design.md "Header/nav" — only links to pages that actually exist in v1. */
+/** Sticky nav per docs/1.1/v1-design.md "Header/nav" */
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-50 border-b-2 border-maroon bg-navy text-white shadow-xl">
@@ -26,6 +27,13 @@ export function SiteHeader() {
             Teams
           </Link>
           <Link
+            href="/about"
+            className="flex items-center gap-1.5 py-1 text-gray-300 transition hover:text-maroon-light"
+          >
+            <Info size={14} />
+            About
+          </Link>
+          <Link
             href="/search"
             className="flex items-center gap-1.5 py-1 text-gray-300 transition hover:text-maroon-light"
           >
@@ -33,6 +41,7 @@ export function SiteHeader() {
             Search
           </Link>
           <AdminLink />
+          <ThemeToggle />
         </nav>
       </div>
     </header>

@@ -20,7 +20,7 @@ export function RosterDashboardSection({
 
       {dashboard.needsRoster.length === 0 ? (
         <p className="mt-3 font-semibold text-green-700">
-          All teams have rosters — nothing needs attention.
+          All teams have rosters. Nothing needs attention.
         </p>
       ) : (
         <div className="mt-3">

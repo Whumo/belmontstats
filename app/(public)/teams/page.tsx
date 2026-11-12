@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { Shield } from "lucide-react";
 import {
   getAllTeams,
   type SeasonType,
   type TeamListing,
 } from "@/lib/db/public-reads";
 import { formatSportLabel } from "@/lib/game/labels";
+import { SportIconBadge } from "@/components/sport-icon-badge";
 
 export const revalidate = 300;
 
@@ -60,7 +60,7 @@ export default async function TeamsPage() {
                       href={`/team/${t.teamId}`}
                       className="flex items-center gap-3 rounded-xl p-3 transition hover:bg-gray-50"
                     >
-                      <Shield size={18} className="shrink-0 text-maroon" />
+                      <SportIconBadge sport={t.sport} gender={t.gender} />
                       <span className="font-semibold text-navy">
                         {formatSportLabel(t.sport, t.gender)}
                       </span>

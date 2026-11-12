@@ -14,11 +14,11 @@ describe("getBoxScoreMeta — status states", () => {
   });
 
   it("shows 'scheduled' for a future game", async () => {
-    // seedGame's default date (2026-09-20) is fixed in the future relative to this project's timeframe.
     const { gameId } = await seedGame({
       sport: "soccer",
       gender: "boys",
       gameStatus: "scheduled",
+      date: "2099-09-20",
     });
     const meta = await getBoxScoreMeta(gameId);
     expect(meta?.status).toBe("scheduled");

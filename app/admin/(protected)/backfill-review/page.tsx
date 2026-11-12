@@ -23,7 +23,7 @@ export default async function BackfillReviewPage() {
       </h1>
       <p className="text-sm text-gray-500">
         Athlete names a historical results backfill (MileSplit, SwimCloud) found
-        with no matching roster entry — confirm to create a real athlete and
+        with no matching roster entry. Confirm to create a real athlete and
         attach their results, or ignore.
       </p>
 

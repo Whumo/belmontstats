@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { Logo } from "@/components/logo";
 import { loginAction } from "./actions";
@@ -11,7 +12,13 @@ export default function AdminLoginPage() {
     <main className="flex min-h-screen items-center justify-center bg-navy px-4">
       <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-white p-8 shadow-xl">
         <div className="mb-6 flex justify-center text-navy">
-          <Logo size={44} />
+          <Link
+            href="/"
+            aria-label="Return to Belmont Stats home"
+            className="transition hover:opacity-90"
+          >
+            <Logo size={44} />
+          </Link>
         </div>
         <h1 className="athletic-title mb-4 text-center text-lg font-bold text-navy">
           Admin Login

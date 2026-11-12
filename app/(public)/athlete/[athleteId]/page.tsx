@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { getAthleteSeasonRollup } from "@/lib/rollup";
 import { formatSportLabel } from "@/lib/game/labels";
 import { Avatar } from "@/components/avatar";
+import { SportIconBadge } from "@/components/sport-icon-badge";
 import { SeasonSummary } from "./season-summary";
 
 export const revalidate = 300;
@@ -40,7 +41,8 @@ export default async function AthletePage({
             key={t.teamId}
             className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm"
           >
-            <h2 className="font-display text-lg font-semibold tracking-wider text-navy uppercase">
+            <h2 className="font-display flex items-center gap-2.5 text-lg font-semibold tracking-wider text-navy uppercase">
+              <SportIconBadge sport={t.sport} gender={t.gender} size="sm" />
               {formatSportLabel(t.sport, t.gender)}
             </h2>
             <p className="mt-1 font-mono text-xs font-bold text-maroon">

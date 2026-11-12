@@ -1,7 +1,8 @@
 @import url("https://fonts.googleapis.com/css2?family=Graduate&family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap");
 @import "tailwindcss";
 
-/* docs/v1/v1-design.md is the source of truth for these tokens — light mode only for v1. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Graduate", serif;
@@ -12,20 +13,43 @@
   --color-maroon: #6b0f1a;
   --color-maroon-light: #801625;
   --color-amber: #fbbf24;
-  --color-ink: #1e293b;
-  --color-surface: #ffffff;
-  --color-surface-muted: #f8fafc;
-  --color-border: #e2e8f0;
+  --color-gold: #f59e0b;
+
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-surface-card: var(--surface-card);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-border: var(--border);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
 }
 
 :root {
   color-scheme: light;
+  --surface: #ffffff;
+  --surface-muted: #f8fafc;
+  --surface-card: #ffffff;
+  --surface-elevated: #ffffff;
+  --border: #e2e8f0;
+  --ink: #0f172a;
+  --ink-muted: #64748b;
+}
+
+.dark {
+  color-scheme: dark;
+  --surface: #0a1120;
+  --surface-muted: #060b14;
+  --surface-card: #0f1d36;
+  --surface-elevated: #162a4d;
+  --border: #1e2e4a;
+  --ink: #f8fafc;
+  --ink-muted: #94a3b8;
 }
 
 @layer base {
   body {
-    background-color: var(--color-surface-muted);
-    color: var(--color-ink);
+    background-color: var(--surface-muted);
+    color: var(--ink);
     font-family: var(--font-sans);
   }
 
@@ -62,4 +86,65 @@
 .table-scroll {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
+}
+
+/* Dark mode semantic surface & text mappings */
+.dark body {
+  background-color: var(--surface-muted);
+  color: var(--ink);
+}
+
+.dark .bg-white {
+  background-color: var(--surface-card);
+  color: var(--ink);
+}
+
+.dark .bg-gray-50 {
+  background-color: var(--surface);
+}
+
+.dark .bg-gray-100 {
+  background-color: #162a4d;
+}
+
+.dark .border-gray-100,
+.dark .border-gray-200,
+.dark .border-gray-300 {
+  border-color: var(--border);
+}
+
+.dark .text-navy {
+  color: #f8fafc;
+}
+
+.dark .text-gray-900,
+.dark .text-gray-800,
+.dark .text-gray-700 {
+  color: #f1f5f9;
+}
+
+.dark .text-gray-600,
+.dark .text-gray-500 {
+  color: #94a3b8;
+}
+
+.dark .text-gray-400 {
+  color: #64748b;
+}
+
+.dark input,
+.dark select,
+.dark textarea {
+  background-color: var(--surface);
+  border-color: var(--border);
+  color: var(--ink);
+}
+
+.dark input::placeholder,
+.dark textarea::placeholder {
+  color: #64748b;
+}
+
+.dark .hover\:bg-gray-50:hover {
+  background-color: #162a4d;
 }

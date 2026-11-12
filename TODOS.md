@@ -7,9 +7,34 @@ Additional items from `/plan-ceo-review` (2026-09-09) on the Full-Season Data
 Rollout feature (spec 002), CEO plan:
 `~/.gstack/projects/hpapajani-Varsity_Sports_App/ceo-plans/2026-09-09-full-season-data-rollout.md`.
 
-v3 roadmap (2026-09-19), CEO plan: `docs/v3/v3-ceo-review.md`.
+1.3 alpha roadmap (2026-09-19), CEO plan: `docs/1.3-alpha/v3-ceo-review.md`.
 
-## Fixed — stray test data on boys soccer's public team page (v3 Step 1, 2026-09-19)
+## Done: Privacy-safe page-view tracking and admin traffic analytics (Release 1.3 alpha, 2026-11-12)
+
+**What:** Implemented privacy-safe `page_view` telemetry table (`schema/page-view.ts`), `POST /api/telemetry/view` ingestion endpoint with anonymous user-agent hashing (zero raw IPs/cookies stored), `<TelemetryBeacon />` client listener across all public and stat crew pages, and an `/admin/traffic` dashboard reporting total views, fan vs crew breakdown, most visited teams, recent views, and live-update gate progress (evaluating 30+ unique viewers per game). Added `/admin/traffic` to admin navigation.
+**Why:** Directly fulfills the prerequisite for evaluating the live in-game box score gate and provides real visibility into Belmont fan and stats crew engagement without third-party tracking scripts.
+**Depends on:** Nothing — done.
+
+## Done: User-friendly error message when database is unreachable (Release 1.3 alpha, 2026-11-12)
+
+**What:** Implemented connection error detection (`isDatabaseConnectionError`) in `lib/errors/index.ts` mapping PostgreSQL connection failures, network timeouts, and pool dropouts to HTTP 503 `ConnectionError` with the friendly message "We're having trouble loading this right now — please try again shortly". Added error boundaries across the entire application (`app/error.tsx`, `app/admin/error.tsx`, `app/entry/[gameId]/error.tsx`).
+**Why:** Prevents technical stack traces or generic 500 errors from greeting admins, fans, or volunteer stats crews on stadium cell connections during transient network dips.
+**Depends on:** Nothing — done.
+
+## Done: Animated transitions and Framer Motion integration (Release 1.3 alpha, 2026-11-12)
+
+**What:** Installed `framer-motion` and wired `AnimatePresence` photo crossfades into `HeroSlideshow` along with entrance animations (`MotionSection`, `MotionDiv`) across the home page sections and active team cards.
+**Why:** Elevates visual polish for Release 1.3 alpha / 1.0, replacing static/CSS-only transitions with smooth crossfades and subtle section entrance animations.
+**Depends on:** Nothing — done.
+
+## Done: Dedicated About page, lively home page, and Humanizer copy audit (Release 1.3 alpha, 2026-11-12)
+
+**What:** Created authentic `/about` page detailing student stats crew workflows, MaxPreps/MileSplit scraper syncs, project history, and league measurement standards. Upgraded the home page with live results scoreboard, upcoming schedule, active teams quick links, and audited all user-facing copy to comply with Humanizer rules (zero em dashes, natural voice, no AI tells).
+**Why:** Provides complete transparency to Belmont families, athletes, and alumni on how data is sourced, validated, and published.
+**Depends on:** Nothing — done.
+
+
+## Fixed — stray test data on boys soccer's public team page (1.3 alpha Step 1, 2026-09-19)
 
 **What:** A leftover "Test Season" (2020-01-01 to 2099-12-31) with one
 boys-soccer Team row, one "Test Opponent" game, and two `contribution_record`
@@ -19,7 +44,7 @@ no filtering for "current" season and sorts by `season.startDate` ascending
 — 2020 sorted first). Deleted all 4 rows directly; verified no other sport
 or team had similar contamination (checked for any `season.label` matching
 "Test" and any `athlete.firstName` matching "Test" — this was isolated).
-**Why:** Surfaced while investigating v3 backlog item 4.8 ("boys soccer
+**Why:** Surfaced while investigating 1.3 alpha backlog item 4.8 ("boys soccer
 needs backfilling") — the real 2025-26 season data was already correctly
 backfilled (20 games, verified via `scripts/backfill-maxpreps.ts`); the
 premise was wrong, the actual bug was this stray row.
@@ -29,13 +54,13 @@ database (see the shared dev/test DB note elsewhere in this file/memory).
 Not fixing that underlying risk here — just the resulting contamination.
 **Depends on:** Nothing — done.
 
-## Removed — image share feature (v3 Step 1, 2026-09-19)
+## Removed — image share feature (1.3 alpha Step 1, 2026-09-19)
 
 **What:** Deleted `lib/share-card/`, `share-card-button.tsx`,
 `share-image/route.ts`, and `tests/unit/share-card.test.ts` — the box
 score's "share as image" download feature. Removed the `<ShareCardButton>`
 usage from `app/(public)/box-score/[gameId]/page.tsx`.
-**Why:** Founder direction (v3 backlog item 4.6) — not used, cut for
+**Why:** Founder direction (1.3 alpha backlog item 4.6) — not used, cut for
 simplicity rather than maintained unused.
 **Salvageable if revisited:** the removed code generated a shareable PNG
 box-score card server-side (`share-image/route.ts`) — if a "share this
@@ -101,8 +126,9 @@ cherry-pick).
 **Gate:** Revisit once 30+ unique non-crew viewers visit the box score
 within 24h of every game, sustained across 3 consecutive weeks.
 
-## P2 — Basic page-view/visitor tracking
+## Completed (1.3 alpha) — Basic page-view/visitor tracking
 
+**Status:** Completed in Release 1.3 alpha (2026-11-12). See `schema/page-view.ts`, `lib/db/traffic.ts`, `app/api/telemetry/view/route.ts`, and `app/admin/(protected)/traffic/page.tsx`.
 **What:** Lightweight analytics distinguishing crew visits from fan visits
 to box score pages.
 **Why:** Required before the live-update gate above can actually be
@@ -113,9 +139,9 @@ from the original `/office-hours` diagnostic).
 (e.g. crew visits via the token-gated entry link vs. public page visits).
 **Context:** Surfaced during Section 2/CEO-plan review as a dependency of
 the live-update gate.
-**Effort:** S (human: ~1 day / CC: ~1-2 hrs).
+**Effort:** S (human: ~1 day / CC: ~1-2 hrs) — completed.
 **Priority:** P2
-**Depends on:** Nothing — can build alongside v1.
+**Depends on:** Nothing — completed.
 
 ## P3 — Fork upgrade-propagation strategy
 
@@ -162,16 +188,16 @@ near-term plan.
 **What:** Adopt `motion/react` (Framer Motion) for the hero slideshow
 crossfade, page transitions, and hover/interaction polish, matching the AI
 Studio prototype's animation feel.
-**Why:** Deferred during the `docs/v1/v1-design.md` visual-design pass — v1 ships
+**Why:** Deferred during the `docs/1.1/v1-design.md` visual-design pass — 1.1 ships
 the hero slideshow with a plain CSS `transition-opacity` crossfade instead,
 keeping the dependency surface minimal while the product is still
 validating demand.
 **Pros:** Meaningfully more polished feel on the hero slideshow and
 interactive elements; matches the prototype's fuller vision.
-**Cons:** New dependency + animation code for a v1 that doesn't need it
+**Cons:** New dependency + animation code for a 1.1 that doesn't need it
 functionally; real but low urgency compared to shipping the visual design
 itself.
-**Context:** Decided during the `docs/v1/v1-design.md` restyle session
+**Context:** Decided during the `docs/1.1/v1-design.md` restyle session
 (2026-09-07) — the design system explicitly documents this as deferred
 rather than silently dropped.
 **Effort:** S (human: ~1 day / CC: ~1-2 hrs) — swap `HeroSlideshow`'s CSS
@@ -262,7 +288,7 @@ minute per athlete; SC-008, bulk paste under a minute total) may already
 be sufficient on their own without added journey design.
 **Context:** Surfaced during `/plan-design-review` Pass 3 (User Journey
 & Emotional Arc, 2026-09-10) and explicitly declined for spec 002's
-initial scope — see `docs/v2/v2-design.md`'s "Deferred" section.
+initial scope — see `docs/1.2/v2-design.md`'s "Deferred" section.
 **Effort:** S (human: ~1-2 hrs / CC: ~20 min).
 **Priority:** P3
 **Depends on:** `/admin/rosters` (spec 002 FR-007, FR-021) shipping
@@ -284,8 +310,9 @@ athlete entity across teams) — these are the remaining, narrower edge cases.
 **Priority:** P3
 **Depends on:** Core athlete rollup feature (v1 scope) shipping first.
 
-## P2 — Boys ice hockey: HomeTeamsONLINE box-score scraping (new feature, spec TBD)
+## P2 — Boys ice hockey: HomeTeamsONLINE box-score scraping (Triaged for Post-1.0)
 
+**Triage Status:** Triaged and scheduled for Post-1.0 (Winter season focus). Markup inspection confirmed `belmonthighschoolhockey.com` publishes schedule and box scores. Recommended architecture: a dedicated `HomeTeamsOnlineSource` implementing `ExternalScheduleSource` with built-in rate-limiting and a custom cheerio/DOM parser for player point breakdowns (goals, assists, penalties).
 **What:** A 4th external stat source — `belmonthighschoolhockey.com`
 (HomeTeamsONLINE platform) — for boys ice hockey, scraping real per-game
 box scores (goals/assists per player per game) from its schedule/box-
@@ -312,15 +339,13 @@ Rollout) per founder direction 2026-09-10, to keep that feature's
 already-large scope (91 tasks, 4 review gates) stable — this should be
 its own `/speckit-specify` pass once 002 ships or reaches a clean
 checkpoint.
-**Effort:** Unestimated — needs its own spec/plan pass to size (a new
-scraper adapter + real markup inspection of the box-score pages).
+**Effort:** M (~1 day) — dedicated scraper adapter and game box-score parser.
 **Priority:** P2
-**Depends on:** Spec 002 (Full-Season Data Rollout) shipping first, per
-founder direction — avoid a second in-flight scraper-pipeline effort
-while 002's SwimCloud/MileSplit pipeline is still mid-implementation.
+**Depends on:** Release 1.0 ship.
 
-## P2 — User-friendly message when the database is unreachable
+## Completed (1.3 alpha) — User-friendly message when the database is unreachable
 
+**Status:** Completed in Release 1.3 alpha (2026-11-12).
 **What:** If the Postgres database can't be reached, show a clear
 failure message rather than a generic/raw error — e.g. "We're having
 trouble loading this right now (try checking your wifi)" or similar
@@ -328,27 +353,21 @@ phrasing, surfaced wherever a page/route actually hits this case.
 **Why:** Founder-requested (2026-09-10). `lib/errors/index.ts` already
 defines a `ConnectionError` class with a similar friendly message
 ("We're having trouble loading this right now — please try again
-shortly") but it is never actually thrown anywhere in the codebase —
-nothing currently catches a real DB connection failure (e.g. `postgres`
-client connection refused/timeout) and converts it to this error, so a
-genuine outage would currently surface a raw/unhandled error instead.
-**Pros:** Closes a real gap between an error class that already exists
-and the actual failure path that should trigger it; a clearer message
-than a generic error, especially for a non-technical admin at game time.
-**Cons:** Needs care about where to catch this (DB client init vs. every
-individual query) without swallowing other, unrelated errors.
-**Context:** Requested while working through 002's Human Review Gate 3
-approval; scoped as a follow-up rather than done inline mid-gate-review.
-**Effort:** S (human: ~30 min / CC: ~30-45 min) — wire real detection of
-a DB-connection-class error (not just any thrown error) into
-`toErrorResponse` (`lib/errors/index.ts`) and/or `lib/db/client.ts`, and
-decide the exact wording (the "try checking your wifi" framing is a
-suggestion, not final copy).
+shortly").
+**Implementation:** Implemented `isDatabaseConnectionError` in `lib/errors/index.ts`
+detecting connection refused, timeout, pool closed, and Postgres Class 08
+exceptions, transforming them into HTTP 503 `ConnectionError`. Added full
+error boundaries at root (`app/error.tsx`), admin (`app/admin/error.tsx`),
+and stat entry (`app/entry/[gameId]/error.tsx`).
 **Priority:** P2
-**Depends on:** Nothing — can be picked up any time.
+**Depends on:** Nothing — completed.
 
-## P1 — SwimCloud is Cloudflare-blocked: swim & dive has no working data path
+## P1 — SwimCloud is Cloudflare-blocked: swim & dive has no working data path (Triaged & Decision Analysis)
 
+**Triage Analysis & Recommended Path:**
+1. **Option A (Recommended for 1.3/1.0): Local Headless Browser Backfill CLI.** Build a local CLI script (`scripts/backfill-swimcloud-playwright.ts`) utilizing Playwright with realistic user-agent profile to pull historical and seasonal meet results for Belmont Girls/Boys Swim & Dive. Results are inserted directly into the database as dual/invitational meets without recurring vendor costs.
+2. **Option B (Future Automated Sync): Anti-Bot Proxy Gateway.** Evaluate proxy providers (e.g. ScraperAPI, ScrapingBee, or ZenRows) for automated cron-based weekly sync on Vercel.
+3. **Option C (Immediate Fallback): Admin Meet Score Entry.** Utilize the new dual-meet scoring and event creation features (`GameEditPanel`, `CreateEventDialog`) to allow admins to directly record swim & dive meet team scores and events.
 **What:** Unblock `lib/scraper/swimcloud-source.ts` (still a stub) and
 `scripts/backfill-swimcloud.ts` (never built, spec 002 User Story 9),
 both of which need real access to SwimCloud's pages.
@@ -364,32 +383,9 @@ theoretical: FR-031 already removes the manual crew-entry fallback for
 swim & dive (by design, since the sync was expected to work), so with
 the sync also blocked, swim & dive games (fall girls, winter boys) have
 **no way to get stats onto the site at all** right now.
-**Pros:** Any of the 3 options below fully restores swim & dive's
-intended data path (matching the other 3 auto-synced sports, which all
-work).
-**Cons:** Every option adds real cost/complexity beyond this app's
-current architecture:
-
-- A headless browser (e.g. Playwright) for the one-time historical
-  backfill only, run manually/locally rather than on Vercel — cheapest,
-  but only solves User Story 9 (the backfill), not the ongoing weekly
-  sync, which would still need to run automatically on Vercel and hit
-  the same wall.
-- A paid anti-bot-bypass service (e.g. ScrapingBee, ScraperAPI) —
-  solves both the backfill and the ongoing sync from Vercel, but adds
-  real recurring cost and a new external vendor dependency.
-- Keep accepting the gap — zero cost, but swim & dive stays
-  functionally broken indefinitely.
-  **Context:** Founder decision 2026-09-11, mid-Phase-11: accept the gap
-  for now rather than add new infrastructure/cost to unblock it
-  immediately. See `specs/002-full-season-data-rollout/spec.md`'s "Session
-  2026-09-11 (Phase 11 blocker)" Clarification and `tasks.md`'s Phase 11 /
-  Gate 4 notes for the full technical writeup.
-  **Effort:** Unestimated for the paid-service route (needs vendor
-  research + a small adapter rewrite); S-M (human: ~half day / CC: ~2-3
-  hrs) for the manual-Playwright-backfill-only route, which doesn't touch
-  the ongoing sync's architecture at all.
-  **Priority:** P1 (an entire sport, both its seasonal teams, currently
-  has no way to receive stats — not a cosmetic gap)
-  **Depends on:** A founder decision on which of the 3 options above to
-  take; nothing technical blocks starting once that's chosen.
+**Pros:** Any of the options above restores swim & dive's intended data path.
+**Cons:** Cloudflare JS challenge requires headless browser execution or proxying.
+**Context:** Triaged for Release 1.3 alpha / 1.0 with manual meet score entry enabled and Option A prioritized.
+**Effort:** S-M (~2-3 hrs for Playwright script).
+**Priority:** P1
+**Depends on:** Playwright backfill script execution.

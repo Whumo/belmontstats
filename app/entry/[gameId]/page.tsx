@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getEntryPageData } from "@/lib/db/entry-page-data";
 import { Logo } from "@/components/logo";
@@ -17,7 +18,13 @@ export default async function EntryPage({
   return (
     <>
       <header className="border-b-2 border-maroon bg-navy px-4 py-3 text-white">
-        <Logo size={32} />
+        <Link
+          href="/"
+          aria-label="Return to Belmont Stats home"
+          className="inline-flex transition hover:opacity-90"
+        >
+          <Logo size={32} />
+        </Link>
       </header>
       <main className="mx-auto max-w-4xl space-y-4 px-4 py-6">
         <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">

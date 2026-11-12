@@ -25,6 +25,10 @@ export interface AdminGameRow {
   homeAway: "home" | "away";
   gameStatus: GameStatus;
   pinStatus: "active" | "revoked";
+  teamScore?: number | null;
+  opponentScore?: number | null;
+  startTime?: string | null;
+  eventName?: string | null;
 }
 
 /** T062 (US6): admin games-by-status view (contracts/admin-auth.md `GET /admin/games`). */
@@ -38,6 +42,10 @@ export async function getAdminGamesList(): Promise<AdminGameRow[]> {
       homeAway: game.homeAway,
       gameStatus: game.gameStatus,
       pinRevoked: game.pinRevoked,
+      teamScore: game.teamScore,
+      opponentScore: game.opponentScore,
+      startTime: game.startTime,
+      eventName: game.eventName,
       sport: team.sport,
       gender: team.gender,
     })
@@ -60,6 +68,10 @@ export async function getAdminGamesList(): Promise<AdminGameRow[]> {
     ),
     // 003-v3-roadmap/admin-panel-ux FR-005: visible on the list without opening the edit view.
     pinStatus: r.pinRevoked ? "revoked" : "active",
+    teamScore: r.teamScore,
+    opponentScore: r.opponentScore,
+    startTime: r.startTime,
+    eventName: r.eventName,
   }));
 }
 
@@ -68,6 +80,10 @@ export interface EditGameInput {
   opponent?: string;
   date?: string;
   homeAway?: "home" | "away";
+  teamScore?: number | null;
+  opponentScore?: number | null;
+  startTime?: string | null;
+  eventName?: string | null;
   ipAddress: string;
 }
 
@@ -96,6 +112,14 @@ export async function editGame(input: EditGameInput): Promise<void> {
     if (input.opponent !== undefined) updates.opponent = input.opponent.trim();
     if (input.date !== undefined) updates.date = input.date;
     if (input.homeAway !== undefined) updates.homeAway = input.homeAway;
+    if (input.teamScore !== undefined) updates.teamScore = input.teamScore;
+    if (input.opponentScore !== undefined) updates.opponentScore = input.opponentScore;
+    if (input.startTime !== undefined) {
+      updates.startTime = input.startTime ? input.startTime.trim() : null;
+    }
+    if (input.eventName !== undefined) {
+      updates.eventName = input.eventName ? input.eventName.trim() : null;
+    }
     if (Object.keys(updates).length > 0) {
       await tx.update(game).set(updates).where(eq(game.id, input.gameId));
     }
@@ -225,9 +249,13 @@ export async function deleteGame(gameId: string, ipAddress: string): Promise<voi
 
 export interface CreateGameInput {
   teamId: string;
-  opponent: string;
+  opponent?: string;
   date: string;
   homeAway: "home" | "away";
+  startTime?: string | null;
+  eventName?: string | null;
+  teamScore?: number | null;
+  opponentScore?: number | null;
   ipAddress: string;
 }
 
@@ -247,10 +275,11 @@ export interface CreateGameResult {
 export async function createGame(
   input: CreateGameInput,
 ): Promise<CreateGameResult> {
-  if (input.opponent.trim().length === 0) {
+  const opponentName = input.opponent?.trim() || input.eventName?.trim() || "";
+  if (opponentName.length === 0) {
     throw new EmptyOpponentError();
   }
-  if (await gameAlreadyExists(input.teamId, input.date, input.opponent.trim())) {
+  if (await gameAlreadyExists(input.teamId, input.date, opponentName)) {
     throw new DuplicateGameError();
   }
 
@@ -262,9 +291,13 @@ export async function createGame(
       .insert(game)
       .values({
         teamId: input.teamId,
-        opponent: input.opponent.trim(),
+        opponent: opponentName,
         date: input.date,
         homeAway: input.homeAway,
+        startTime: input.startTime ? input.startTime.trim() : null,
+        eventName: input.eventName ? input.eventName.trim() : null,
+        teamScore: input.teamScore ?? null,
+        opponentScore: input.opponentScore ?? null,
         pinHash,
       })
       .returning({ id: game.id });

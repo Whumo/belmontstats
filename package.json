@@ -1,6 +1,6 @@
 {
   "name": "varsity-sports-hub",
-  "version": "0.1.0",
+  "version": "1.3.0-alpha",
   "private": true,
   "type": "module",
   "scripts": {
@@ -19,6 +19,7 @@
     "seed:season-teams": "tsx --env-file=.env scripts/seed-season-teams.ts",
     "migrate:retire-sports": "tsx --env-file=.env scripts/hard-delete-retired-sports.ts",
     "seed:2025-26-season-teams": "tsx --env-file=.env scripts/seed-2025-26-season-teams.ts",
+    "seed:2026-fall": "tsx --env-file=.env scripts/seed-2026-fall.ts",
     "backfill:maxpreps": "tsx --env-file=.env scripts/backfill-maxpreps.ts",
     "backfill:milesplit": "tsx --env-file=.env scripts/backfill-milesplit.ts",
     "backfill:class-year": "tsx --env-file=.env scripts/backfill-class-year.ts"
@@ -27,6 +28,7 @@
     "@google/genai": "2.21.0",
     "@tailwindcss/postcss": "^4.3.3",
     "drizzle-orm": "0.45.2",
+    "framer-motion": "^14.12.0",
     "lucide-react": "^1.43.0",
     "next": "15.5.25",
     "postgres": "3.4.9",

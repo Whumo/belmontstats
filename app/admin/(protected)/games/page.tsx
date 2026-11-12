@@ -5,6 +5,7 @@ import type { GameStatus } from "@/lib/game/effective-status";
 import { GameEditPanel } from "./game-edit-panel";
 import { PinStatusBadge } from "./pin-status-badge";
 import { NewGameButton } from "./new-game-button";
+import { CreateEventDialog } from "./create-event-dialog";
 
 // Extended 4 → 7 values (FR-042, contracts/stat-sync.md's 3-call-site
 // list) — every game_status value gets its own admin section.
@@ -50,7 +51,10 @@ export default async function AdminGamesPage() {
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="athletic-title text-2xl font-bold text-navy">Games</h1>
-        <NewGameButton teams={teamOptions} />
+        <div className="flex flex-wrap items-center gap-2">
+          <CreateEventDialog teams={teamOptions} />
+          <NewGameButton teams={teamOptions} />
+        </div>
       </div>
       {STATUS_ORDER.map((status) => (
         <section
@@ -70,7 +74,18 @@ export default async function AdminGamesPage() {
                   className="flex flex-wrap items-center justify-between gap-3 py-3"
                 >
                   <span className="text-sm font-semibold text-navy">
-                    {g.team} vs {g.opponent} ({g.date})
+                    {g.eventName
+                      ? `${g.team}: ${g.eventName}${g.opponent && g.opponent !== g.eventName ? ` (${g.opponent})` : ""}`
+                      : `${g.team} vs ${g.opponent}`}{" "}
+                    <span className="font-normal text-gray-500">
+                      ({g.date}
+                      {g.startTime ? ` · ${g.startTime}` : ""})
+                    </span>
+                    {g.teamScore != null && g.opponentScore != null && (
+                      <span className="ml-2 font-mono text-xs font-bold text-maroon">
+                        [{g.teamScore}-{g.opponentScore}]
+                      </span>
+                    )}
                   </span>
                   <div className="flex items-center gap-2">
                     <PinStatusBadge status={g.pinStatus} />

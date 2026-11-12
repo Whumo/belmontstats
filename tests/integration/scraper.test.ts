@@ -115,7 +115,7 @@ describe("syncTeamSchedule", () => {
     expect(updated?.gameStatus).toBe("stats_submitted");
   });
 
-  it("stores a score and advances to final_score_only for field hockey (NO_STAT_ENTRY_SPORTS)", async () => {
+  it("stores a score and preserves scheduled status for field hockey (unblocked from NO_STAT_ENTRY_SPORTS in V3)", async () => {
     const [seasonRow] = await db
       .insert(season)
       .values({
@@ -157,7 +157,7 @@ describe("syncTeamSchedule", () => {
       .where(eq(game.externalSourceId, "mp-fh-1"));
     expect(row?.teamScore).toBe(3);
     expect(row?.opponentScore).toBe(1);
-    expect(row?.gameStatus).toBe("final_score_only");
+    expect(row?.gameStatus).toBe("scheduled");
   });
 
   it("stores a score for a normal crew-entry sport WITHOUT advancing status (crew still expected to submit stats)", async () => {

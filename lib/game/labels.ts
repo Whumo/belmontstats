@@ -87,3 +87,74 @@ export function formatDuration(totalSeconds: number): string {
   }
   return `${minutes}:${secondsStr}`;
 }
+
+/**
+ * Formats track & field distance marks rounded to 2 decimal places.
+ * Input is decimal feet (or generic distance numeric).
+ */
+export function formatDistance(feet: number): string {
+  if (typeof feet !== "number" || isNaN(feet)) {
+    return "0.00";
+  }
+  return feet.toFixed(2);
+}
+
+/**
+ * Formats a track & field stat value based on result type:
+ * - "time": formatted as mm:ss.cc (or h:mm:ss.cc) via formatDuration
+ * - "distance" or undefined: formatted to 2 decimal places via formatDistance
+ */
+export function formatStatValue(
+  value: number,
+  resultType?: "time" | "distance",
+): string {
+  if (resultType === "time") {
+    return formatDuration(value);
+  }
+  return formatDistance(value);
+}
+
+export interface TeamRecord {
+  wins: number;
+  losses: number;
+  ties: number;
+}
+
+/**
+ * Computes W-L-T record across games that have both scores recorded,
+ * matching `getTeamSeasonHistory` in `lib/db/public-reads.ts`.
+ */
+export function computeTeamRecord(
+  games: readonly { teamScore: number | null; opponentScore: number | null }[],
+): TeamRecord {
+  let wins = 0;
+  let losses = 0;
+  let ties = 0;
+  for (const g of games) {
+    if (g.teamScore === null || g.opponentScore === null) {
+      continue;
+    }
+    if (g.teamScore > g.opponentScore) wins++;
+    else if (g.teamScore < g.opponentScore) losses++;
+    else ties++;
+  }
+  return { wins, losses, ties };
+}
+
+/** Formats a team's record as "W-L" or "W-L-T" when ties > 0. */
+export function formatTeamRecord(record: TeamRecord): string {
+  return record.ties > 0
+    ? `${record.wins}-${record.losses}-${record.ties}`
+    : `${record.wins}-${record.losses}`;
+}
+
+/**
+ * Gender badge color classes per docs/v1/v1-design.md:
+ * - boys: blue (#3b82f6 on #eff6ff)
+ * - girls: pink (#ec4899 on #fdf2f8)
+ */
+export function getGenderBadgeClasses(gender: Gender): string {
+  return gender === "girls"
+    ? "bg-[#fdf2f8] text-[#ec4899] ring-1 ring-[#ec4899]/25"
+    : "bg-[#eff6ff] text-[#3b82f6] ring-1 ring-[#3b82f6]/25";
+}

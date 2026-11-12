@@ -48,7 +48,7 @@ export function BulkRosterForm({ teamId }: { teamId: string }) {
     <div className="space-y-3">
       <form onSubmit={handleSubmit} className="space-y-3">
         <label htmlFor="bulk-paste" className="flex flex-col gap-1 text-xs font-semibold text-gray-600">
-          Paste roster (one per line: Name, Grad. year, Number — number is
+          Paste roster (one per line: Name, Grad. year, Number; number is
           optional; grade is computed automatically)
           <textarea
             id="bulk-paste"

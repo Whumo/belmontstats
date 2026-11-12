@@ -27,7 +27,7 @@ export default async function AlumniPage() {
       {sports.length === 0 ? (
         <section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
           <p className="text-gray-500">
-            Building the alumni list — check back as more athletes graduate.
+            Building the alumni list. Check back as more athletes graduate.
           </p>
         </section>
       ) : (

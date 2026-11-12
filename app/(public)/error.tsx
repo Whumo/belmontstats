@@ -15,7 +15,7 @@ export default function PublicError({
   return (
     <main className="rounded-2xl border border-gray-100 bg-white p-6 text-center shadow-sm">
       <p className="text-gray-600">
-        We&apos;re having trouble loading this right now — please try again
+        We&apos;re having trouble loading this right now. Please try again
         shortly.
       </p>
       <button

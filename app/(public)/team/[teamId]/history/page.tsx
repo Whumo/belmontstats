@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTeamSchedule, getTeamSeasonHistory } from "@/lib/db/public-reads";
 import { formatSportLabel } from "@/lib/game/labels";
+import { SportIconBadge } from "@/components/sport-icon-badge";
 
 export const revalidate = 300;
 
@@ -26,14 +27,17 @@ export default async function ProgramHistoryPage({
 
   return (
     <main className="space-y-6">
-      <h1 className="athletic-title text-2xl font-bold text-navy md:text-3xl">
-        {formatSportLabel(current.sport, current.gender)} — Program History
-      </h1>
+      <div className="flex items-center gap-3">
+        <SportIconBadge sport={current.sport} gender={current.gender} />
+        <h1 className="athletic-title text-2xl font-bold text-navy md:text-3xl">
+          {formatSportLabel(current.sport, current.gender)}: Program History
+        </h1>
+      </div>
 
       <section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
         {history.length <= 2 ? (
           <p className="text-gray-500">
-            Building history — check back as more seasons are recorded.
+            Building history. Check back as more seasons are recorded.
           </p>
         ) : null}
         {history.length === 0 ? null : (

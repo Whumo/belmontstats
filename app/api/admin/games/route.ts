@@ -9,25 +9,66 @@ import { InvalidAdminSecretError, toErrorResponse } from "@/lib/errors";
 
 interface CreateGameBody {
   teamId: string;
-  opponent: string;
+  opponent?: string;
   date: string;
   homeAway: "home" | "away";
+  startTime?: string | null;
+  eventName?: string | null;
+  teamScore?: number | null;
+  opponentScore?: number | null;
 }
 
 function parseBody(body: unknown): CreateGameBody | null {
   if (typeof body !== "object" || body === null) {
     return null;
   }
-  const { teamId, opponent, date, homeAway } = body as Record<string, unknown>;
+  const {
+    teamId,
+    opponent,
+    date,
+    homeAway,
+    startTime,
+    eventName,
+    teamScore,
+    opponentScore,
+  } = body as Record<string, unknown>;
+
   if (
     typeof teamId !== "string" ||
-    typeof opponent !== "string" ||
     typeof date !== "string" ||
-    (homeAway !== "home" && homeAway !== "away")
+    (homeAway !== "home" && homeAway !== "away") ||
+    (opponent !== undefined && typeof opponent !== "string") ||
+    (startTime !== undefined &&
+      startTime !== null &&
+      typeof startTime !== "string") ||
+    (eventName !== undefined &&
+      eventName !== null &&
+      typeof eventName !== "string") ||
+    (teamScore !== undefined &&
+      teamScore !== null &&
+      typeof teamScore !== "number") ||
+    (opponentScore !== undefined &&
+      opponentScore !== null &&
+      typeof opponentScore !== "number")
   ) {
     return null;
   }
-  return { teamId, opponent, date, homeAway };
+
+  const effectiveOpponent = opponent?.trim() || eventName?.trim() || "";
+  if (effectiveOpponent.length === 0) {
+    return null;
+  }
+
+  return {
+    teamId,
+    opponent: opponent?.trim() || effectiveOpponent,
+    date,
+    homeAway,
+    startTime: startTime ? startTime.trim() : null,
+    eventName: eventName ? eventName.trim() : null,
+    teamScore: teamScore ?? null,
+    opponentScore: opponentScore ?? null,
+  };
 }
 
 /** Thin per ARCH-001 (contracts/new-game.md `POST /api/admin/games`). */

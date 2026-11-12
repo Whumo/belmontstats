@@ -26,6 +26,16 @@ test.describe("Team page redesign", () => {
       .where(eq(game.id, gameId));
 
     await page.goto(`/team/${teamId}`);
+    // Team review banner: name, placeholder background image, pink/blue icon badge, and record.
+    const banner = page.getByLabel("Team review");
+    await expect(banner.getByRole("heading", { name: "Girls Soccer" })).toBeVisible();
+    await expect(banner.getByText("1-0")).toBeVisible();
+    await expect(banner).toHaveCSS(
+      "background-image",
+      /team-banner-placeholder\.svg/,
+    );
+    await expect(banner.locator('[data-gender="girls"]')).toBeVisible();
+
     // The highlight strip's opponent text (in-state suffix suppressed) should
     // be visible immediately — scoped to the highlight section specifically,
     // since the schedule's own GameCard below shows the same opponent text.

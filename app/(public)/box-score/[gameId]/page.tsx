@@ -4,6 +4,7 @@ import type { StatShape } from "@/config/school.config";
 import { formatOpponentName, formatSportLabel } from "@/lib/game/labels";
 import { StatusPill } from "@/components/status-pill";
 import { EditGameButton } from "@/components/edit-game-button";
+import { SportIconBadge } from "@/components/sport-icon-badge";
 import { BoxScoreTable } from "./box-score-table";
 
 export const revalidate = 300;
@@ -23,14 +24,21 @@ export default async function BoxScorePage({
     <main className="space-y-6">
       <section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="athletic-title text-2xl font-bold text-navy md:text-3xl">
-              {formatSportLabel(meta.sport, meta.gender)} vs.{" "}
-              {formatOpponentName(meta.opponent)}
-            </h1>
-            <p className="mt-1 text-sm text-gray-500">
-              {meta.date} ({meta.homeAway})
-            </p>
+          <div className="flex items-start gap-3">
+            <SportIconBadge
+              sport={meta.sport}
+              gender={meta.gender}
+              className="mt-0.5"
+            />
+            <div>
+              <h1 className="athletic-title text-2xl font-bold text-navy md:text-3xl">
+                {formatSportLabel(meta.sport, meta.gender)} vs.{" "}
+                {formatOpponentName(meta.opponent)}
+              </h1>
+              <p className="mt-1 text-sm text-gray-500">
+                {meta.date} ({meta.homeAway})
+              </p>
+            </div>
           </div>
           <div className="flex items-center gap-2">
             <StatusPill status={meta.status} />
@@ -49,8 +57,8 @@ export default async function BoxScorePage({
         )}
         {meta.status === "awaiting_stats" && (
           <p className="mt-4 text-gray-500">
-            The stats crew hasn&apos;t submitted this game&apos;s box score yet
-            — check back soon.
+            The stats crew hasn&apos;t submitted this game&apos;s box score yet.
+            Check back soon.
           </p>
         )}
         {meta.status === "final_score_only" && (
@@ -61,7 +69,7 @@ export default async function BoxScorePage({
               </p>
             )}
             <p className="mt-2 text-gray-500">
-              No per-athlete stats are tracked for this game — final score only.
+              No individual athlete stats are recorded for this game (final score only).
             </p>
           </>
         )}

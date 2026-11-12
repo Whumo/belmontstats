@@ -47,6 +47,10 @@ export const game = pgTable("game", {
    */
   teamScore: integer("team_score"),
   opponentScore: integer("opponent_score"),
+  /** Custom event / meet / tournament name (e.g. "Middlesex League Championship"). Nullable. */
+  eventName: text("event_name"),
+  /** Scheduled start time (e.g. "3:30 PM" or "09:30"). Nullable. */
+  startTime: text("start_time"),
   /** The external schedule source's id for this game (FR-013/FR-014). */
   externalSourceId: text("external_source_id").unique(),
   /** Hashed access code (research.md #3) — never stored in plaintext. */

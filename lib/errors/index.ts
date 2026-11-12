@@ -207,15 +207,95 @@ export class SourceParseError extends AppError {
 }
 
 /**
+ * Detects whether an error is a database connection or network failure:
+ * - Direct ConnectionError instances
+ * - Node socket network errors (ECONNREFUSED, ETIMEDOUT, ENOTFOUND, ECONNRESET, EPIPE)
+ * - Postgres Class 08 connection exception codes (08000, 08001, 08004, 08006, 08P01, etc.)
+ * - Postgres Class 57P shutdown/cannot connect codes (57P01, 57P02, 57P03)
+ * - Supabase/cloud tenant inactive and connection terminated messages
+ */
+export function isDatabaseConnectionError(error: unknown): boolean {
+  if (error instanceof ConnectionError) {
+    return true;
+  }
+  if (typeof error !== "object" || error === null) {
+    return false;
+  }
+
+  const err = error as Record<string, unknown>;
+  const code = typeof err.code === "string" ? err.code : "";
+  const name = typeof err.name === "string" ? err.name : "";
+  const message = typeof err.message === "string" ? err.message : "";
+
+  if (
+    code === "ECONNREFUSED" ||
+    code === "ETIMEDOUT" ||
+    code === "ENOTFOUND" ||
+    code === "ECONNRESET" ||
+    code === "EPIPE" ||
+    code === "CONNECTION_CLOSED" ||
+    code === "CONNECTION_ENDED" ||
+    code === "08000" ||
+    code === "08001" ||
+    code === "08003" ||
+    code === "08004" ||
+    code === "08006" ||
+    code === "08007" ||
+    code === "08P01" ||
+    code === "57P01" ||
+    code === "57P02" ||
+    code === "57P03" ||
+    code.startsWith("08")
+  ) {
+    return true;
+  }
+
+  const lowerMsg = message.toLowerCase();
+  const lowerName = name.toLowerCase();
+
+  if (
+    lowerMsg.includes("econnrefused") ||
+    lowerMsg.includes("etimedout") ||
+    lowerMsg.includes("enotfound") ||
+    lowerMsg.includes("connection refused") ||
+    lowerMsg.includes("failed to connect") ||
+    lowerMsg.includes("connection terminated") ||
+    lowerMsg.includes("connection closed") ||
+    lowerMsg.includes("connection ended") ||
+    lowerMsg.includes("server closed the connection") ||
+    lowerMsg.includes("tenant inactive") ||
+    lowerMsg.includes("tenant_inactive") ||
+    lowerMsg.includes("cannot_connect_now") ||
+    lowerMsg.includes("database connection") ||
+    lowerName.includes("connectionerror")
+  ) {
+    return true;
+  }
+
+  if ("cause" in err && err.cause && err.cause !== error) {
+    return isDatabaseConnectionError(err.cause);
+  }
+
+  return false;
+}
+
+/**
  * Maps any thrown error to an API-safe `{ status, body }` pair. Unknown
  * (non-AppError) errors never leak their message to the client (SEC-002/
  * least-surprise) — they're logged by the caller and surfaced as a generic
- * 500 instead.
+ * 500 instead, EXCEPT database connection failures which map to 503 ConnectionError.
  */
 export function toErrorResponse(error: unknown): {
   status: number;
   body: { error: string; message: string };
 } {
+  if (isDatabaseConnectionError(error)) {
+    const connErr = new ConnectionError();
+    return {
+      status: connErr.httpStatus,
+      body: { error: connErr.name, message: connErr.userMessage },
+    };
+  }
   if (error instanceof AppError) {
     return {
       status: error.httpStatus,

@@ -126,7 +126,7 @@ function LooksFineTeamSection({
     <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="font-semibold text-navy">
-          {sportLabel} — {groups.length} athlete{groups.length === 1 ? "" : "s"}
+          {sportLabel} ({groups.length} athlete{groups.length === 1 ? "" : "s"})
         </p>
         <button
           type="button"
@@ -293,7 +293,7 @@ function GroupRow({ group }: { group: DisplayGroup }) {
         <div>
           <p className="font-semibold text-navy">{group.athleteName}</p>
           <p className="text-sm text-gray-500">
-            {group.sportLabel} — {group.resultCount} result
+            {group.sportLabel}: {group.resultCount} result
             {group.resultCount === 1 ? "" : "s"} ({group.eventNames.join(", ")})
           </p>
           {error && <p className="text-sm text-red-600">{error}</p>}

@@ -1,34 +1,61 @@
-import { getTeamSchedule } from "@/lib/db/public-reads";
+import { and, inArray, isNull } from "drizzle-orm";
+import { db } from "@/lib/db/client";
+import { game, team } from "@/schema";
 import { getCurrentTeamIds } from "@/lib/db/current-teams";
 import { formatSportLabel } from "@/lib/game/labels";
+import type { Gender, SportName } from "@/config/school.config";
 
 /**
- * Builds a COMPACT season-summary fallback — used only when the model
- * doesn't call a tool for a specific athlete/team/game (a generic
- * question). This replaces the old buildSearchContext(), which
- * re-fetched and re-serialized the entire school's box scores/rollups
- * into every single prompt (the actual cause of the slowness/cost this
- * redesign exists to fix, per the source eng review's grounding). Cached
- * by lib/ai-search/cache.ts — this function is only called on a cache
- * miss.
+ * Builds a COMPACT season-summary fallback in 2 batch SQL queries
+ * (instead of 75+ sequential per-team schedule queries).
+ * Cached by lib/ai-search/cache.ts — only called on a cache miss.
  */
 export async function buildFallbackSummary(): Promise<string> {
-  const currentTeamIds = await getCurrentTeamIds();
-  const lines: string[] = [];
+  const currentTeamIds = Array.from(await getCurrentTeamIds());
+  if (currentTeamIds.length === 0) {
+    return "No teams or games are recorded yet this season.";
+  }
 
-  for (const teamId of currentTeamIds) {
-    const schedule = await getTeamSchedule(teamId);
-    if (!schedule) {
-      continue;
-    }
-    const played = schedule.games.filter(
+  const [teams, games] = await Promise.all([
+    db
+      .select({
+        id: team.id,
+        sport: team.sport,
+        gender: team.gender,
+      })
+      .from(team)
+      .where(inArray(team.id, currentTeamIds)),
+    db
+      .select({
+        teamId: game.teamId,
+        teamScore: game.teamScore,
+        opponentScore: game.opponentScore,
+      })
+      .from(game)
+      .where(and(inArray(game.teamId, currentTeamIds), isNull(game.deletedAt))),
+  ]);
+
+  const gamesByTeam = new Map<
+    string,
+    Array<{ teamScore: number | null; opponentScore: number | null }>
+  >();
+  for (const g of games) {
+    const list = gamesByTeam.get(g.teamId) ?? [];
+    list.push(g);
+    gamesByTeam.set(g.teamId, list);
+  }
+
+  const lines: string[] = [];
+  for (const t of teams) {
+    const teamGames = gamesByTeam.get(t.id) ?? [];
+    const played = teamGames.filter(
       (g) => g.teamScore !== null && g.opponentScore !== null,
     );
     const wins = played.filter((g) => g.teamScore! > g.opponentScore!).length;
     const losses = played.filter((g) => g.teamScore! < g.opponentScore!).length;
     const ties = played.length - wins - losses;
     lines.push(
-      `${formatSportLabel(schedule.sport, schedule.gender)}: ${wins}-${losses}${ties > 0 ? `-${ties}` : ""} (${played.length} of ${schedule.games.length} games played)`,
+      `${formatSportLabel(t.sport as SportName, t.gender as Gender)}: ${wins}-${losses}${ties > 0 ? `-${ties}` : ""} (${played.length} of ${teamGames.length} games played)`,
     );
   }
 

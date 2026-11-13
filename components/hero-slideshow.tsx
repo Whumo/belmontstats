@@ -11,6 +11,7 @@ const DEFAULT_HERO_IMAGES = [
   "/images/hero/hero-3.jpg",
   "/images/hero/hero-4.jpg",
   "/images/hero/hero-5.jpg",
+  "/images/teams/boys_track_header.jpg",
 ];
 
 interface HeroSlideshowProps {
@@ -21,6 +22,16 @@ export function HeroSlideshow({ images }: HeroSlideshowProps) {
   const activeImages =
     images && images.length > 0 ? images : DEFAULT_HERO_IMAGES;
   const [index, setIndex] = useState(0);
+
+  // Preload all carousel images eagerly so rotations have zero flash or delay
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      activeImages.forEach((src) => {
+        const img = new window.Image();
+        img.src = src;
+      });
+    }
+  }, [activeImages]);
 
   useEffect(() => {
     if (activeImages.length < 2) {
@@ -45,6 +56,19 @@ export function HeroSlideshow({ images }: HeroSlideshowProps) {
 
   return (
     <div className="relative h-64 w-full max-w-md overflow-hidden rounded-2xl border-2 border-maroon bg-navy shadow-xl md:h-80">
+      {/* Hidden eager preloading for all slideshow images */}
+      <div className="hidden" aria-hidden="true">
+        {activeImages.map((src) => (
+          <Image
+            key={src}
+            src={src}
+            alt=""
+            width={10}
+            height={10}
+            priority
+          />
+        ))}
+      </div>
       <AnimatePresence mode="sync">
         <motion.div
           key={currentImage}
@@ -60,7 +84,7 @@ export function HeroSlideshow({ images }: HeroSlideshowProps) {
             fill
             sizes="(max-width: 768px) 100vw, 448px"
             className="object-cover"
-            priority={index === 0}
+            priority
           />
         </motion.div>
       </AnimatePresence>

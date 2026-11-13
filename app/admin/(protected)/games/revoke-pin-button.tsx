@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { Copy, Check } from "lucide-react";
+import { toast } from "sonner";
 
 /**
  * FR-006 (003-v3-roadmap/admin-panel-ux): relabeled "Regenerate" — the
@@ -11,8 +13,20 @@ import { useState } from "react";
  */
 export function RevokePinButton({ gameId }: { gameId: string }) {
   const [newPin, setNewPin] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+
+  async function handleCopy(pinToCopy: string) {
+    try {
+      await navigator.clipboard.writeText(pinToCopy);
+      setCopied(true);
+      toast.success("PIN copied to clipboard");
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.error("Could not copy PIN to clipboard");
+    }
+  }
 
   async function handleClick() {
     setError(null);
@@ -26,8 +40,13 @@ export function RevokePinButton({ gameId }: { gameId: string }) {
         throw new Error(body.message ?? "Something went wrong");
       }
       setNewPin(body.newPin);
+      toast.success("New PIN generated", {
+        description: `Access code: ${body.newPin}`,
+      });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong");
+      const msg = err instanceof Error ? err.message : "Something went wrong";
+      setError(msg);
+      toast.error("Failed to regenerate PIN", { description: msg });
     } finally {
       setPending(false);
     }
@@ -35,9 +54,20 @@ export function RevokePinButton({ gameId }: { gameId: string }) {
 
   if (newPin) {
     return (
-      <p className="font-mono text-sm font-bold text-maroon">
-        New access code: {newPin}
-      </p>
+      <div className="flex items-center gap-2">
+        <p className="font-mono text-sm font-bold text-maroon dark:text-amber">
+          New access code: {newPin}
+        </p>
+        <button
+          type="button"
+          onClick={() => handleCopy(newPin)}
+          aria-label="Copy PIN to clipboard"
+          className="inline-flex h-8 items-center gap-1 rounded-md border border-gray-200 bg-gray-50 px-2.5 text-xs font-semibold text-navy transition hover:bg-gray-100 dark:border-border dark:bg-surface-elevated dark:text-white"
+        >
+          {copied ? <Check size={13} /> : <Copy size={13} />}
+          {copied ? "Copied" : "Copy"}
+        </button>
+      </div>
     );
   }
 

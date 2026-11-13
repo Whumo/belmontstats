@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { schoolConfig } from "@/config/school.config";
 import { TelemetryBeacon } from "@/components/telemetry-beacon";
+import { AppToaster } from "@/components/app-toaster";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -33,6 +34,7 @@ export default function RootLayout({
       <body>
         <TelemetryBeacon />
         {children}
+        <AppToaster />
       </body>
     </html>
   );

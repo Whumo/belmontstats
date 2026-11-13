@@ -185,6 +185,7 @@ describe("Conversational Google AI Overview Search", () => {
       "app/(public)/search/page.tsx",
       "app/(public)/search/search-form.tsx",
       "app/(public)/search/ai-overview-card.tsx",
+      "app/(public)/search/ai-overview-skeleton.tsx",
       "app/(public)/search/entity-card-grid.tsx",
       "app/(public)/search/follow-up-chips.tsx",
     ];
@@ -206,6 +207,18 @@ describe("Conversational Google AI Overview Search", () => {
       expect(overviewCard).toContain("framer-motion");
       expect(overviewCard).toContain("motion.div");
       expect(overviewCard).toContain("sourceUrl");
+    });
+
+    it("verifies AI Overview skeleton screen uses Framer Motion shimmer and pulse animations", () => {
+      const skeleton = fs.readFileSync(
+        path.join(projectRoot, "app/(public)/search/ai-overview-skeleton.tsx"),
+        "utf-8",
+      );
+      expect(skeleton).toContain("framer-motion");
+      expect(skeleton).toContain("motion.div");
+      expect(skeleton).toContain("translateX");
+      expect(skeleton).toContain("Generating AI Overview");
+      expect(skeleton).toContain("role=\"status\"");
     });
 
     it("verifies EntityCardGrid links to athletes, teams, and box scores with Marauder styles", () => {
@@ -243,6 +256,45 @@ describe("Conversational Google AI Overview Search", () => {
       expect(form).toContain("autocomplete");
       expect(form).toContain("role=\"status\"");
       expect(form).toContain("role=\"alert\"");
+    });
+
+    it("verifies single AI Overview card is updated in place without stacking multiple cards", () => {
+      const form = fs.readFileSync(
+        path.join(projectRoot, "app/(public)/search/search-form.tsx"),
+        "utf-8",
+      );
+      expect(form).toContain("AIOverviewSkeleton");
+      expect(form).toContain("latestTurn");
+      expect(form).not.toMatch(/turns\.map\([^)]*\)\s*=>\s*\(?<AIOverviewCard/);
+      expect(form).toContain("<AIOverviewCard");
+    });
+
+    it("verifies search form auto-runs query from URL parameter ?q= or initialQuery", () => {
+      const form = fs.readFileSync(
+        path.join(projectRoot, "app/(public)/search/search-form.tsx"),
+        "utf-8",
+      );
+      expect(form).toContain("initialQuery");
+      expect(form).toContain("URLSearchParams");
+      expect(form).toContain("executeSearch");
+    });
+
+    it("verifies suggested starter questions are removed from search form", () => {
+      const form = fs.readFileSync(
+        path.join(projectRoot, "app/(public)/search/search-form.tsx"),
+        "utf-8",
+      );
+      expect(form).not.toContain("Suggested starter questions");
+      expect(form).not.toContain("Who scored the most goals?");
+    });
+
+    it("verifies Conversational Sports Search badge/pill is removed from /search page.tsx", () => {
+      const page = fs.readFileSync(
+        path.join(projectRoot, "app/(public)/search/page.tsx"),
+        "utf-8",
+      );
+      expect(page).not.toContain("Conversational Sports Search");
+      expect(page).not.toContain("Sparkles");
     });
 
     it("strictly verifies user-facing text contains NO em dashes (—), en dashes (–), or double hyphens (--)", () => {

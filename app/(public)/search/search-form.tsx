@@ -2,30 +2,149 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Send, RotateCcw, WifiOff, Sparkles } from "lucide-react";
+import { useRouter, usePathname } from "next/navigation";
+import { Send, RotateCcw, WifiOff } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { AIOverviewCard } from "./ai-overview-card";
+import { AIOverviewCard, renderMarkdownBlocks } from "./ai-overview-card";
+import { AIOverviewSkeleton } from "./ai-overview-skeleton";
 import { EntityCardGrid } from "./entity-card-grid";
-import { FollowUpChips } from "./follow-up-chips";
 import type {
   AutocompleteSuggestion,
   ConversationalTurn,
   SearchResponse,
 } from "@/lib/ai-search/types";
 
-export function SearchForm() {
+interface SearchFormProps {
+  initialQuery?: string;
+  redirectOnSubmit?: boolean;
+}
+
+const ACTIVE_CHAT_STORAGE_KEY = "belmont_active_chat_v1";
+const QUERY_CACHE_STORAGE_KEY = "belmont_query_cache_v1";
+const QUERY_CACHE_TTL_MS = 15 * 60 * 1000;
+
+function loadStoredChat(): {
+  conversationId: string | null;
+  turns: ConversationalTurn[];
+} {
+  if (typeof window === "undefined") {
+    return { conversationId: null, turns: [] };
+  }
+  try {
+    const raw = window.localStorage.getItem(ACTIVE_CHAT_STORAGE_KEY);
+    if (!raw) return { conversationId: null, turns: [] };
+    const parsed = JSON.parse(raw) as {
+      conversationId?: string | null;
+      turns?: ConversationalTurn[];
+    };
+    return {
+      conversationId:
+        typeof parsed.conversationId === "string" ? parsed.conversationId : null,
+      turns: Array.isArray(parsed.turns) ? parsed.turns : [],
+    };
+  } catch {
+    return { conversationId: null, turns: [] };
+  }
+}
+
+function saveStoredChat(
+  conversationId: string | null,
+  turns: ConversationalTurn[],
+) {
+  if (typeof window === "undefined") return;
+  try {
+    if (turns.length === 0) {
+      window.localStorage.removeItem(ACTIVE_CHAT_STORAGE_KEY);
+      return;
+    }
+    window.localStorage.setItem(
+      ACTIVE_CHAT_STORAGE_KEY,
+      JSON.stringify({ conversationId, turns: turns.slice(-20) }),
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function getCachedQueryTurn(
+  normalizedKey: string,
+): Omit<ConversationalTurn, "id" | "timestamp"> | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(QUERY_CACHE_STORAGE_KEY);
+    if (!raw) return null;
+    const map = JSON.parse(raw) as Record<
+      string,
+      { expiresAt: number; turn: Omit<ConversationalTurn, "id" | "timestamp"> }
+    >;
+    const entry = map[normalizedKey];
+    if (!entry) return null;
+    if (Date.now() > entry.expiresAt) return null;
+    return entry.turn;
+  } catch {
+    return null;
+  }
+}
+
+function setCachedQueryTurn(
+  normalizedKey: string,
+  turn: Omit<ConversationalTurn, "id" | "timestamp">,
+) {
+  if (typeof window === "undefined") return;
+  try {
+    const raw = window.localStorage.getItem(QUERY_CACHE_STORAGE_KEY);
+    const map = raw
+      ? (JSON.parse(raw) as Record<
+          string,
+          { expiresAt: number; turn: Omit<ConversationalTurn, "id" | "timestamp"> }
+        >)
+      : {};
+    map[normalizedKey] = {
+      expiresAt: Date.now() + QUERY_CACHE_TTL_MS,
+      turn,
+    };
+    window.localStorage.setItem(QUERY_CACHE_STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function SearchForm({ initialQuery, redirectOnSubmit }: SearchFormProps) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const isSearchPage = pathname === "/search";
+
   const [question, setQuestion] = useState("");
   const [turns, setTurns] = useState<ConversationalTurn[]>([]);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [pendingQuery, setPendingQuery] = useState<string | null>(null);
   const [suggestions, setSuggestions] = useState<AutocompleteSuggestion[]>([]);
   const [isOffline, setIsOffline] = useState(false);
   const [lastFailedQuery, setLastFailedQuery] = useState<string | null>(null);
+  const [hydrated, setHydrated] = useState(false);
 
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const lastAutoExecutedQueryRef = useRef<string | null>(null);
+
+  // Hydrate active chat thread silently from localStorage on mount
+  useEffect(() => {
+    const stored = loadStoredChat();
+    if (stored.turns.length > 0) {
+      setTurns(stored.turns);
+      setConversationId(stored.conversationId);
+    }
+    setHydrated(true);
+  }, []);
+
+  // Persist current chat thread silently whenever turns update
+  useEffect(() => {
+    if (!hydrated) return;
+    saveStoredChat(conversationId, turns);
+  }, [turns, conversationId, hydrated]);
 
   // Monitor browser network status
   useEffect(() => {
@@ -76,13 +195,39 @@ export function SearchForm() {
     setSuggestions([]);
     setError(null);
     setLastFailedQuery(null);
+    setPendingQuery(trimmed);
     setSubmitting(true);
+
+    // Check silent local query cache
+    const cacheKey =
+      turns.length === 0
+        ? trimmed.toLowerCase()
+        : `${conversationId ?? "chat"}:${turns.length}:${trimmed.toLowerCase()}`;
+    const cachedHit = getCachedQueryTurn(cacheKey);
+    if (cachedHit) {
+      const restoredTurn: ConversationalTurn = {
+        ...cachedHit,
+        id: crypto.randomUUID(),
+        timestamp: Date.now(),
+      };
+      const nextConvId = conversationId ?? crypto.randomUUID();
+      setConversationId(nextConvId);
+      setTurns((prev) => [...prev, restoredTurn]);
+      setQuestion("");
+      setSubmitting(false);
+      setPendingQuery(null);
+      if (typeof window !== "undefined" && window.location.pathname === "/search") {
+        window.history.replaceState(null, "", `/search?q=${encodeURIComponent(trimmed)}`);
+      }
+      return;
+    }
 
     if (typeof navigator !== "undefined" && !navigator.onLine) {
       setIsOffline(true);
       setError("You are currently offline. Check your internet connection.");
       setLastFailedQuery(trimmed);
       setSubmitting(false);
+      setPendingQuery(null);
       return;
     }
 
@@ -110,19 +255,29 @@ export function SearchForm() {
         throw new Error(body?.message ?? "Search service is temporarily unavailable");
       }
 
-      const newTurn: ConversationalTurn = {
-        id: crypto.randomUUID(),
+      const turnData = {
         question: trimmed,
         overview: body.overview || body.answer,
         sourceUrl: body.sourceUrl,
         entities: body.entities || [],
         followUpChips: body.followUpChips || [],
+      };
+
+      setCachedQueryTurn(cacheKey, turnData);
+
+      const newTurn: ConversationalTurn = {
+        id: crypto.randomUUID(),
+        ...turnData,
         timestamp: Date.now(),
       };
 
       setConversationId(body.conversationId ?? null);
       setTurns((prev) => [...prev, newTurn]);
       setQuestion("");
+
+      if (typeof window !== "undefined" && window.location.pathname === "/search") {
+        window.history.replaceState(null, "", `/search?q=${encodeURIComponent(trimmed)}`);
+      }
 
       setTimeout(() => {
         bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -133,16 +288,38 @@ export function SearchForm() {
       setLastFailedQuery(trimmed);
     } finally {
       setSubmitting(false);
+      setPendingQuery(null);
     }
   }
 
+  // Auto-run query on mount if present in URL query string or initialQuery prop
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (pathname && !pathname.startsWith("/search")) return;
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const qFromUrl = urlParams.get("q");
+    const queryToRun = (initialQuery ?? qFromUrl)?.trim();
+
+    if (queryToRun && lastAutoExecutedQueryRef.current !== queryToRun) {
+      lastAutoExecutedQueryRef.current = queryToRun;
+      setQuestion(queryToRun);
+      executeSearch(queryToRun);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialQuery, pathname]);
+
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    executeSearch(question);
-  }
+    const trimmed = question.trim();
+    if (trimmed.length === 0) return;
 
-  function handleChipSelect(chipQuery: string) {
-    executeSearch(chipQuery);
+    if (redirectOnSubmit || !isSearchPage) {
+      router.push(`/search?q=${encodeURIComponent(trimmed)}`);
+      return;
+    }
+
+    executeSearch(trimmed);
   }
 
   function handleResetTopic() {
@@ -152,10 +329,18 @@ export function SearchForm() {
     setError(null);
     setLastFailedQuery(null);
     setSuggestions([]);
+    lastAutoExecutedQueryRef.current = null;
+    saveStoredChat(null, []);
+    if (typeof window !== "undefined" && window.location.pathname === "/search") {
+      window.history.replaceState(null, "", "/search");
+    }
     if (inputRef.current) {
       inputRef.current.focus();
     }
   }
+
+  const latestTurn = turns.length > 0 ? turns[turns.length - 1] : null;
+  const priorTurns = submitting ? turns : turns.length > 1 ? turns.slice(0, -1) : [];
 
   return (
     <div className="space-y-6 text-left">
@@ -176,13 +361,10 @@ export function SearchForm() {
         )}
       </AnimatePresence>
 
-      {/* Main Conversation Stream */}
-      {turns.length > 0 && (
-        <div role="status" className="space-y-6">
-          <div className="flex items-center justify-between border-b border-gray-100 pb-2 dark:border-slate-800">
-            <span className="text-xs font-bold tracking-wider text-gray-500 uppercase dark:text-gray-400">
-              Active Conversation ({turns.length} {turns.length === 1 ? "query" : "queries"})
-            </span>
+      {/* Unified Chat Conversation Stream */}
+      {(turns.length > 0 || (submitting && pendingQuery)) && (
+        <div role="status" className="space-y-4">
+          <div className="flex items-center justify-end border-b border-gray-100 pb-2 dark:border-slate-800">
             <button
               type="button"
               onClick={handleResetTopic}
@@ -193,54 +375,76 @@ export function SearchForm() {
             </button>
           </div>
 
-          {turns.map((turn, index) => (
-            <motion.div
-              key={turn.id}
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3 }}
-              className="space-y-4 rounded-2xl border border-gray-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900/60 sm:p-6"
-            >
-              {/* Question bubble */}
-              <div className="flex items-start gap-2.5">
-                <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-maroon text-2xs font-bold text-white dark:bg-rose-900 dark:text-rose-200">
-                  Q
-                </span>
-                <h2 className="text-base font-bold text-navy dark:text-white sm:text-lg">
-                  {turn.question}
-                </h2>
+          <div className="space-y-4 rounded-2xl border border-gray-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900/60 sm:p-6">
+            {/* Previous turns remain visible in the chat stream even while a new AI response is loading */}
+            {priorTurns.length > 0 && (
+              <div className="space-y-4 border-b border-gray-100 pb-4 dark:border-slate-800">
+                {priorTurns.map((t) => (
+                  <div key={t.id} className="space-y-2.5">
+                    <div className="flex justify-end">
+                      <div className="max-w-[85%] rounded-2xl rounded-tr-xs bg-navy px-4 py-2 text-xs font-semibold text-white dark:bg-slate-800">
+                        {t.question}
+                      </div>
+                    </div>
+                    <div className="flex justify-start">
+                      <div className="max-w-[92%] space-y-2 rounded-2xl rounded-tl-xs border border-gray-100 bg-gray-50/80 px-4 py-3 text-xs leading-relaxed text-gray-800 dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-200">
+                        {renderMarkdownBlocks(t.overview)}
+                      </div>
+                    </div>
+                  </div>
+                ))}
               </div>
+            )}
 
-              {/* Synthesized Google AI Overview card */}
-              <AIOverviewCard
-                overview={turn.overview}
-                sourceUrl={turn.sourceUrl}
-              />
+            {/* If submitting, show the new user question bubble and the Framer Motion skeleton loading screen */}
+            {submitting ? (
+              <div className="space-y-4">
+                {pendingQuery && (
+                  <div className="flex justify-end">
+                    <div className="inline-flex max-w-[85%] items-center gap-2.5 rounded-2xl rounded-tr-xs bg-maroon px-4 py-2.5 text-sm font-semibold text-white shadow-2xs dark:bg-rose-900">
+                      <span>{pendingQuery}</span>
+                    </div>
+                  </div>
+                )}
+                <AIOverviewSkeleton query={pendingQuery} />
+              </div>
+            ) : (
+              latestTurn && (
+                <motion.div
+                  key={latestTurn.id}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.25 }}
+                  className="space-y-4"
+                >
+                  {/* User Question Chat Bubble */}
+                  <div className="flex justify-end">
+                    <div className="inline-flex max-w-[85%] items-center gap-2.5 rounded-2xl rounded-tr-xs bg-maroon px-4 py-2.5 text-sm font-semibold text-white shadow-2xs dark:bg-rose-900">
+                      <span>{latestTurn.question}</span>
+                    </div>
+                  </div>
 
-              {/* Linked entity cards (athletes, teams, box scores) */}
-              {turn.entities.length > 0 && (
-                <div className="pt-2">
-                  <EntityCardGrid entities={turn.entities} />
-                </div>
-              )}
-
-              {/* Follow-up question chips on the latest turn */}
-              {index === turns.length - 1 && turn.followUpChips.length > 0 && (
-                <div className="pt-2">
-                  <FollowUpChips
-                    chips={turn.followUpChips}
-                    onSelect={handleChipSelect}
-                    disabled={submitting}
+                  {/* Single Synthesized Google AI Overview card */}
+                  <AIOverviewCard
+                    overview={latestTurn.overview}
+                    sourceUrl={latestTurn.sourceUrl}
                   />
-                </div>
-              )}
-            </motion.div>
-          ))}
+
+                  {/* Linked entity cards (athletes, teams, box scores) */}
+                  {latestTurn.entities.length > 0 && (
+                    <div className="pt-2">
+                      <EntityCardGrid entities={latestTurn.entities} />
+                    </div>
+                  )}
+                </motion.div>
+              )
+            )}
+          </div>
           <div ref={bottomRef} />
         </div>
       )}
 
-      {/* Primary Input Container */}
+      {/* Primary Chat Input Bar */}
       <div className="relative rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6">
         <form onSubmit={handleSubmit} className="flex flex-col gap-3 sm:flex-row">
           <label htmlFor="question" className="sr-only">
@@ -254,8 +458,8 @@ export function SearchForm() {
               onChange={(e) => handleChange(e.target.value)}
               placeholder={
                 turns.length > 0
-                  ? "Ask a follow up question or switch topics..."
-                  : "Search an athlete, team, game, or ask a question"
+                  ? "Reply with a follow up question..."
+                  : "Ask a question or search an athlete, team, or game"
               }
               required
               autoComplete="off"
@@ -270,7 +474,7 @@ export function SearchForm() {
               className="font-display inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-maroon px-6 py-2.5 text-xs font-semibold tracking-wider text-white uppercase shadow-sm transition hover:bg-maroon-dark disabled:opacity-50 dark:bg-rose-900 dark:hover:bg-rose-800"
             >
               <Send size={14} />
-              <span>{submitting ? "Searching..." : "Ask"}</span>
+              <span>{submitting ? "Thinking..." : "Send"}</span>
             </button>
 
             {turns.length > 0 && (
@@ -305,32 +509,6 @@ export function SearchForm() {
               </li>
             ))}
           </ul>
-        )}
-
-        {/* Starter Suggestion Chips (when no query has been entered yet) */}
-        {turns.length === 0 && (
-          <div className="mt-5 pt-4 border-t border-gray-100 dark:border-slate-800">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-gray-500 dark:text-gray-400">
-              <Sparkles size={12} className="text-maroon dark:text-rose-400" />
-              <span>Suggested starter questions:</span>
-            </div>
-            <div className="mt-2.5 flex flex-wrap gap-2">
-              {[
-                "Who scored the most goals?",
-                "What was their previous match?",
-                "Next upcoming game?",
-              ].map((starter) => (
-                <button
-                  key={starter}
-                  type="button"
-                  onClick={() => executeSearch(starter)}
-                  className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-xs text-gray-600 transition hover:border-maroon hover:bg-rose-50/50 hover:text-maroon dark:border-slate-800 dark:bg-slate-800 dark:text-gray-300 dark:hover:border-rose-400 dark:hover:text-rose-300"
-                >
-                  {starter}
-                </button>
-              ))}
-            </div>
-          </div>
         )}
 
         {/* Error / Offline Alert */}

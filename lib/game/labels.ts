@@ -19,6 +19,7 @@ const SPORT_LABELS: Record<SportName, string> = {
   swimming: "Swim & Dive",
   tennis: "Tennis",
   rugby: "Rugby",
+  basketball: "Basketball",
 };
 
 const GENDER_LABELS: Record<Gender, string> = {
@@ -157,4 +158,25 @@ export function getGenderBadgeClasses(gender: Gender): string {
   return gender === "girls"
     ? "bg-[#fdf2f8] text-[#ec4899] ring-1 ring-[#ec4899]/25"
     : "bg-[#eff6ff] text-[#3b82f6] ring-1 ring-[#3b82f6]/25";
+}
+
+/**
+ * Determines the active athletic season for a given date:
+ * - Fall: August 1 through November 30 (ends December 1 when Winter starts)
+ * - Winter: December 1 through March 24 (ends March 25 when Spring starts)
+ * - Spring: March 25 through July 31 (ends August 1 when Fall starts)
+ */
+export function getActiveSeasonForDate(
+  now: Date = new Date(),
+): "fall" | "winter" | "spring" {
+  const month = now.getMonth() + 1; // 1-12
+  const day = now.getDate(); // 1-31
+
+  if (month >= 8 && month <= 11) {
+    return "fall";
+  }
+  if (month === 12 || month === 1 || month === 2 || (month === 3 && day < 25)) {
+    return "winter";
+  }
+  return "spring";
 }

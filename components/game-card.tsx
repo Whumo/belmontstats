@@ -17,7 +17,7 @@ export interface GameCardData {
 
 /** FR-009: WCAG AA (4.5:1) contrast, values computed and verified in the source design review. */
 const RESULT_STYLE = {
-  win: "bg-[#fdf2f2] text-[#6B0F1A] dark:bg-[#381014] dark:text-[#fca5a5]",
+  win: "bg-[#f0fdf4] text-[#166534] border border-[#bbf7d0] dark:bg-[#052e16] dark:text-[#4ade80] dark:border-[#166534]",
   loss: "bg-[#fef2f2] text-[#b91c1c] dark:bg-[#450a0a] dark:text-[#f87171]",
   tie: "bg-[#fffbeb] text-[#92400e] dark:bg-[#451a03] dark:text-[#fcd34d]",
   none: "bg-surface-muted text-gray-500 dark:bg-surface-card dark:text-gray-400",
@@ -75,7 +75,7 @@ export function GameCard({
         <span className="text-gray-500">{game.date}</span>
       </Link>
       <div className="flex shrink-0 items-center gap-2">
-        <StatusPill status={game.status} />
+        {game.status !== "awaiting_stats" && <StatusPill status={game.status} />}
         <EditGameButton
           gameId={game.gameId}
           status={game.status}

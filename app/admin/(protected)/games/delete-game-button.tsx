@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 /**
  * Admin-panel-ux delete-game feature: soft-delete, confirmation-gated —
@@ -38,11 +39,14 @@ export function DeleteGameButton({
       if (!response.ok) {
         throw new Error(body.message ?? "Something went wrong");
       }
+      toast.success("Game deleted");
       dialogRef.current?.close();
       onDeleted?.();
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong");
+      const msg = err instanceof Error ? err.message : "Something went wrong";
+      setError(msg);
+      toast.error("Failed to delete game", { description: msg });
     } finally {
       setPending(false);
     }

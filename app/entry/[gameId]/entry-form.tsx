@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "sonner";
 import type { EntryPageAthlete } from "@/lib/db/entry-page-data";
 import type { StatShape } from "@/config/school.config";
 import { FLAT_SHAPE_FIELDS } from "./field-descriptors";
@@ -62,8 +63,11 @@ export function EntryForm({ gameId, shape, sport = "soccer", roster }: EntryForm
         throw new Error(body.message ?? "Something went wrong");
       }
       setUnlocked(true);
+      toast.success("Access code verified");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong");
+      const msg = err instanceof Error ? err.message : "Something went wrong";
+      setError(msg);
+      toast.error("Invalid access code", { description: msg });
     } finally {
       setCheckingPin(false);
     }
@@ -79,8 +83,18 @@ export function EntryForm({ gameId, shape, sport = "soccer", roster }: EntryForm
         stats,
       });
       setSuccess({ gameStatus: result.gameStatus });
+      toast.success(
+        result.gameStatus === "corrected" || result.gameStatus === "stats_synced"
+          ? "Correction submitted"
+          : "Box score submitted",
+        {
+          description: `Recorded by ${contributorName.trim()}`,
+        },
+      );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong");
+      const msg = err instanceof Error ? err.message : "Something went wrong";
+      setError(msg);
+      toast.error("Failed to submit stats", { description: msg });
     } finally {
       setSubmitting(false);
     }
@@ -92,11 +106,15 @@ export function EntryForm({ gameId, shape, sport = "soccer", roster }: EntryForm
 
     const stats = buildStats(shape, isEventShape, roster, flatState, eventsState);
     if (stats.length === 0) {
-      setError("Enter at least one statistic before submitting");
+      const msg = "Enter at least one statistic before submitting";
+      setError(msg);
+      toast.error(msg);
       return;
     }
     if (contributorName.trim().length === 0) {
-      setError("Enter your name or initials");
+      const msg = "Enter your name or initials";
+      setError(msg);
+      toast.error(msg);
       return;
     }
 
@@ -108,8 +126,18 @@ export function EntryForm({ gameId, shape, sport = "soccer", roster }: EntryForm
         stats,
       });
       setSuccess({ gameStatus: result.gameStatus });
+      toast.success(
+        result.gameStatus === "corrected" || result.gameStatus === "stats_synced"
+          ? "Correction submitted"
+          : "Box score submitted",
+        {
+          description: `Recorded by ${contributorName.trim()}`,
+        },
+      );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong");
+      const msg = err instanceof Error ? err.message : "Something went wrong";
+      setError(msg);
+      toast.error("Failed to submit stats", { description: msg });
     } finally {
       setSubmitting(false);
     }

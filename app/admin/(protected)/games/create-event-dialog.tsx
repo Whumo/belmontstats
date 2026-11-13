@@ -2,7 +2,8 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarPlus } from "lucide-react";
+import { CalendarPlus, Copy, Check } from "lucide-react";
+import { toast } from "sonner";
 import type { TeamOption } from "./types";
 
 export function CreateEventDialog({ teams }: { teams: TeamOption[] }) {
@@ -17,8 +18,20 @@ export function CreateEventDialog({ teams }: { teams: TeamOption[] }) {
   const [teamScore, setTeamScore] = useState("");
   const [opponentScore, setOpponentScore] = useState("");
   const [newPin, setNewPin] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  async function handleCopyPin(pinToCopy: string) {
+    try {
+      await navigator.clipboard.writeText(pinToCopy);
+      setCopied(true);
+      toast.success("PIN copied to clipboard");
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.error("Could not copy PIN to clipboard");
+    }
+  }
 
   function openDialog() {
     setTeamId(teams[0]?.teamId ?? "");
@@ -83,9 +96,14 @@ export function CreateEventDialog({ teams }: { teams: TeamOption[] }) {
         throw new Error(body.message ?? "Something went wrong");
       }
       setNewPin(body.pin);
+      toast.success("Event created", {
+        description: `${trimmedEvent || trimmedOpponent} (${date})`,
+      });
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong");
+      const msg = err instanceof Error ? err.message : "Something went wrong";
+      setError(msg);
+      toast.error("Failed to create event", { description: msg });
     } finally {
       setSubmitting(false);
     }
@@ -123,9 +141,20 @@ export function CreateEventDialog({ teams }: { teams: TeamOption[] }) {
               <p className="mt-2 text-xs text-green-700 dark:text-green-400">
                 Provide this access code to the stats crew recording results:
               </p>
-              <p className="mt-1 font-mono text-2xl font-bold text-navy dark:text-white">
-                {newPin}
-              </p>
+              <div className="mt-1 flex items-center gap-2">
+                <p className="font-mono text-2xl font-bold text-navy dark:text-white">
+                  {newPin}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => handleCopyPin(newPin)}
+                  aria-label="Copy PIN to clipboard"
+                  className="inline-flex h-8 items-center gap-1 rounded-md border border-green-300 bg-white px-2.5 text-xs font-semibold text-navy transition hover:bg-green-100 dark:border-green-700 dark:bg-surface-elevated dark:text-white"
+                >
+                  {copied ? <Check size={13} /> : <Copy size={13} />}
+                  {copied ? "Copied" : "Copy"}
+                </button>
+              </div>
             </div>
             <div className="flex justify-end">
               <button

@@ -52,7 +52,7 @@ test.describe("Team page — schedule preview", () => {
     await expect(schedule.getByText("Far Future One")).toBeHidden();
     await expect(schedule.getByText("Far Future Two")).toBeHidden();
 
-    await schedule.getByRole("button", { name: "Show full schedule" }).click();
+    await schedule.getByRole("button", { name: /See full schedule/i }).first().click();
     await expect(schedule.getByText("Far Future One")).toBeVisible();
     await expect(schedule.getByText("Far Future Two")).toBeVisible();
 
@@ -75,7 +75,7 @@ test.describe("Team page — schedule preview", () => {
     const schedule = page.locator("section").filter({ hasText: "Schedule" });
     await expect(schedule.getByText("Only Game")).toBeVisible();
     await expect(
-      schedule.getByRole("button", { name: "Show full schedule" }),
+      schedule.getByRole("button", { name: "See full schedule" }),
     ).toBeHidden();
   });
 });

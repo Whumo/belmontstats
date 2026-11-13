@@ -53,7 +53,7 @@ describe("searchAthletesAndGames", () => {
     expect(results[0]?.kind).toBe("team");
   });
 
-  it("finds a game match by opponent", async () => {
+  it("finds a game match by opponent with sport and home/away prefix", async () => {
     const teamId = await seedTeam();
     await db.insert(game).values({
       teamId,
@@ -66,6 +66,7 @@ describe("searchAthletesAndGames", () => {
     const results = await searchAthletesAndGames("weston");
     expect(results).toHaveLength(1);
     expect(results[0]?.kind).toBe("game");
+    expect(results[0]?.label).toBe("Girls Soccer vs. Weston (2026-10-01)");
   });
 
   it("caps combined results at 5", async () => {

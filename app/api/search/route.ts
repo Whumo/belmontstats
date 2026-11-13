@@ -220,31 +220,26 @@ async function enrichEntityCards(
     }
   }
 
-  // 2. Also search for entities mentioned in question (up to 3 total cards)
+  // 2. Also search for entities mentioned in question (up to 3 total cards) in parallel
   try {
     const searchMatches = await searchAthletesAndGames(question);
-    for (const match of searchMatches) {
-      if (cards.length >= 3) break;
-      if (seenIds.has(match.id)) continue;
+    const needed = searchMatches
+      .filter((m) => !seenIds.has(m.id))
+      .slice(0, Math.max(0, 3 - cards.length));
 
-      if (match.kind === "athlete") {
-        const card = await fetchAthleteCard(match.id);
-        if (card) {
-          cards.push(card);
-          seenIds.add(match.id);
-        }
-      } else if (match.kind === "team") {
-        const card = await fetchTeamCard(match.id);
-        if (card) {
-          cards.push(card);
-          seenIds.add(match.id);
-        }
-      } else if (match.kind === "game") {
-        const card = await fetchGameCard(match.id);
-        if (card) {
-          cards.push(card);
-          seenIds.add(match.id);
-        }
+    const fetched = await Promise.all(
+      needed.map(async (match) => {
+        if (match.kind === "athlete") return fetchAthleteCard(match.id);
+        if (match.kind === "team") return fetchTeamCard(match.id);
+        if (match.kind === "game") return fetchGameCard(match.id);
+        return null;
+      }),
+    );
+
+    for (const card of fetched) {
+      if (card && cards.length < 3 && !seenIds.has(card.id)) {
+        cards.push(card);
+        seenIds.add(card.id);
       }
     }
   } catch {

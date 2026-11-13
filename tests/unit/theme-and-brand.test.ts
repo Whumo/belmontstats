@@ -34,11 +34,12 @@ function contrastRatio(hex1: string, hex2: string): number {
 }
 
 describe("Theme & Brand Assets", () => {
-  it("populates schoolConfig.heroImages with action photos in /images/hero/", () => {
+  it("populates schoolConfig.heroImages with action photos in /images/hero/ and boys track header", () => {
     expect(schoolConfig.heroImages.length).toBeGreaterThanOrEqual(3);
     for (const img of schoolConfig.heroImages) {
-      expect(img).toMatch(/^\/images\/hero\/hero-\d+\.jpg$/);
+      expect(img).toMatch(/^\/images\/(hero\/hero-\d+|teams\/boys_track_header)\.jpg$/);
     }
+    expect(schoolConfig.heroImages).toContain("/images/teams/boys_track_header.jpg");
   });
 
   it("verifies Marauder brand colors in schoolConfig", () => {
@@ -69,6 +70,61 @@ describe("Theme & Brand Assets", () => {
       const ratio = contrastRatio("#f87171", "#0f1d36");
       expect(ratio).toBeGreaterThanOrEqual(4.5);
       expect(ratio).toBeCloseTo(6.08, 1);
+    });
+  });
+
+  describe("WCAG AA Contrast Compliance for Win Badges", () => {
+    it("satisfies WCAG AA contrast (>= 4.5:1) for light mode card win badge (#166534 on #f0fdf4)", () => {
+      const ratio = contrastRatio("#166534", "#f0fdf4");
+      expect(ratio).toBeGreaterThanOrEqual(4.5);
+      expect(ratio).toBeCloseTo(6.81, 1);
+    });
+
+    it("satisfies WCAG AA contrast (>= 4.5:1) for light mode compact win row (#166534 on #ffffff)", () => {
+      const ratio = contrastRatio("#166534", "#ffffff");
+      expect(ratio).toBeGreaterThanOrEqual(4.5);
+      expect(ratio).toBeCloseTo(7.13, 1);
+    });
+
+    it("satisfies WCAG AA contrast (>= 4.5:1) for dark mode card win badge (#4ade80 on #052e16)", () => {
+      const ratio = contrastRatio("#4ade80", "#052e16");
+      expect(ratio).toBeGreaterThanOrEqual(4.5);
+      expect(ratio).toBeGreaterThan(8.0);
+    });
+
+    it("satisfies WCAG AA contrast (>= 4.5:1) for dark mode compact win row (#4ade80 on #0f1d36)", () => {
+      const ratio = contrastRatio("#4ade80", "#0f1d36");
+      expect(ratio).toBeGreaterThanOrEqual(4.5);
+      expect(ratio).toBeGreaterThan(9.0);
+    });
+  });
+
+  describe("Basketball Sport Configuration", () => {
+    it("includes basketball in statShapeBySport with invasion shape", async () => {
+      const { statShapeBySport } = await import("@/config/school.config");
+      expect(statShapeBySport.basketball).toBe("invasion");
+    });
+
+    it("configures boys and girls basketball in schoolConfig.sports under winter", () => {
+      const boys = schoolConfig.sports.find(
+        (s) => s.sport === "basketball" && s.gender === "boys",
+      );
+      const girls = schoolConfig.sports.find(
+        (s) => s.sport === "basketball" && s.gender === "girls",
+      );
+      expect(boys).toBeDefined();
+      expect(boys?.season).toBe("winter");
+      expect(girls).toBeDefined();
+      expect(girls?.season).toBe("winter");
+    });
+
+    it("defines Basketball sport label in labels.ts", async () => {
+      const { formatSportLabel, formatSportName } = await import(
+        "@/lib/game/labels"
+      );
+      expect(formatSportName("basketball")).toBe("Basketball");
+      expect(formatSportLabel("basketball", "boys")).toBe("Boys Basketball");
+      expect(formatSportLabel("basketball", "girls")).toBe("Girls Basketball");
     });
   });
 });

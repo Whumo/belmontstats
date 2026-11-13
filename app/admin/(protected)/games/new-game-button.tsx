@@ -2,7 +2,8 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus } from "lucide-react";
+import { Plus, Copy, Check } from "lucide-react";
+import { toast } from "sonner";
 
 export interface TeamOption {
   teamId: string;
@@ -22,8 +23,20 @@ export function NewGameButton({ teams }: { teams: TeamOption[] }) {
   const [date, setDate] = useState("");
   const [homeAway, setHomeAway] = useState<"home" | "away">("home");
   const [newPin, setNewPin] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  async function handleCopyPin(pinToCopy: string) {
+    try {
+      await navigator.clipboard.writeText(pinToCopy);
+      setCopied(true);
+      toast.success("PIN copied to clipboard");
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.error("Could not copy PIN to clipboard");
+    }
+  }
 
   function openDialog() {
     setOpponent("");
@@ -49,9 +62,14 @@ export function NewGameButton({ teams }: { teams: TeamOption[] }) {
         throw new Error(body.message ?? "Something went wrong");
       }
       setNewPin(body.pin);
+      toast.success("Game created", {
+        description: `vs ${opponent.trim()} (${date})`,
+      });
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong");
+      const msg = err instanceof Error ? err.message : "Something went wrong";
+      setError(msg);
+      toast.error("Failed to create game", { description: msg });
     } finally {
       setSubmitting(false);
     }
@@ -78,9 +96,20 @@ export function NewGameButton({ teams }: { teams: TeamOption[] }) {
         {newPin ? (
           <div className="mt-4 space-y-4">
             <p className="text-sm text-gray-600">Game created.</p>
-            <p className="font-mono text-lg font-bold text-maroon">
-              Access code: {newPin}
-            </p>
+            <div className="flex items-center gap-2">
+              <p className="font-mono text-lg font-bold text-maroon">
+                Access code: {newPin}
+              </p>
+              <button
+                type="button"
+                onClick={() => handleCopyPin(newPin)}
+                aria-label="Copy PIN to clipboard"
+                className="inline-flex h-8 items-center gap-1 rounded-md border border-gray-200 bg-gray-50 px-2.5 text-xs font-semibold text-navy transition hover:bg-gray-100"
+              >
+                {copied ? <Check size={13} /> : <Copy size={13} />}
+                {copied ? "Copied" : "Copy"}
+              </button>
+            </div>
             <div className="flex justify-end">
               <button
                 type="button"

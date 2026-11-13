@@ -72,6 +72,8 @@ const ASSIGNMENTS: TeamAssignment[] = [
   { sport: "track", gender: "boys", seasonType: "winter" },
   { sport: "track", gender: "girls", seasonType: "winter" },
   { sport: "swimming", gender: "boys", seasonType: "winter" },
+  { sport: "basketball", gender: "boys", seasonType: "winter" },
+  { sport: "basketball", gender: "girls", seasonType: "winter" },
   // Spring
   { sport: "baseball", gender: "boys", seasonType: "spring" },
   { sport: "softball", gender: "girls", seasonType: "spring" },

@@ -27,18 +27,18 @@ export function SiteHeader() {
             Teams
           </Link>
           <Link
-            href="/about"
-            className="flex items-center gap-1.5 py-1 text-gray-300 transition hover:text-maroon-light"
-          >
-            <Info size={14} />
-            About
-          </Link>
-          <Link
             href="/search"
             className="flex items-center gap-1.5 py-1 text-gray-300 transition hover:text-maroon-light"
           >
             <Search size={14} />
             Search
+          </Link>
+          <Link
+            href="/about"
+            className="flex items-center gap-1.5 py-1 text-gray-300 transition hover:text-maroon-light"
+          >
+            <Info size={14} />
+            About
           </Link>
           <AdminLink />
           <ThemeToggle />

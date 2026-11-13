@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Calendar, ClipboardList } from "lucide-react";
+import { and, desc, eq } from "drizzle-orm";
+import { db } from "@/lib/db/client";
+import { season, team } from "@/schema";
 import { schoolConfig } from "@/config/school.config";
 import {
   getTeamSchedule,
@@ -43,12 +46,14 @@ function byDateDescending(a: TeamScheduleGame, b: TeamScheduleGame): number {
  * is the earliest still-`scheduled` (i.e. not yet played) game, so nothing
  * further into the future than that one shows in the preview.
  */
+const MAX_PREVIEW_GAMES = 12;
+
 function buildSchedulePreview(games: TeamScheduleGame[]): TeamScheduleGame[] {
   const nextGame = games.find((g) => g.status === "scheduled");
   const withinWindow = nextGame
     ? games.filter((g) => g.date <= nextGame.date)
     : games;
-  return [...withinWindow].sort(byDateDescending);
+  return [...withinWindow].sort(byDateDescending).slice(0, MAX_PREVIEW_GAMES);
 }
 
 function getTeamHeaderImage(sport: string, gender: string): string {
@@ -67,6 +72,25 @@ function getTeamHeaderImage(sport: string, gender: string): string {
   return "/images/team-banner-placeholder.svg";
 }
 
+async function resolveTeamIdBySlug(slug: string): Promise<string | null> {
+  const parts = slug.toLowerCase().split("-");
+  const gender = parts[parts.length - 1];
+  const sport = parts.slice(0, -1).join("_");
+  if ((gender === "boys" || gender === "girls") && sport) {
+    const rows = await db
+      .select({ id: team.id })
+      .from(team)
+      .innerJoin(season, eq(team.seasonId, season.id))
+      .where(and(eq(team.sport, sport), eq(team.gender, gender)))
+      .orderBy(desc(season.startDate))
+      .limit(1);
+    if (rows[0]) {
+      return rows[0].id;
+    }
+  }
+  return null;
+}
+
 export default async function TeamPage({
   params,
   searchParams,
@@ -76,7 +100,18 @@ export default async function TeamPage({
 }) {
   const { teamId: pathTeamId } = await params;
   const { season: seasonTeamId } = await searchParams;
-  const effectiveTeamId = seasonTeamId ?? pathTeamId;
+  let effectiveTeamId = seasonTeamId ?? pathTeamId;
+
+  const isUuid =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      effectiveTeamId,
+    );
+  if (!isUuid) {
+    const resolved = await resolveTeamIdBySlug(effectiveTeamId);
+    if (resolved) {
+      effectiveTeamId = resolved;
+    }
+  }
 
   const data = await getTeamSchedule(effectiveTeamId);
   if (!data) {
@@ -102,16 +137,21 @@ export default async function TeamPage({
       {/* Team review banner: name, gender-tinted sport icon, real or placeholder background image, and season record. */}
       <header
         aria-label="Team review"
-        className="relative overflow-hidden rounded-3xl border border-navy/20 bg-navy bg-cover bg-center text-white shadow-md"
-        style={{
-          backgroundImage: `url('${headerBgImage}')`,
-        }}
+        className="relative min-h-[360px] md:min-h-[400px] flex flex-col justify-end overflow-hidden rounded-3xl bg-navy text-white shadow-md"
       >
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-navy/90 via-navy/80 to-maroon/75"
+          className="absolute -inset-1 bg-cover bg-no-repeat pointer-events-none"
+          style={{
+            backgroundImage: `url('${headerBgImage}')`,
+            backgroundPosition: "center 15%",
+          }}
         />
-        <div className="relative flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:justify-between md:p-8">
+        <div
+          aria-hidden="true"
+          className="absolute -inset-2 bg-gradient-to-t from-navy/95 via-navy/75 to-maroon/55 sm:bg-gradient-to-r sm:from-navy/92 sm:via-navy/78 sm:to-maroon/62 pointer-events-none"
+        />
+        <div className="relative z-10 flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:justify-between md:p-8">
           <div className="flex min-w-0 items-center gap-4">
             <SportIconBadge
               sport={data.sport}

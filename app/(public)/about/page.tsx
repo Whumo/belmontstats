@@ -21,7 +21,7 @@ export default function AboutPage() {
           <ArrowLeft size={14} />
           Back to Home
         </Link>
-        <span className="inline-flex items-center rounded-full border border-maroon/20 bg-maroon/5 px-3 py-1 font-mono text-xs font-semibold text-maroon dark:border-maroon-light/30 dark:bg-maroon-light/10 dark:text-maroon-light">
+        <span className="font-mono text-xs font-semibold text-gray-500 dark:text-gray-400">
           Release 1.3 alpha
         </span>
       </MotionSection>

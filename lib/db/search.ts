@@ -1,7 +1,7 @@
-import { and, ilike, isNull, or, sql } from "drizzle-orm";
+import { and, eq, ilike, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { athlete, game, season, team } from "@/schema";
-import { formatSportLabel } from "@/lib/game/labels";
+import { formatOpponentName, formatSportLabel } from "@/lib/game/labels";
 import { getCurrentTeamIds } from "@/lib/db/current-teams";
 import type { Gender, SportName } from "@/config/school.config";
 
@@ -52,8 +52,16 @@ export async function searchAthletesAndGames(
       .from(team)
       .innerJoin(season, sql`${team.seasonId} = ${season.id}`),
     db
-      .select({ id: game.id, opponent: game.opponent, date: game.date })
+      .select({
+        id: game.id,
+        opponent: game.opponent,
+        date: game.date,
+        homeAway: game.homeAway,
+        sport: team.sport,
+        gender: team.gender,
+      })
       .from(game)
+      .innerJoin(team, eq(game.teamId, team.id))
       .where(and(ilike(game.opponent, pattern), isNull(game.deletedAt)))
       .limit(MAX_RESULTS),
     getCurrentTeamIds(),
@@ -87,10 +95,13 @@ export async function searchAthletesAndGames(
   }
 
   for (const g of gameRows) {
+    const sportLabel = formatSportLabel(g.sport as SportName, g.gender as Gender);
+    const matchupPrefix = g.homeAway === "away" ? "@" : "vs.";
+    const opponentLabel = formatOpponentName(g.opponent);
     results.push({
       kind: "game",
       id: g.id,
-      label: `vs. ${g.opponent} (${g.date})`,
+      label: `${sportLabel} ${matchupPrefix} ${opponentLabel} (${g.date})`,
       url: `/box-score/${g.id}`,
     });
   }

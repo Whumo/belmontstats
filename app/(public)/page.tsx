@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNotNull, isNull } from "drizzle-orm";
 import { Calendar, Shield } from "lucide-react";
 import Link from "next/link";
 import { schoolConfig } from "@/config/school.config";
@@ -8,11 +8,13 @@ import { getAllTeams, getTodaysGames } from "@/lib/db/public-reads";
 import {
   formatOpponentName,
   formatSportLabel,
+  formatSportName,
   formatStatusLabel,
+  getActiveSeasonForDate,
 } from "@/lib/game/labels";
 import { EditGameButton } from "@/components/edit-game-button";
 import { SportIconBadge } from "@/components/sport-icon-badge";
-import { SearchForm } from "@/app/(public)/search/search-form";
+import { HomeSearchForm } from "@/components/home-search-form";
 import { HeroSlideshow } from "@/components/hero-slideshow";
 import { MotionDiv, MotionSection } from "@/components/motion-wrapper";
 import {
@@ -72,6 +74,7 @@ async function getRecentResults(): Promise<RecentResultItem[]> {
 
 async function getUpcomingGames(): Promise<UpcomingGameItem[]> {
   try {
+    const today = new Date().toISOString().slice(0, 10);
     const rows = await db
       .select({
         gameId: game.id,
@@ -87,6 +90,7 @@ async function getUpcomingGames(): Promise<UpcomingGameItem[]> {
       .where(
         and(
           isNull(game.deletedAt),
+          gte(game.date, today),
           isNull(game.teamScore),
           isNull(game.opponentScore),
         ),
@@ -117,6 +121,17 @@ export default async function HomePage() {
     getUpcomingGames(),
   ]);
 
+  const activeSeason = getActiveSeasonForDate();
+  const activeTeams = teams
+    .filter((t) => t.seasonType === activeSeason)
+    .sort((a, b) => {
+      const sportCmp = formatSportName(a.sport).localeCompare(
+        formatSportName(b.sport),
+      );
+      if (sportCmp !== 0) return sportCmp;
+      return a.gender.localeCompare(b.gender);
+    });
+
   return (
     <main className="space-y-8 pb-10">
       {/* Hero Section */}
@@ -125,11 +140,6 @@ export default async function HomePage() {
         className="grid grid-cols-1 items-center gap-8 overflow-hidden rounded-3xl border border-gray-100 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 md:grid-cols-12 md:p-10"
       >
         <div className="md:col-span-7">
-          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-maroon/20 bg-maroon/5 px-3 py-1 font-mono text-xs font-semibold text-maroon dark:border-maroon-light/30 dark:bg-maroon-light/10 dark:text-maroon-light">
-            <span>MIAA Division 2</span>
-            <span>•</span>
-            <span>Middlesex League</span>
-          </div>
           <h1 className="athletic-title text-3xl leading-none font-bold text-navy dark:text-slate-100 md:text-5xl">
             {schoolConfig.name}{" "}
             <span className="text-maroon-light">Varsity Athletics</span>
@@ -139,7 +149,7 @@ export default async function HomePage() {
             Marauders teams.
           </p>
           <div className="mt-6">
-            <SearchForm />
+            <HomeSearchForm />
           </div>
         </div>
         <div className="flex justify-center md:col-span-5">
@@ -153,7 +163,7 @@ export default async function HomePage() {
       </MotionSection>
 
       {/* Active Season Teams Quick Links */}
-      {teams.length > 0 && (
+      {activeTeams.length > 0 && (
         <MotionSection
           delay={0.15}
           className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900"
@@ -171,7 +181,7 @@ export default async function HomePage() {
             </Link>
           </div>
           <div className="mt-4 flex flex-wrap gap-2.5">
-            {teams.map((t, idx) => (
+            {activeTeams.map((t, idx) => (
               <MotionDiv
                 key={t.teamId}
                 delay={0.02 * Math.min(idx, 10)}

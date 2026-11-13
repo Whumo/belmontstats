@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Pencil } from "lucide-react";
+import { toast } from "sonner";
 import { RevokePinButton } from "./revoke-pin-button";
 import { RevokeOnlyButton } from "./revoke-only-button";
 import { DeleteGameButton } from "./delete-game-button";
@@ -87,10 +88,15 @@ export function GameEditPanel({ game }: { game: EditableGame }) {
       if (!response.ok) {
         throw new Error(body.message ?? "Something went wrong");
       }
+      toast.success("Game details updated", {
+        description: `${game.team} vs ${opponent.trim()} (${date})`,
+      });
       dialogRef.current?.close();
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong");
+      const msg = err instanceof Error ? err.message : "Something went wrong";
+      setError(msg);
+      toast.error("Failed to save game edits", { description: msg });
     } finally {
       setSaving(false);
     }

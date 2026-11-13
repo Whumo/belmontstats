@@ -25,7 +25,8 @@ export type SportName =
   | "outdoor_track"
   | "swimming"
   | "tennis"
-  | "rugby";
+  | "rugby"
+  | "basketball";
 
 /**
  * Which per-sport stat table shape (schema/stats/*.ts) a sport writes to.
@@ -57,6 +58,7 @@ export const statShapeBySport: Record<SportName, StatShape> = {
   swimming: "swimming",
   tennis: "tennis",
   rugby: "rugby",
+  basketball: "invasion",
 };
 
 /**
@@ -90,6 +92,9 @@ export const NO_STAT_ENTRY_SPORTS: ReadonlySet<SportName> = new Set();
 interface SportOffering {
   sport: SportName;
   genders: Gender[];
+  name?: string;
+  gender?: Gender;
+  season?: "fall" | "winter" | "spring";
   /**
    * The MaxPreps team schedule page URL to scrape for this sport/gender
    * (lib/scraper). Used directly for single-gender sports and as the
@@ -159,6 +164,7 @@ export const schoolConfig = {
     "/images/hero/hero-3.jpg",
     "/images/hero/hero-4.jpg",
     "/images/hero/hero-5.jpg",
+    "/images/teams/boys_track_header.jpg",
   ],
   sports: [
     // Phase 8 (T071): MaxPreps gives soccer separate boys/girls pages —
@@ -298,5 +304,28 @@ export const schoolConfig = {
     // page with nothing real on it. Rugby is fully manual-entry (US3)
     // regardless.
     { sport: "rugby", genders: ["boys", "girls"], maxPrepsTeamUrl: null },
+    // Basketball (Winter) — boys and girls varsity basketball.
+    {
+      name: "Boys Basketball",
+      sport: "basketball",
+      gender: "boys",
+      season: "winter",
+      genders: ["boys", "girls"],
+      maxPrepsTeamUrl:
+        "https://www.maxpreps.com/ma/belmont/belmont-marauders/basketball/",
+    },
+    {
+      name: "Girls Basketball",
+      sport: "basketball",
+      gender: "girls",
+      season: "winter",
+      genders: ["girls"],
+      maxPrepsTeamUrl:
+        "https://www.maxpreps.com/ma/belmont/belmont-marauders/basketball/girls/",
+      maxPrepsTeamUrlByGender: {
+        girls:
+          "https://www.maxpreps.com/ma/belmont/belmont-marauders/basketball/girls/",
+      },
+    },
   ] satisfies SportOffering[],
 };

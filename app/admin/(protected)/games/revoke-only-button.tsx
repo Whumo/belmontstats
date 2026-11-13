@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 /**
  * FR-007 (003-v3-roadmap/admin-panel-ux): true revoke-without-reissue —
@@ -36,11 +37,16 @@ export function RevokeOnlyButton({
       if (!response.ok) {
         throw new Error(body.message ?? "Something went wrong");
       }
+      toast.success("PIN revoked", {
+        description: "No access code is active for this game.",
+      });
       dialogRef.current?.close();
       onRevoked?.();
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong");
+      const msg = err instanceof Error ? err.message : "Something went wrong";
+      setError(msg);
+      toast.error("Failed to revoke PIN", { description: msg });
     } finally {
       setPending(false);
     }

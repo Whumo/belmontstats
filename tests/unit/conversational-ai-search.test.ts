@@ -11,12 +11,6 @@ vi.mock("@google/genai", () => ({
 }));
 
 import { askGemini, askGeminiWithInteraction, getLastInteractionId } from "@/lib/ai-search/gemini";
-import type {
-  AthleteEntityCard,
-  TeamEntityCard,
-  GameEntityCard,
-  SearchResponse,
-} from "@/lib/ai-search/types";
 
 const projectRoot = path.resolve(import.meta.dirname, "../..");
 
@@ -102,228 +96,68 @@ describe("Conversational Google AI Overview Search", () => {
     });
   });
 
-  describe("Shared Types Contract & Entity Card Structures", () => {
-    it("satisfies the athlete entity card contract", () => {
-      const card: AthleteEntityCard = {
-        kind: "athlete",
-        id: "ath-123",
-        name: "Riley Nakamura",
-        grade: 11,
-        sportLabel: "Girls Soccer",
-        statHighlight: "4 goals · 2 assists",
-        url: "/athlete/ath-123",
-      };
-      expect(card.kind).toBe("athlete");
-      expect(card.name).toBe("Riley Nakamura");
-      expect(card.url).toMatch(/^\/athlete\//);
-    });
-
-    it("satisfies the team entity card contract", () => {
-      const card: TeamEntityCard = {
-        kind: "team",
-        id: "team-456",
-        name: "Girls Varsity Soccer",
-        sport: "soccer",
-        gender: "girls",
-        seasonLabel: "Fall 2026",
-        record: { wins: 8, losses: 2, ties: 1 },
-        statHighlight: "Record: 8-2-1",
-        url: "/team/team-456",
-      };
-      expect(card.kind).toBe("team");
-      expect(card.statHighlight).toContain("8-2-1");
-      expect(card.url).toMatch(/^\/team\//);
-    });
-
-    it("satisfies the game box score entity card contract", () => {
-      const card: GameEntityCard = {
-        kind: "game",
-        id: "game-789",
-        opponent: "Winchester",
-        date: "2026-10-14",
-        eventName: null,
-        status: "final",
-        score: { teamScore: 3, opponentScore: 1 },
-        statHighlight: "W 3-1",
-        url: "/box-score/game-789",
-      };
-      expect(card.kind).toBe("game");
-      expect(card.statHighlight).toBe("W 3-1");
-      expect(card.url).toMatch(/^\/box-score\//);
-    });
-
-    it("satisfies the SearchResponse contract with overview, entities, follow-up chips, and conversationId", () => {
-      const response: SearchResponse = {
-        answer: "Jane Doe scored 3 goals.",
-        overview: "Jane Doe scored 3 goals.",
-        sourceUrl: "/athlete/ath-123",
-        entities: [
-          {
-            kind: "athlete",
-            id: "ath-123",
-            name: "Jane Doe",
-            url: "/athlete/ath-123",
-          },
-        ],
-        followUpChips: [
-          "What was their previous match?",
-          "Who scored the most goals?",
-          "Next upcoming game?",
-        ],
-        conversationId: "conv-session-123",
-      };
-
-      expect(response.overview).toBeDefined();
-      expect(response.entities).toHaveLength(1);
-      expect(response.followUpChips).toHaveLength(3);
-      expect(response.conversationId).toBe("conv-session-123");
-    });
-  });
-
-  describe("Component Source Inspection & Humanizer Compliance", () => {
+  describe("Search UI source inspection", () => {
     const searchFiles = [
       "app/(public)/search/page.tsx",
-      "app/(public)/search/search-form.tsx",
-      "app/(public)/search/ai-overview-card.tsx",
-      "app/(public)/search/ai-overview-skeleton.tsx",
-      "app/(public)/search/entity-card-grid.tsx",
-      "app/(public)/search/follow-up-chips.tsx",
+      "app/(public)/search/search-chat.tsx",
+      "app/(public)/search/widgets.tsx",
+      "app/(public)/search/loading.tsx",
+      "lib/ai-search/templates.ts",
+      "lib/ai-search/chips.ts",
     ];
+    const read = (rel: string) => fs.readFileSync(path.join(projectRoot, rel), "utf-8");
 
-    it("verifies all search components exist in assigned paths", () => {
+    it("has every search component in its assigned path", () => {
       for (const relPath of searchFiles) {
-        const fullPath = path.join(projectRoot, relPath);
-        expect(fs.existsSync(fullPath)).toBe(true);
+        expect(fs.existsSync(path.join(projectRoot, relPath))).toBe(true);
       }
     });
 
-    it("verifies AI Overview card includes authentic sparkles badge and framer-motion animation", () => {
-      const overviewCard = fs.readFileSync(
-        path.join(projectRoot, "app/(public)/search/ai-overview-card.tsx"),
-        "utf-8",
-      );
-      expect(overviewCard).toContain("AI Overview");
-      expect(overviewCard).toContain("Sparkles");
-      expect(overviewCard).toContain("framer-motion");
-      expect(overviewCard).toContain("motion.div");
-      expect(overviewCard).toContain("sourceUrl");
+    it("removes the old AI Overview card, entity grid and search form", () => {
+      for (const gone of ["search-form.tsx", "ai-overview-card.tsx", "ai-overview-skeleton.tsx", "entity-card-grid.tsx", "follow-up-chips.tsx"]) {
+        expect(fs.existsSync(path.join(projectRoot, "app/(public)/search", gone))).toBe(false);
+      }
     });
 
-    it("verifies AI Overview skeleton screen uses Framer Motion shimmer and pulse animations", () => {
-      const skeleton = fs.readFileSync(
-        path.join(projectRoot, "app/(public)/search/ai-overview-skeleton.tsx"),
-        "utf-8",
-      );
-      expect(skeleton).toContain("framer-motion");
-      expect(skeleton).toContain("motion.div");
-      expect(skeleton).toContain("translateX");
-      expect(skeleton).toContain("Generating AI Overview");
-      expect(skeleton).toContain("role=\"status\"");
+    it("sends only entity context and the question to /api/search, never answer text", () => {
+      const chat = read("app/(public)/search/search-chat.tsx");
+      expect(chat).toContain("/api/search");
+      expect(chat).toContain("context");
+      expect(chat).not.toContain("history");
+      expect(chat).not.toContain("answer:");
     });
 
-    it("verifies EntityCardGrid links to athletes, teams, and box scores with Marauder styles", () => {
-      const grid = fs.readFileSync(
-        path.join(projectRoot, "app/(public)/search/entity-card-grid.tsx"),
-        "utf-8",
-      );
-      expect(grid).toContain("entity.kind === \"athlete\"");
-      expect(grid).toContain("entity.kind === \"team\"");
-      expect(grid).toContain("entity.kind === \"game\"");
-      expect(grid).toContain("Box Score");
-      expect(grid).toContain("framer-motion");
+    it("shows the photo band only on the start screen", () => {
+      const chat = read("app/(public)/search/search-chat.tsx");
+      expect(chat).toContain("showBand = turns.length === 0");
     });
 
-    it("verifies FollowUpChips renders interactive suggestions with onSelect callback", () => {
-      const chips = fs.readFileSync(
-        path.join(projectRoot, "app/(public)/search/follow-up-chips.tsx"),
-        "utf-8",
-      );
-      expect(chips).toContain("Suggested follow up questions");
-      expect(chips).toContain("onSelect(chip)");
+    it("marks the page noindex and runs ?q= links through the router only", () => {
+      const page = read("app/(public)/search/page.tsx");
+      expect(page).toContain("index: false");
+      expect(page).toContain("routerOnly: true");
     });
 
-    it("verifies search form supports multi-turn turns, conversationId, topic reset, and offline status", () => {
-      const form = fs.readFileSync(
-        path.join(projectRoot, "app/(public)/search/search-form.tsx"),
-        "utf-8",
-      );
-      expect(form).toContain("turns");
-      expect(form).toContain("conversationId");
-      expect(form).toContain("handleResetTopic");
-      expect(form).toContain("New Topic");
-      expect(form).toContain("isOffline");
-      expect(form).toContain("Offline Mode Active");
-      expect(form).toContain("autocomplete");
-      expect(form).toContain("role=\"status\"");
-      expect(form).toContain("role=\"alert\"");
+    it("shows Copy link only when the answer is shareable", () => {
+      const chat = read("app/(public)/search/search-chat.tsx");
+      expect(chat).toContain("Copy link");
+      expect(chat).toContain("r.shareQuery");
     });
 
-    it("verifies single AI Overview card is updated in place without stacking multiple cards", () => {
-      const form = fs.readFileSync(
-        path.join(projectRoot, "app/(public)/search/search-form.tsx"),
-        "utf-8",
-      );
-      expect(form).toContain("AIOverviewSkeleton");
-      expect(form).toContain("latestTurn");
-      expect(form).not.toMatch(/turns\.map\([^)]*\)\s*=>\s*\(?<AIOverviewCard/);
-      expect(form).toContain("<AIOverviewCard");
-    });
-
-    it("verifies search form auto-runs query from URL parameter ?q= or initialQuery", () => {
-      const form = fs.readFileSync(
-        path.join(projectRoot, "app/(public)/search/search-form.tsx"),
-        "utf-8",
-      );
-      expect(form).toContain("initialQuery");
-      expect(form).toContain("URLSearchParams");
-      expect(form).toContain("executeSearch");
-    });
-
-    it("verifies suggested starter questions are removed from search form", () => {
-      const form = fs.readFileSync(
-        path.join(projectRoot, "app/(public)/search/search-form.tsx"),
-        "utf-8",
-      );
-      expect(form).not.toContain("Suggested starter questions");
-      expect(form).not.toContain("Who scored the most goals?");
-    });
-
-    it("verifies Conversational Sports Search badge/pill is removed from /search page.tsx", () => {
-      const page = fs.readFileSync(
-        path.join(projectRoot, "app/(public)/search/page.tsx"),
-        "utf-8",
-      );
-      expect(page).not.toContain("Conversational Sports Search");
-      expect(page).not.toContain("Sparkles");
-    });
-
-    it("strictly verifies user-facing text contains NO em dashes (—), en dashes (–), or double hyphens (--)", () => {
+    it("has no em dashes, en dashes or double hyphens in user-facing files", () => {
       for (const relPath of searchFiles) {
-        const content = fs.readFileSync(path.join(projectRoot, relPath), "utf-8");
+        const content = read(relPath);
         expect(content).not.toContain("—");
         expect(content).not.toContain("–");
         expect(content).not.toContain(" -- ");
       }
     });
 
-    it("strictly verifies user-facing text contains NO AI buzzwords or filler clichés", () => {
-      const bannedWords = [
-        "delve",
-        "testament",
-        "pivotal",
-        "landscape",
-        "beacon",
-        "rich tapestry",
-        "tapestry",
-        "groundbreaking",
-        "revolutionize",
-        "nestled",
-      ];
+    it("has no AI buzzwords or filler cliches", () => {
+      const banned = ["delve", "testament", "pivotal", "landscape", "beacon", "tapestry", "groundbreaking", "revolutionize", "nestled"];
       for (const relPath of searchFiles) {
-        const content = fs.readFileSync(path.join(projectRoot, relPath), "utf-8").toLowerCase();
-        for (const word of bannedWords) {
-          expect(content).not.toContain(word);
-        }
+        const content = read(relPath).toLowerCase();
+        for (const word of banned) expect(content).not.toContain(word);
       }
     });
   });

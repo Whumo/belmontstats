@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getAthleteSeasonRollup } from "@/lib/rollup";
 import { formatSportLabel } from "@/lib/game/labels";
@@ -19,41 +20,57 @@ export default async function AthletePage({
   }
 
   return (
-    <main className="space-y-6">
-      <section className="flex flex-col items-start gap-6 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm md:flex-row md:items-center">
-        <Avatar size={96} className="shrink-0" />
-        <div>
-          <h1 className="athletic-title text-2xl font-bold text-navy md:text-3xl">
-            {rollup.firstName} {rollup.lastName}
-          </h1>
-          <p className="mt-1 font-mono text-sm font-bold text-maroon">
-            {rollup.gamesRecorded} of {rollup.gamesPlayed} games recorded this
-            season
-          </p>
+    <main className="grid gap-3.5">
+      <header
+        className="photo-band flex min-h-[180px] flex-col"
+        style={{
+          backgroundImage: "url('/images/teams/soccer-boys-header.jpg')",
+          backgroundSize: "cover",
+          backgroundPosition: "center 22%",
+        }}
+      >
+        <div className="mt-auto flex items-center gap-4 px-4 pt-9 pb-4 sm:px-5">
+          <Avatar size={76} className="shrink-0" />
+          <div className="min-w-0">
+            <h1 className="text-[clamp(1.5rem,5vw,2.25rem)] leading-[1.05] font-bold tracking-tight">
+              {rollup.firstName} {rollup.lastName}
+            </h1>
+            <p className="mt-1 text-[0.9375rem] text-team-2">
+              {rollup.gamesRecorded} of {rollup.gamesPlayed} games recorded this
+              season
+            </p>
+          </div>
         </div>
-      </section>
+      </header>
 
       {rollup.teams.length === 0 ? (
-        <p className="text-gray-500">Not on a roster yet.</p>
+        <p className="rounded-panel bg-panel p-4 text-muted">
+          Not on a roster yet.
+        </p>
       ) : (
         rollup.teams.map((t) => (
-          <section
-            key={t.teamId}
-            className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm"
-          >
-            <h2 className="font-display flex items-center gap-2.5 text-lg font-semibold tracking-wider text-navy uppercase">
-              <SportIconBadge sport={t.sport} gender={t.gender} size="sm" />
-              {formatSportLabel(t.sport, t.gender)}
-            </h2>
-            <p className="mt-1 font-mono text-xs font-bold text-maroon">
-              {t.gamesRecorded} of {t.gamesPlayed} games recorded
-            </p>
+          <section key={t.teamId} className="grid gap-2 tabular-nums">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 px-1">
+              <h2 className="flex items-center gap-2 text-[1.0625rem] font-bold">
+                <SportIconBadge sport={t.sport} gender={t.gender} size="sm" />
+                {formatSportLabel(t.sport, t.gender)}
+              </h2>
+              <span className="text-sm text-muted">
+                {t.gamesRecorded} of {t.gamesPlayed} games recorded
+              </span>
+            </div>
             {t.gamesRecorded === 0 ? (
-              <p className="mt-3 text-gray-500">No statistics recorded yet.</p>
+              <p className="rounded-panel bg-panel p-4 text-muted">
+                No statistics recorded yet.{" "}
+                <Link
+                  href={`/team/${t.teamId}`}
+                  className="font-semibold text-link hover:underline"
+                >
+                  See the team schedule
+                </Link>
+              </p>
             ) : (
-              <div className="mt-4">
-                <SeasonSummary summary={t.summary} />
-              </div>
+              <SeasonSummary summary={t.summary} />
             )}
           </section>
         ))

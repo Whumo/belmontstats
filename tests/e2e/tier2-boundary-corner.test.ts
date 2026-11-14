@@ -180,7 +180,7 @@ describe("Tier 2 Focus Area 3 — Missing Photo Fallbacks", () => {
       "utf-8",
     );
     expect(heroSlideshowContent).toContain("DEFAULT_HERO_IMAGES");
-    expect(heroSlideshowContent).toContain("activeImages.length === 0");
+    expect(heroSlideshowContent).toContain("images && images.length > 0");
   });
 
   it("provides SportIconBadge vector glyph rendering with gender classes", () => {

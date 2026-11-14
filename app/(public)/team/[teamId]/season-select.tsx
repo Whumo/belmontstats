@@ -49,7 +49,7 @@ export function SeasonSelect({
         value={value}
         disabled={pending}
         onChange={(e) => handleChange(e.target.value)}
-        className="min-h-11 rounded-lg border border-gray-200 bg-gray-50 px-3 text-sm font-semibold text-navy outline-none focus:border-maroon disabled:opacity-60"
+        className="min-h-11 rounded-ctl border-0 bg-raise px-4 text-base font-semibold text-fg outline-none focus:ring-2 focus:ring-link disabled:opacity-60 sm:text-[0.9375rem]"
       >
         {options.map((o) => (
           <option key={o.teamId} value={o.teamId}>
@@ -61,7 +61,7 @@ export function SeasonSelect({
         <span
           role="status"
           aria-label="Loading season"
-          className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-maroon border-t-transparent"
+          className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-link border-t-transparent"
         />
       )}
     </div>

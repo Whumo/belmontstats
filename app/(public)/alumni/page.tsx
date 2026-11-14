@@ -8,7 +8,7 @@ export const revalidate = 300;
  * 003-v3-roadmap/design-overhaul User Story 5 (contracts/new-pages.md):
  * graduated athletes browsable by sport, sub-grouped by the season(s)
  * they played that sport. Pure consumer of class-year-alumni-model's
- * getAlumniBySport() — if that feature hasn't migrated any athletes yet,
+ * getAlumniBySport(): if that feature hasn't migrated any athletes yet,
  * every sport renders the sparse-state message, which is accurate, not
  * an error.
  */
@@ -19,14 +19,14 @@ export default async function AlumniPage() {
   );
 
   return (
-    <main className="space-y-6">
-      <h1 className="athletic-title text-2xl font-bold text-navy md:text-3xl">
+    <main className="grid gap-3.5">
+      <h1 className="px-1 text-2xl font-bold tracking-tight md:text-3xl">
         Alumni
       </h1>
 
       {sports.length === 0 ? (
-        <section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
-          <p className="text-gray-500">
+        <section className="rounded-panel bg-panel p-4">
+          <p className="text-muted">
             Building the alumni list. Check back as more athletes graduate.
           </p>
         </section>
@@ -66,15 +66,13 @@ function SportSection({
   const seasonLabels = [...bySeasonLabel.keys()].sort().reverse();
 
   return (
-    <section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
-      <h2 className="font-display text-base font-semibold tracking-wider text-navy uppercase">
-        {formatSportName(sport)}
-      </h2>
-      <div className="mt-3 space-y-4">
+    <section className="rounded-panel bg-panel px-4 pt-3.5 pb-3">
+      <h2 className="text-[1.0625rem] font-bold">{formatSportName(sport)}</h2>
+      <div className="mt-2 space-y-3">
         {seasonLabels.map((label) => (
           <div key={label}>
-            <h3 className="text-sm font-semibold text-gray-500">{label}</h3>
-            <ul className="mt-1 divide-y divide-gray-100">
+            <h3 className="text-sm font-semibold text-muted">{label}</h3>
+            <ul className="mt-1">
               {bySeasonLabel.get(label)!.map((alum) => {
                 const gender = alum.teams.find(
                   (t) => t.sport === sport,
@@ -82,13 +80,13 @@ function SportSection({
                 return (
                   <li
                     key={alum.athleteId}
-                    className="flex items-center justify-between gap-3 py-2 text-sm"
+                    className="flex min-h-11 items-center justify-between gap-3 border-t border-line py-2 text-sm"
                   >
-                    <span className="text-ink">
+                    <span className="font-semibold">
                       {alum.firstName} {alum.lastName}
                       {gender ? ` (${formatGenderLabel(gender)})` : ""}
                     </span>
-                    <span className="font-mono text-xs text-gray-500">
+                    <span className="text-muted tabular-nums">
                       Class of {alum.classYear}
                     </span>
                   </li>

@@ -75,51 +75,47 @@ export default async function TeamsPage() {
   const grouped = groupBySeasonThenSport(teams);
 
   return (
-    <main className="space-y-8">
-      <div className="flex flex-col gap-1">
-        <h1 className="athletic-title text-2xl font-bold text-navy dark:text-slate-100 md:text-3xl">
-          Teams
-        </h1>
-        <p className="text-sm text-gray-600 dark:text-slate-400">
-          Select a varsity program by season and sport to view schedules, rosters, and season leaders.
+    <main className="grid gap-3.5">
+      <div className="px-1">
+        <h1 className="text-2xl font-bold tracking-tight md:text-3xl">Teams</h1>
+        <p className="mt-1 text-[0.9375rem] text-muted">
+          Pick a varsity program to see its schedule, roster and season leaders.
         </p>
       </div>
 
       {teams.length === 0 ? (
-        <section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <p className="text-gray-500 dark:text-slate-400">No teams set up yet.</p>
+        <section className="rounded-panel bg-panel p-4">
+          <p className="text-muted">No teams set up yet.</p>
         </section>
       ) : (
         SEASON_ORDER.filter((season) => grouped[season].length > 0).map(
           (season) => (
             <section
               key={season}
-              className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+              className="rounded-panel bg-panel px-4 pt-3.5 pb-4"
             >
-              <div className="border-b border-gray-100 pb-3 dark:border-slate-800">
-                <h2 className="font-display text-base font-bold tracking-wider text-navy uppercase dark:text-slate-100">
-                  {SEASON_HEADINGS[season]} Season
-                </h2>
-              </div>
+              <h2 className="text-[1.0625rem] font-bold">
+                {SEASON_HEADINGS[season]} season
+              </h2>
 
-              <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
                 {grouped[season].map((group) => (
                   <div
                     key={`${season}-${group.sport}`}
-                    className="rounded-xl border border-gray-100 bg-gray-50/40 p-4 dark:border-slate-800/80 dark:bg-slate-800/30"
+                    className="rounded-tile bg-raise p-3"
                   >
-                    <h3 className="font-display text-xs font-bold tracking-wider text-gray-500 uppercase dark:text-slate-400">
+                    <h3 className="px-1 text-sm font-semibold text-muted">
                       {group.sportLabel}
                     </h3>
-                    <ul className="mt-2.5 space-y-2">
+                    <ul className="mt-1.5 space-y-1.5">
                       {group.teams.map((t) => (
                         <li key={t.teamId}>
                           <Link
                             href={`/team/${t.teamId}`}
-                            className="flex items-center gap-3 rounded-xl border border-gray-100 bg-white p-3 transition hover:border-maroon/40 hover:shadow-xs dark:border-slate-800 dark:bg-slate-900 dark:hover:border-maroon-light/50"
+                            className="flex min-h-11 items-center gap-3 rounded-ctl bg-panel p-2 transition-colors hover:bg-track"
                           >
                             <SportIconBadge sport={t.sport} gender={t.gender} />
-                            <span className="font-semibold text-navy dark:text-slate-100">
+                            <span className="font-semibold">
                               {formatSportLabel(t.sport, t.gender)}
                             </span>
                           </Link>

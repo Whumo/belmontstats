@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
+import Image from "next/image";
 import { getBoxScoreMeta, getBoxScoreStats } from "@/lib/db/box-score-read";
 import type { StatShape } from "@/config/school.config";
+import { schoolConfig } from "@/config/school.config";
 import { formatOpponentName, formatSportLabel } from "@/lib/game/labels";
 import { StatusPill } from "@/components/status-pill";
 import { EditGameButton } from "@/components/edit-game-button";
@@ -20,22 +22,24 @@ export default async function BoxScorePage({
     notFound();
   }
 
+  const hasScore = meta.teamScore !== null && meta.opponentScore !== null;
+  const opponent = formatOpponentName(meta.opponent);
+
   return (
-    <main className="space-y-6">
-      <section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
+    <main className="grid gap-3.5">
+      <section className="overflow-hidden rounded-panel bg-panel">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+          <div className="flex min-w-0 items-center gap-3">
             <SportIconBadge
               sport={meta.sport}
               gender={meta.gender}
-              className="mt-0.5"
+              className="shrink-0"
             />
-            <div>
-              <h1 className="athletic-title text-2xl font-bold text-navy md:text-3xl">
-                {formatSportLabel(meta.sport, meta.gender)} vs.{" "}
-                {formatOpponentName(meta.opponent)}
+            <div className="min-w-0">
+              <h1 className="text-xl leading-tight font-bold sm:text-2xl">
+                {formatSportLabel(meta.sport, meta.gender)} vs. {opponent}
               </h1>
-              <p className="mt-1 text-sm text-gray-500">
+              <p className="mt-0.5 text-sm text-muted">
                 {meta.date} ({meta.homeAway})
               </p>
             </div>
@@ -50,31 +54,49 @@ export default async function BoxScorePage({
           </div>
         </div>
 
+        {hasScore && (
+          <div className="grid grid-cols-2" aria-label="Final score">
+            <div className="relative flex min-h-28 flex-col items-end justify-center gap-0.5 overflow-hidden bg-team px-4 py-3.5 text-right text-white sm:pl-24">
+              <Image
+                src="/images/belmont-stats-logo.png"
+                alt=""
+                width={110}
+                height={110}
+                className="pointer-events-none absolute top-1/2 -left-6 hidden -translate-y-1/2 opacity-95 sm:block"
+              />
+              <span className="font-bold">{schoolConfig.name}</span>
+              <span className="text-[clamp(2.5rem,9vw,3.5rem)] leading-none font-extrabold tracking-tight tabular-nums">
+                {meta.teamScore}
+              </span>
+            </div>
+            <div className="flex min-h-28 flex-col justify-center gap-0.5 bg-opp px-4 py-3.5">
+              <span className="font-bold">{opponent}</span>
+              <span className="text-[clamp(2.5rem,9vw,3.5rem)] leading-none font-extrabold tracking-tight tabular-nums">
+                {meta.opponentScore}
+              </span>
+            </div>
+          </div>
+        )}
+
         {meta.status === "scheduled" && (
-          <p className="mt-4 text-gray-500">
+          <p className="px-4 py-3 text-muted">
             This game hasn&apos;t been played yet.
           </p>
         )}
         {meta.status === "awaiting_stats" && (
-          <p className="mt-4 text-gray-500">
+          <p className="px-4 py-3 text-muted">
             The stats crew hasn&apos;t submitted this game&apos;s box score yet.
             Check back soon.
           </p>
         )}
         {meta.status === "final_score_only" && (
-          <>
-            {meta.teamScore !== null && meta.opponentScore !== null && (
-              <p className="mt-4 text-3xl font-bold text-navy">
-                {meta.teamScore} - {meta.opponentScore}
-              </p>
-            )}
-            <p className="mt-2 text-gray-500">
-              No individual athlete stats are recorded for this game (final score only).
-            </p>
-          </>
+          <p className="px-4 py-3 text-muted">
+            Only the final score was recorded for this game. No individual
+            athlete stats are available.
+          </p>
         )}
         {meta.status === "no_data_available" && (
-          <p className="mt-4 text-gray-500">
+          <p className="px-4 py-3 text-muted">
             No results are available for this game yet.
           </p>
         )}
@@ -86,25 +108,22 @@ export default async function BoxScorePage({
         <>
           {meta.sport === "swimming" ? (
             // FR-037: swim & dive needs both shapes simultaneously for one
-            // Team, rendered as two independent sections — not routed
+            // Team, rendered as two independent sections, not routed
             // through the single-shape-per-sport `meta.shape` lookup every
             // other sport uses (data-model.md gameStatDiving section).
             <>
-              <section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
-                <h2 className="font-display mb-3 text-sm font-semibold tracking-wider text-navy uppercase">
-                  Swimming
-                </h2>
+              <section className="rounded-panel bg-panel px-4 pt-3.5 pb-3">
+                <h2 className="mb-1 text-[1.0625rem] font-bold">Swimming</h2>
                 <BoxScoreStatsSection shape="swimming" gameId={gameId} />
               </section>
-              <section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
-                <h2 className="font-display mb-3 text-sm font-semibold tracking-wider text-navy uppercase">
-                  Diving
-                </h2>
+              <section className="rounded-panel bg-panel px-4 pt-3.5 pb-3">
+                <h2 className="mb-1 text-[1.0625rem] font-bold">Diving</h2>
                 <BoxScoreStatsSection shape="diving" gameId={gameId} />
               </section>
             </>
           ) : (
-            <section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+            <section className="rounded-panel bg-panel px-4 pt-3.5 pb-3">
+              <h2 className="mb-1 text-[1.0625rem] font-bold">Player stats</h2>
               <BoxScoreStatsSection shape={meta.shape} gameId={gameId} />
             </section>
           )}

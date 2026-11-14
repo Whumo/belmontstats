@@ -30,3 +30,4 @@ export * from "./search-cache";
 export * from "./stats/golf";
 export * from "./stats/wrestling";
 export * from "./page-view";
+export * from "./search-fallthrough-log";

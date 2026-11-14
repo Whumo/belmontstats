@@ -17,14 +17,15 @@ test.describe("Search — instant suggestions", () => {
       lastName: "Sharma",
     });
 
-    await page.goto("/search");
+    // the header search box (every page except /search) shows the quick lookup list
+    await page.goto("/");
     // next dev compiles this route + /api/search/autocomplete on first hit;
     // interacting before that settles can race a Fast Refresh remount that
     // detaches the just-rendered suggestion link mid-click (verified by
     // reproducing directly — waiting for the route to go idle first
     // eliminates it, in dev only, never a production behavior).
     await page.waitForLoadState("networkidle");
-    await page.getByLabel("Search or ask a question").fill("priya");
+    await page.getByRole("combobox").fill("priya");
 
     const suggestion = page.getByRole("link", { name: "Priya Sharma" });
     await expect(suggestion).toBeVisible();
@@ -35,7 +36,7 @@ test.describe("Search — instant suggestions", () => {
 
   test("homepage presents exactly one search input", async ({ page }) => {
     await page.goto("/");
-    const inputs = page.locator('input[id="question"]');
+    const inputs = page.getByRole("combobox");
     await expect(inputs).toHaveCount(1);
   });
 });

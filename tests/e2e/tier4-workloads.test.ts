@@ -24,13 +24,13 @@ describe("Tier 4 Workload 1 — Student-Fan Browsing Workflow", () => {
     const firstHeroImage = path.join(projectRoot, "public", schoolConfig.heroImages[0]!);
     expect(fs.existsSync(firstHeroImage)).toBe(true);
 
-    // 2. Middlesex League badge
+    // 2. Hero heading
     const homeContent = fs.readFileSync(
       path.join(projectRoot, "app/(public)/page.tsx"),
       "utf-8",
     );
-    expect(homeContent).toContain("MIAA Division 2");
-    expect(homeContent).toContain("Middlesex League");
+    expect(homeContent).toContain("{schoolConfig.name} {schoolConfig.mascot}");
+    expect(homeContent).not.toContain("athletic-title");
 
     // 3. Scoreboard strip and upcoming schedule
     expect(homeContent).toContain("<RecentResultsStrip");

@@ -46,17 +46,15 @@ test.describe("Search — full question", () => {
 
     await page.goto("/search");
     await page
-      .getByLabel("Search or ask a question")
+      .getByLabel("Your question")
       .fill("How many goals has Riley Nakamura scored this season?");
     await page.getByRole("button", { name: "Ask" }).click();
 
     // Either a grounded answer renders, or (if the AI provider is briefly
     // unavailable) the existing error path shows — either way, not a crash.
-    // Error is scoped to a <p role="alert"> (search-form.tsx's own error
-    // element) — a bare getByRole("alert") also matches Next.js's hidden
-    // #__next-route-announcer__ div, which carries the same role.
-    const answer = page.getByRole("status");
+    // The chat renders a sentence, a notice (decline, limit, clarify) or an error paragraph.
+    const answer = page.locator(".sx-sentence, .sx-notice");
     const error = page.locator('p[role="alert"]');
-    await expect(answer.or(error)).toBeVisible({ timeout: 20000 });
+    await expect(answer.or(error).first()).toBeVisible({ timeout: 20000 });
   });
 });

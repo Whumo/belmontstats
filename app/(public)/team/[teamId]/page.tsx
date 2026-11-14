@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Calendar, ClipboardList } from "lucide-react";
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { season, team } from "@/schema";
@@ -40,8 +39,8 @@ function byDateDescending(a: TeamScheduleGame, b: TeamScheduleGame): number {
 
 /**
  * design-overhaul follow-up: the schedule preview should read as "what's
- * happening" — the next scheduled game and recent results, most-recent-
- * first — without spoiling the rest of the season's future games. `games`
+ * happening": the next scheduled game and recent results, most-recent-
+ * first, without spoiling the rest of the season's future games. `games`
  * arrives ascending by date (getTeamSchedule's own ordering); the cutoff
  * is the earliest still-`scheduled` (i.e. not yet played) game, so nothing
  * further into the future than that one shows in the preview.
@@ -131,104 +130,118 @@ export default async function TeamPage({
   const previewGames = buildSchedulePreview(data.games);
   const allGamesDescending = [...data.games].sort(byDateDescending);
   const headerBgImage = getTeamHeaderImage(data.sport, data.gender);
+  const teamName = formatSportLabel(data.sport, data.gender);
 
   return (
-    <main className="space-y-6">
-      {/* Team review banner: name, gender-tinted sport icon, real or placeholder background image, and season record. */}
+    <main className="grid gap-3.5">
+      {/* Team banner: real team photo under the navy-to-maroon overlay (or the placeholder), sport badge, season record, section tabs. */}
       <header
         aria-label="Team review"
-        className="relative min-h-[360px] md:min-h-[400px] flex flex-col justify-end overflow-hidden rounded-3xl bg-navy text-white shadow-md"
+        className="photo-band flex min-h-[240px] flex-col sm:min-h-[280px]"
+        style={{
+          backgroundImage: `url('${headerBgImage}')`,
+          backgroundSize: "cover",
+          backgroundPosition: "center 22%",
+        }}
       >
-        <div
-          aria-hidden="true"
-          className="absolute -inset-1 bg-cover bg-no-repeat pointer-events-none"
-          style={{
-            backgroundImage: `url('${headerBgImage}')`,
-            backgroundPosition: "center 15%",
-          }}
-        />
-        <div
-          aria-hidden="true"
-          className="absolute -inset-2 bg-gradient-to-t from-navy/95 via-navy/75 to-maroon/55 sm:bg-gradient-to-r sm:from-navy/92 sm:via-navy/78 sm:to-maroon/62 pointer-events-none"
-        />
-        <div className="relative z-10 flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:justify-between md:p-8">
-          <div className="flex min-w-0 items-center gap-4">
+        <div className="mt-auto flex flex-wrap items-end justify-between gap-3 px-4 pt-14 sm:px-5">
+          <div className="flex min-w-0 items-center gap-3">
             <SportIconBadge
               sport={data.sport}
               gender={data.gender}
               size="lg"
-              className="shadow-sm"
+              className="shrink-0"
             />
             <div className="min-w-0">
-              <p className="font-mono text-xs font-semibold tracking-widest text-amber uppercase">
-                {schoolConfig.name} {schoolConfig.mascot}
-                {currentSeason ? ` · ${currentSeason.seasonLabel}` : ""}
-              </p>
-              <h1 className="athletic-title mt-1 text-2xl font-bold text-white md:text-3xl">
-                {formatSportLabel(data.sport, data.gender)}
+              <h1 className="text-[clamp(1.75rem,5vw,2.25rem)] leading-[1.05] font-bold tracking-tight">
+                {teamName}
               </h1>
+              <p className="mt-1 text-[0.9375rem] text-team-2">
+                {schoolConfig.name} {schoolConfig.mascot}
+              </p>
             </div>
           </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="rounded-2xl border border-white/15 bg-white/10 px-4 py-2.5 backdrop-blur-xs">
-              <span className="block font-mono text-[10px] font-semibold tracking-widest text-gray-200 uppercase">
-                Record
-              </span>
-              <span className="font-mono text-2xl font-bold text-white">
-                {recordLabel}
-              </span>
-            </div>
-            {seasonOptions.length > 1 && (
-              <SeasonSelect
-                options={seasonOptions}
-                currentTeamId={effectiveTeamId}
-              />
-            )}
+          <div className="text-right">
+            <span className="block text-[2.5rem] leading-none font-extrabold tracking-tight tabular-nums">
+              {recordLabel}
+            </span>
+            <span className="text-sm text-team-2">
+              {currentSeason ? currentSeason.seasonLabel : "Record"}
+            </span>
           </div>
         </div>
+        <nav
+          aria-label="Team sections"
+          className="flex gap-4 overflow-x-auto px-4 pt-3.5 sm:px-5"
+        >
+          <a href="#top" aria-current="page" className="band-tab">
+            Overview
+          </a>
+          <a href="#schedule" className="band-tab">
+            Schedule
+          </a>
+          <a href="#roster" className="band-tab">
+            Roster
+          </a>
+          <Link href={`/team/${effectiveTeamId}/history`} className="band-tab">
+            History
+          </Link>
+        </nav>
       </header>
 
+      {seasonOptions.length > 1 && (
+        <div className="flex items-center gap-2.5">
+          <SeasonSelect
+            options={seasonOptions}
+            currentTeamId={effectiveTeamId}
+          />
+        </div>
+      )}
+
       {/* FR-001: most recent result or next game, above the fold, no scrolling needed. */}
-      <section className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
+      <section id="top" className="scroll-mt-20 rounded-panel bg-panel px-4 py-3">
+        <h2 className="sr-only">Latest game</h2>
         {highlight ? (
           <Link
             href={`/box-score/${highlight.gameId}`}
-            className="flex items-center justify-between gap-3 text-sm hover:underline"
+            className="flex min-h-11 items-center justify-between gap-3 hover:underline"
           >
-            <span className="font-semibold text-navy">
-              vs. {formatOpponentName(highlight.opponent)} ({highlight.homeAway}
-              )
+            <span className="min-w-0">
+              <span className="block truncate font-semibold">
+                vs. {formatOpponentName(highlight.opponent)} ({highlight.homeAway}
+                )
+              </span>
+              <span className="text-sm text-muted">{highlight.date}</span>
             </span>
             {highlight.teamScore !== null &&
             highlight.opponentScore !== null ? (
-              <span className="font-mono font-bold text-maroon">
+              <span
+                className={`text-2xl font-extrabold tabular-nums ${
+                  highlight.teamScore > highlight.opponentScore
+                    ? "text-win"
+                    : highlight.teamScore < highlight.opponentScore
+                      ? "text-loss"
+                      : ""
+                }`}
+              >
                 {highlight.teamScore}-{highlight.opponentScore}
               </span>
             ) : (
-              <span className="text-gray-500">Upcoming</span>
+              <span className="text-muted">Upcoming</span>
             )}
           </Link>
         ) : (
-          <p className="text-gray-500">No games yet this season.</p>
+          <p className="text-muted">No games yet this season.</p>
         )}
       </section>
 
-      {/* FR-006: jump-to-roster link, mobile only. */}
-      <a
-        href="#roster"
-        className="font-display block text-xs font-semibold tracking-widest text-maroon uppercase min-[860px]:hidden"
-      >
-        Jump to roster ↓
-      </a>
-
-      {/* FR-005: real 2-column layout ≥860px (schedule left, roster right); single column below. */}
-      <div className="grid grid-cols-1 gap-6 min-[860px]:grid-cols-2">
-        <section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
-          <h2 className="font-display flex items-center gap-2 text-base font-semibold tracking-wider text-navy uppercase">
-            <Calendar size={16} className="text-maroon" />
-            Schedule
-          </h2>
+      {/* FR-005: real 2-column layout at 860px and wider (schedule left, roster right); single column below. */}
+      <div className="grid grid-cols-1 items-start gap-3.5 min-[860px]:grid-cols-2">
+        <section
+          id="schedule"
+          className="min-w-0 scroll-mt-20 rounded-panel bg-panel px-4 pt-3.5 pb-3"
+        >
+          <h2 className="text-[1.0625rem] font-bold">Schedule</h2>
           <ScheduleSection
             previewGames={previewGames}
             allGames={allGamesDescending}
@@ -238,30 +251,33 @@ export default async function TeamPage({
 
         <section
           id="roster"
-          className="scroll-mt-4 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm"
+          className="min-w-0 scroll-mt-20 rounded-panel bg-panel px-4 pt-3.5 pb-3"
         >
-          <h2 className="font-display flex items-center gap-2 text-base font-semibold tracking-wider text-navy uppercase">
-            <ClipboardList size={16} className="text-maroon" />
-            Roster
-          </h2>
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="text-[1.0625rem] font-bold">Roster</h2>
+            <span className="text-sm text-muted">
+              {data.roster.length} players
+            </span>
+          </div>
           {data.roster.length === 0 ? (
-            <p className="mt-4 text-gray-500">No roster entered yet.</p>
+            <p className="mt-3 text-muted">No roster entered yet.</p>
           ) : (
-            <ul className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <ul className="mt-1 grid grid-cols-1 gap-x-3.5 sm:grid-cols-2">
               {data.roster.map((a) => (
                 <li key={a.id}>
                   <Link
                     href={`/athlete/${a.id}`}
-                    className="flex items-center gap-3 rounded-xl p-2 transition hover:bg-gray-50"
+                    className="group flex min-h-12 items-center gap-2.5 border-t border-line"
                   >
-                    <Avatar size={36} />
-                    <span className="font-semibold text-navy">
+                    {a.jerseyNumber !== null ? (
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-raise text-sm font-extrabold tabular-nums">
+                        {a.jerseyNumber}
+                      </span>
+                    ) : (
+                      <Avatar size={32} className="shrink-0" />
+                    )}
+                    <span className="min-w-0 truncate font-semibold group-hover:text-link">
                       {a.firstName} {a.lastName}
-                      {a.jerseyNumber !== null && (
-                        <span className="ml-1.5 font-mono text-xs text-gray-500">
-                          #{a.jerseyNumber}
-                        </span>
-                      )}
                     </span>
                   </Link>
                 </li>

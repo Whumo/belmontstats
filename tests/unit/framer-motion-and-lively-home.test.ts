@@ -4,7 +4,7 @@ import path from "node:path";
 
 const projectRoot = path.resolve(import.meta.dirname, "../..");
 
-describe("Framer Motion & Lively Home Page Integration", () => {
+describe("Hero slideshow and home page (StatMuse-style redesign)", () => {
   it("verifies framer-motion is installed in package.json dependencies", () => {
     const pkg = JSON.parse(
       fs.readFileSync(path.join(projectRoot, "package.json"), "utf-8"),
@@ -25,43 +25,41 @@ describe("Framer Motion & Lively Home Page Integration", () => {
     expect(content).toContain("initial={{ opacity: 0 }}");
     expect(content).toContain("animate={{ opacity: 1 }}");
     expect(content).toContain("exit={{ opacity: 0 }}");
+    // Rotation stops for visitors who prefer reduced motion.
+    expect(content).toContain("prefersReducedMotion");
   });
 
-  it("verifies motion-wrapper exports MotionSection and MotionDiv client helpers", () => {
-    const motionWrapperPath = path.join(
-      projectRoot,
-      "components/motion-wrapper.tsx",
-    );
-    expect(fs.existsSync(motionWrapperPath)).toBe(true);
-    const content = fs.readFileSync(motionWrapperPath, "utf-8");
-    expect(content).toContain('"use client"');
-    expect(content).toContain("export function MotionSection");
-    expect(content).toContain("export function MotionDiv");
-    expect(content).toContain("motion.section");
-    expect(content).toContain("motion.div");
+  it("removes the entrance-animation wrapper: no section or list stagger on the home page or About page", () => {
+    expect(
+      fs.existsSync(path.join(projectRoot, "components/motion-wrapper.tsx")),
+    ).toBe(false);
+    for (const rel of ["app/(public)/page.tsx", "app/(public)/about/page.tsx"]) {
+      const content = fs.readFileSync(path.join(projectRoot, rel), "utf-8");
+      expect(content).not.toContain("MotionSection");
+      expect(content).not.toContain("MotionDiv");
+    }
   });
 
-  it("verifies home page integrates motion entrance animations across sections", () => {
+  it("verifies home page composes the hero band, results rail, team links and schedule", () => {
     const homePath = path.join(projectRoot, "app/(public)/page.tsx");
     const content = fs.readFileSync(homePath, "utf-8");
-    expect(content).toContain("MotionSection");
-    expect(content).toContain("MotionDiv");
     expect(content).toContain("<HeroSlideshow");
     expect(content).toContain("<RecentResultsStrip");
     expect(content).toContain("<UpcomingSchedule");
-    expect(content).toContain("Active Teams");
+    expect(content).toContain("SEASON_TITLE[activeSeason]");
+    expect(content).toContain("photo-band");
   });
 
-  it("verifies RecentResultsStrip renders win, loss, and tie badges with WCAG AA tokens", () => {
+  it("verifies RecentResultsStrip shows the winner bold and the loser muted, with no mono data labels", () => {
     const stripPath = path.join(
       projectRoot,
       "components/recent-results-strip.tsx",
     );
     const content = fs.readFileSync(stripPath, "utf-8");
-    expect(content).toContain("border-red-200 bg-red-100 font-mono text-xs font-bold text-red-700");
-    expect(content).toContain("dark:border-red-900/60 dark:bg-red-950/80 dark:text-red-400");
-    expect(content).toContain("bg-emerald-100 font-mono text-xs font-bold text-emerald-800");
-    expect(content).toContain("bg-amber-100 font-mono text-xs font-bold text-amber-800");
+    expect(content).toContain("usLost");
+    expect(content).toContain("themLost");
+    expect(content).toContain("text-muted");
+    expect(content).not.toContain("font-mono");
   });
 
   it("verifies UpcomingSchedule renders upcoming events with clean sport labels and dates", () => {
@@ -70,7 +68,7 @@ describe("Framer Motion & Lively Home Page Integration", () => {
       "components/upcoming-schedule.tsx",
     );
     const content = fs.readFileSync(schedulePath, "utf-8");
-    expect(content).toContain("Upcoming Games");
+    expect(content).toContain("Upcoming games");
     expect(content).toContain("No upcoming games on the schedule");
     expect(content).toContain("Game details");
   });

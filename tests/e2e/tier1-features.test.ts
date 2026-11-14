@@ -72,10 +72,10 @@ describe("Tier 1 Feature 7 — Lively Home Page", () => {
     expect(schoolConfig.heroImages.length).toBeGreaterThan(0);
   });
 
-  it("displays Division 2 and Middlesex League athletic badge", () => {
+  it("displays the school and mascot hero heading", () => {
     const content = fs.readFileSync(homePath, "utf-8");
-    expect(content).toContain("MIAA Division 2");
-    expect(content).toContain("Middlesex League");
+    expect(content).toContain("{schoolConfig.name} {schoolConfig.mascot}");
+    expect(content).not.toContain("athletic-title");
   });
 
   it("integrates RecentResultsStrip with database query for completed games", () => {
@@ -92,7 +92,7 @@ describe("Tier 1 Feature 7 — Lively Home Page", () => {
 
   it("provides quick navigation links to all active season teams", () => {
     const content = fs.readFileSync(homePath, "utf-8");
-    expect(content).toContain("Active Teams");
+    expect(content).toContain("SEASON_TITLE[activeSeason]");
     expect(content).toContain('href={`/team/${t.teamId}`}');
     expect(content).toContain("<SportIconBadge");
   });
@@ -209,16 +209,16 @@ describe("Tier 1 Feature 10 — Meet W/L Score Recording", () => {
     expect(routeContent).toContain("opponentScore?: number | null;");
   });
 
-  it("correctly evaluates W, L, and T outcome badges in RecentResultsStrip", () => {
+  it("marks the winning row bold and the losing row muted in RecentResultsStrip", () => {
     const stripContent = fs.readFileSync(
       path.join(projectRoot, "components/recent-results-strip.tsx"),
       "utf-8",
     );
-    expect(stripContent).toContain("res.teamScore as number");
-    expect(stripContent).toContain("res.opponentScore as number");
-    expect(stripContent).toContain("isWin");
-    expect(stripContent).toContain("isLoss");
-    expect(stripContent).toContain("isTie");
+    expect(stripContent).toContain("res.teamScore");
+    expect(stripContent).toContain("res.opponentScore");
+    expect(stripContent).toContain("usLost");
+    expect(stripContent).toContain("themLost");
+    expect(stripContent).toContain("hasScore");
   });
 });
 
@@ -457,31 +457,19 @@ describe("Tier 1 Feature 15 — Conversational AI Overview Search", () => {
     expect(routeContent).toContain("searchRule");
   });
 
-  it("instructs Gemini model to produce strict structured JSON", () => {
-    const searchContent = fs.readFileSync(
-      path.join(projectRoot, "lib/ai-search/search.ts"),
-      "utf-8",
-    );
-    expect(searchContent).toContain('{"answer": string, "sourceUrl": string | null}');
-    expect(searchContent).toContain("Never invent a statistic");
+  it("answers from the database first and only calls Gemini behind caps", () => {
+    const orchestrator = fs.readFileSync(path.join(projectRoot, "lib/ai-search/orchestrator.ts"), "utf-8");
+    expect(orchestrator).toContain("routeQuestion");
+    expect(orchestrator).toContain("reserveQuestion");
+    const judgment = fs.readFileSync(path.join(projectRoot, "lib/ai-search/judgment.ts"), "utf-8");
+    expect(judgment).toContain("Never use outside knowledge and never invent a number");
+    expect(judgment).toContain("numbersAppearIn");
   });
 
-  it("sanitizes sourceUrl to ensure only valid local entity paths are returned", () => {
-    const searchContent = fs.readFileSync(
-      path.join(projectRoot, "lib/ai-search/search.ts"),
-      "utf-8",
-    );
-    expect(searchContent).toContain("isValidSourceUrl");
-    expect(searchContent).toContain("SOURCE_URL_PATTERN");
-  });
-
-  it("verifies SearchForm integrates search input and dual autocomplete suggestions", () => {
-    const formContent = fs.readFileSync(
-      path.join(projectRoot, "app/(public)/search/search-form.tsx"),
-      "utf-8",
-    );
-    expect(formContent).toContain("/api/search/autocomplete");
-    expect(formContent).toContain("/api/search");
-    expect(formContent).toContain("View source");
+  it("verifies the chat page uses the search API and the shared widgets", () => {
+    const chat = fs.readFileSync(path.join(projectRoot, "app/(public)/search/search-chat.tsx"), "utf-8");
+    const widgets = fs.readFileSync(path.join(projectRoot, "app/(public)/search/widgets.tsx"), "utf-8");
+    expect(chat).toContain("/api/search");
+    expect(widgets).toContain("Show all");
   });
 });

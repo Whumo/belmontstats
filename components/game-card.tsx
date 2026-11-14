@@ -15,12 +15,12 @@ export interface GameCardData {
   opponentScore: number | null;
 }
 
-/** FR-009: WCAG AA (4.5:1) contrast, values computed and verified in the source design review. */
+/** Green and red mean win and loss only. Checked against WCAG AA in both themes. */
 const RESULT_STYLE = {
-  win: "bg-[#f0fdf4] text-[#166534] border border-[#bbf7d0] dark:bg-[#052e16] dark:text-[#4ade80] dark:border-[#166534]",
-  loss: "bg-[#fef2f2] text-[#b91c1c] dark:bg-[#450a0a] dark:text-[#f87171]",
-  tie: "bg-[#fffbeb] text-[#92400e] dark:bg-[#451a03] dark:text-[#fcd34d]",
-  none: "bg-surface-muted text-gray-500 dark:bg-surface-card dark:text-gray-400",
+  win: "bg-win/15 text-win",
+  loss: "bg-loss/15 text-loss",
+  tie: "bg-raise text-muted",
+  none: "bg-raise text-muted",
 } as const;
 
 function resultLetter(
@@ -31,7 +31,7 @@ function resultLetter(
   kind: keyof typeof RESULT_STYLE;
 } {
   if (teamScore === null || opponentScore === null) {
-    return { letter: "—", kind: "none" };
+    return { letter: "-", kind: "none" };
   }
   if (teamScore > opponentScore) return { letter: "W", kind: "win" };
   if (teamScore < opponentScore) return { letter: "L", kind: "loss" };
@@ -40,9 +40,9 @@ function resultLetter(
 
 /**
  * The house convention for list-row UI (003-v3-roadmap/design-overhaul,
- * FR-002): three structurally separate flex children — result, info,
- * actions — so text and controls can never wrap into each other the way
- * the old single flex-wrap row did. Only the info block's text wraps.
+ * FR-002): three structurally separate flex children (result, info,
+ * actions) so text and controls can never wrap into each other. Only the
+ * info block's text wraps.
  */
 export function GameCard({
   game,
@@ -56,7 +56,7 @@ export function GameCard({
   return (
     <li className="flex items-stretch gap-3 py-3">
       <div
-        className={`flex w-12 shrink-0 flex-col items-center justify-center rounded-xl font-mono text-lg font-bold ${RESULT_STYLE[kind]}`}
+        className={`flex w-12 shrink-0 flex-col items-center justify-center rounded-tile text-lg font-extrabold ${RESULT_STYLE[kind]}`}
       >
         {letter}
         {game.teamScore !== null && game.opponentScore !== null && (
@@ -69,10 +69,10 @@ export function GameCard({
         href={`/box-score/${game.gameId}`}
         className="min-w-0 flex-1 text-sm hover:underline"
       >
-        <span className="block font-semibold text-navy">
+        <span className="block font-semibold text-fg">
           vs. {formatOpponentName(game.opponent)} ({game.homeAway})
         </span>
-        <span className="text-gray-500">{game.date}</span>
+        <span className="text-muted">{game.date}</span>
       </Link>
       <div className="flex shrink-0 items-center gap-2">
         {game.status !== "awaiting_stats" && <StatusPill status={game.status} />}

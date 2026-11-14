@@ -20,7 +20,7 @@ export default function AdminLoginPage() {
             <Logo size={44} />
           </Link>
         </div>
-        <h1 className="athletic-title mb-4 text-center text-lg font-bold text-navy">
+        <h1 className="mb-4 text-center text-lg font-bold text-navy">
           Admin Login
         </h1>
         <form action={formAction} className="space-y-4">
@@ -41,7 +41,7 @@ export default function AdminLoginPage() {
           <button
             type="submit"
             disabled={isPending}
-            className="font-display min-h-12 w-full rounded-lg bg-maroon text-xs font-semibold tracking-widest text-white uppercase shadow-md transition hover:bg-maroon-light disabled:opacity-50"
+            className="min-h-12 w-full rounded-ctl bg-team font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
           >
             {isPending ? "Signing in..." : "Sign in"}
           </button>

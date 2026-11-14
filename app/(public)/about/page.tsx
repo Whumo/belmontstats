@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, Database, Shield, Users } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { schoolConfig } from "@/config/school.config";
-import { MotionSection } from "@/components/motion-wrapper";
 
 export const metadata: Metadata = {
   title: `About Belmont Stats | ${schoolConfig.fullName} Athletics`,
@@ -12,101 +10,66 @@ export const metadata: Metadata = {
 
 export default function AboutPage() {
   return (
-    <main className="mx-auto max-w-4xl space-y-8 py-4">
-      <MotionSection delay={0} className="flex items-center justify-between">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider text-gray-500 uppercase hover:text-navy dark:text-gray-400 dark:hover:text-slate-100"
-        >
-          <ArrowLeft size={14} />
-          Back to Home
-        </Link>
-        <span className="font-mono text-xs font-semibold text-gray-500 dark:text-gray-400">
-          Release 1.3 alpha
-        </span>
-      </MotionSection>
-
-      <MotionSection
-        delay={0.05}
-        className="rounded-3xl border border-gray-100 bg-white p-8 shadow-sm dark:border-slate-800 dark:bg-slate-900"
-      >
-        <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-3">
-            <h1 className="athletic-title text-3xl font-bold tracking-tight text-navy dark:text-slate-100 sm:text-4xl">
+    <main className="mx-auto grid max-w-4xl gap-3.5">
+      <section className="photo-band min-h-[180px] sm:min-h-[200px]">
+        <div className="flex min-h-[inherit] flex-col justify-end gap-3 p-4 sm:flex-row sm:items-end sm:justify-between sm:p-6">
+          <div className="min-w-0">
+            <h1 className="text-[clamp(1.75rem,5vw,2.25rem)] leading-[1.05] font-bold tracking-tight">
               About Belmont Stats
             </h1>
-            <p className="max-w-2xl text-base text-gray-600 dark:text-gray-300">
+            <p className="mt-1.5 max-w-[46ch] text-[0.9375rem] text-team-2">
               Schedules, box scores, rosters, and career numbers for Belmont
               High School varsity sports.
             </p>
           </div>
-          <div className="flex shrink-0 items-center justify-center rounded-2xl bg-navy p-4 text-white shadow-md">
-            <Logo size={56} />
+          <div className="flex shrink-0 items-center text-white">
+            <Logo size={44} />
           </div>
         </div>
-      </MotionSection>
+      </section>
 
-      <section className="grid grid-cols-1 gap-6 md:grid-cols-3">
-        <MotionSection
-          delay={0.1}
-          className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+      <div className="flex items-center justify-between gap-3 px-1">
+        <Link
+          href="/"
+          className="inline-flex min-h-11 items-center text-[0.9375rem] font-semibold text-link hover:underline"
         >
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-navy/10 text-navy dark:bg-navy/30 dark:text-blue-300">
-            <Users size={20} />
-          </div>
-          <h2 className="mt-4 text-lg font-semibold text-navy dark:text-slate-100">
-            Student stats crew
-          </h2>
-          <p className="mt-2 text-sm leading-relaxed text-gray-600 dark:text-gray-300">
+          Back to Home
+        </Link>
+        <span className="text-sm text-muted">Release 1.3 alpha</span>
+      </div>
+
+      <section className="grid grid-cols-1 gap-3.5 md:grid-cols-3">
+        <div className="min-w-0 rounded-panel bg-panel p-4">
+          <h2 className="text-[1.0625rem] font-bold">Student stats crew</h2>
+          <p className="mt-2 text-sm leading-relaxed text-muted">
             Student managers and volunteer crews track game actions from the
             sideline. For soccer, field hockey, and lacrosse, crews chart goals,
             assists, shots on target, saves, and disciplinary cards.
           </p>
-        </MotionSection>
+        </div>
 
-        <MotionSection
-          delay={0.15}
-          className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900"
-        >
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-maroon/10 text-maroon dark:bg-maroon/30 dark:text-maroon-light">
-            <Database size={20} />
-          </div>
-          <h2 className="mt-4 text-lg font-semibold text-navy dark:text-slate-100">
-            Scraper syncs
-          </h2>
-          <p className="mt-2 text-sm leading-relaxed text-gray-600 dark:text-gray-300">
+        <div className="min-w-0 rounded-panel bg-panel p-4">
+          <h2 className="text-[1.0625rem] font-bold">Scraper syncs</h2>
+          <p className="mt-2 text-sm leading-relaxed text-muted">
             Game schedules and final scores sync with public sources,
             including MaxPreps and MileSplit, to confirm match slates, meet dates,
             and dual-meet track outcomes.
           </p>
-        </MotionSection>
+        </div>
 
-        <MotionSection
-          delay={0.2}
-          className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900"
-        >
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/10 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
-            <Shield size={20} />
-          </div>
-          <h2 className="mt-4 text-lg font-semibold text-navy dark:text-slate-100">
-            Project history
-          </h2>
-          <p className="mt-2 text-sm leading-relaxed text-gray-600 dark:text-gray-300">
+        <div className="min-w-0 rounded-panel bg-panel p-4">
+          <h2 className="text-[1.0625rem] font-bold">Project history</h2>
+          <p className="mt-2 text-sm leading-relaxed text-muted">
             Belmont Stats started in September 2026 to give Marauder athletes,
             parents, and alumni a single clean record of varsity athletics
             across fall, winter, and spring seasons.
           </p>
-        </MotionSection>
+        </div>
       </section>
 
-      <MotionSection
-        delay={0.25}
-        className="space-y-6 rounded-2xl border border-gray-100 bg-white p-8 shadow-sm dark:border-slate-800 dark:bg-slate-900"
-      >
-        <h2 className="font-display text-xl font-bold tracking-tight text-navy dark:text-slate-100">
-          How stat collection works
-        </h2>
-        <div className="space-y-4 text-sm leading-relaxed text-gray-600 dark:text-gray-300">
+      <section className="rounded-panel bg-panel p-4 sm:p-5">
+        <h2 className="text-[1.0625rem] font-bold">How stat collection works</h2>
+        <div className="mt-3 max-w-[70ch] space-y-3 text-sm leading-relaxed text-muted">
           <p>
             During home games and selected away contests, student crew members
             record game actions with paper charts and handheld stat sheets. After
@@ -122,25 +85,21 @@ export default function AboutPage() {
             Track and field distance marks and times round to two decimal places to match official league measurements.
             Dual-meet team scores are recorded to reflect complete win and loss standings.
           </p>
-
         </div>
-      </MotionSection>
+      </section>
 
-      <MotionSection
-        delay={0.3}
-        className="rounded-2xl border border-gray-100 bg-gray-50 p-6 text-xs text-gray-500 dark:border-slate-800 dark:bg-slate-800/60 dark:text-gray-400"
-      >
-        <h3 className="font-semibold text-gray-700 uppercase tracking-wider dark:text-gray-300">
+      <section className="rounded-panel bg-panel p-4 text-sm text-muted sm:p-5">
+        <h2 className="text-[1.0625rem] font-bold text-fg">
           Community disclaimer
-        </h3>
-        <p className="mt-2 leading-relaxed">
+        </h2>
+        <p className="mt-2 max-w-[70ch] leading-relaxed">
           Belmont Stats is a student-run and volunteer-maintained community
           resource. It is not an official site of Belmont High School, the
           Belmont Public Schools district, or the Massachusetts Interscholastic
           Athletic Association (MIAA). Athlete names, jersey numbers, and game
           results reflect public varsity interscholastic competitions.
         </p>
-      </MotionSection>
+      </section>
     </main>
   );
 }

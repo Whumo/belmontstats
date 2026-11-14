@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
 import { schoolConfig } from "@/config/school.config";
 
 /**
@@ -128,3 +130,85 @@ describe("Theme & Brand Assets", () => {
     });
   });
 });
+
+/** Reads one theme block's custom properties out of globals.css. */
+function readTokens(selector: ":root" | ".dark"): Record<string, string> {
+  const css = fs.readFileSync(
+    path.resolve(import.meta.dirname, "../../app/globals.css"),
+    "utf-8",
+  );
+  const start = css.indexOf(`
+${selector} {`);
+  expect(start).toBeGreaterThan(-1);
+  const block = css.slice(start, css.indexOf("}", start));
+  const tokens: Record<string, string> = {};
+  for (const m of block.matchAll(/--([a-z0-9-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)) {
+    tokens[m[1]!] = m[2]!;
+  }
+  return tokens;
+}
+
+/** Blends `fg` over `bg` at `alpha` (a tinted chip such as bg-win/15 over a panel). */
+function blend(fg: string, bg: string, alpha: number): string {
+  const [fr, fgc, fb] = hexToRgb(fg);
+  const [br, bgc, bb] = hexToRgb(bg);
+  const mix = (a: number, b: number) => Math.round(a * alpha + b * (1 - alpha));
+  return (
+    "#" +
+    [mix(fr, br), mix(fgc, bgc), mix(fb, bb)]
+      .map((v) => v.toString(16).padStart(2, "0"))
+      .join("")
+  );
+}
+
+describe("Design tokens: WCAG AA (4.5:1) in light and dark themes", () => {
+  for (const [name, selector] of [
+    ["light", ":root"],
+    ["dark", ".dark"],
+  ] as const) {
+    describe(`${name} theme`, () => {
+      const base = readTokens(":root");
+      const t = { ...base, ...(selector === ".dark" ? readTokens(".dark") : {}) };
+      const surfaces = ["bg", "panel", "raise"] as const;
+
+      for (const surface of surfaces) {
+        for (const fg of ["text", "muted", "link"] as const) {
+          it(`${fg} on ${surface}`, () => {
+            expect(contrastRatio(t[fg]!, t[surface]!)).toBeGreaterThanOrEqual(4.5);
+          });
+        }
+      }
+
+      for (const surface of ["panel", "raise"] as const) {
+        it(`win and loss text on ${surface}`, () => {
+          expect(contrastRatio(t.win!, t[surface]!)).toBeGreaterThanOrEqual(4.5);
+          expect(contrastRatio(t.loss!, t[surface]!)).toBeGreaterThanOrEqual(4.5);
+        });
+        it(`win and loss text on their 15% chip over ${surface}`, () => {
+          expect(
+            contrastRatio(t.win!, blend(t.win!, t[surface]!, 0.15)),
+          ).toBeGreaterThanOrEqual(4.5);
+          expect(
+            contrastRatio(t.loss!, blend(t.loss!, t[surface]!, 0.15)),
+          ).toBeGreaterThanOrEqual(4.5);
+        });
+      }
+
+      it("white and the pale team text on the team fill (stat tiles, leader chips, split scoreboard)", () => {
+        expect(contrastRatio("#ffffff", t.team!)).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio(t["team-2"]!, t.team!)).toBeGreaterThanOrEqual(4.5);
+      });
+
+      it("white and the pale team text over the navy photo overlay", () => {
+        expect(contrastRatio("#ffffff", "#0a1f44")).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio(t["team-2"]!, "#0a1f44")).toBeGreaterThanOrEqual(4.5);
+      });
+    });
+  }
+
+  it("dark theme links the pale team color on panels where text-maroon was used", () => {
+    const t = { ...readTokens(":root"), ...readTokens(".dark") };
+    expect(contrastRatio(t["team-2"]!, t.panel!)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+

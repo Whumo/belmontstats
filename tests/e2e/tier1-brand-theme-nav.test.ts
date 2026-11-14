@@ -59,12 +59,12 @@ describe("Tier 1 Feature 1 — Brand Logo", () => {
     expect(content).toContain("height={size}");
   });
 
-  it("includes mascot branding and Marauder colorway in wordmark markup", () => {
+  it("renders a plain single-weight wordmark (school name and Stats), no tracked caps or mono label", () => {
     const content = fs.readFileSync(logoComponentPath, "utf-8");
-    expect(content).toContain("{schoolConfig.mascot}");
-    expect(content).toContain("text-amber");
-    expect(content).toContain("{schoolConfig.name.toUpperCase()}");
-    expect(content).toContain("text-maroon-light");
+    expect(content).toContain("{schoolConfig.name} Stats");
+    expect(content).not.toContain("uppercase");
+    expect(content).not.toContain("font-mono");
+    expect(content).not.toContain("tracking-widest");
   });
 });
 
@@ -104,8 +104,10 @@ describe("Tier 1 Feature 2 — Marauder Theme Toggle", () => {
     const content = fs.readFileSync(cssPath, "utf-8");
     expect(content).toContain("@custom-variant dark");
     expect(content).toContain(".dark {");
-    expect(content).toContain("--surface: #0a1120");
-    expect(content).toContain("--ink: #f8fafc");
+    expect(content).toContain("--bg: #0b1220");
+    expect(content).toContain("--panel: #141c2c");
+    expect(content).toContain("--text: #f2f4f8");
+    expect(content).toContain("--surface: var(--panel)");
   });
 
   it("includes zero-flash inline theme initializer in root layout", () => {
@@ -138,23 +140,21 @@ describe("Tier 1 Feature 3 — WCAG AA Red Loss Badge", () => {
     expect(ratio).toBeGreaterThan(4.7);
   });
 
-  it("verifies GameCard RESULT_STYLE maps loss to exact WCAG AA hex tokens", () => {
+  it("verifies GameCard RESULT_STYLE maps loss to the theme loss token", () => {
     const cardPath = path.resolve(import.meta.dirname, "../../components/game-card.tsx");
     const content = fs.readFileSync(cardPath, "utf-8");
-    expect(content).toContain("bg-[#fef2f2]");
-    expect(content).toContain("text-[#b91c1c]");
-    expect(content).toContain("dark:bg-[#450a0a]");
-    expect(content).toContain("dark:text-[#f87171]");
+    expect(content).toContain("bg-loss/15 text-loss");
+    expect(content).toContain("bg-win/15 text-win");
   });
 
-  it("verifies CompactGameRow maps loss text to exact WCAG AA hex tokens", () => {
+  it("verifies CompactGameRow maps loss text to the theme loss token", () => {
     const rowPath = path.resolve(
       import.meta.dirname,
       "../../components/compact-game-row.tsx",
     );
     const content = fs.readFileSync(rowPath, "utf-8");
-    expect(content).toContain("text-[#b91c1c]");
-    expect(content).toContain("dark:text-[#f87171]");
+    expect(content).toContain('loss: "text-loss"');
+    expect(content).toContain('win: "text-win"');
   });
 
   it("verifies resultLetter logic in GameCard maps lower score to 'L' loss kind", () => {

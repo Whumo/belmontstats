@@ -34,18 +34,18 @@ export default async function ProtectedAdminLayout({
   return (
     <>
       <header className="border-b-2 border-maroon bg-navy px-4 py-3 text-white">
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-4">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4">
           <Link
             href="/"
             aria-label="Return to Belmont Stats home"
-            className="transition hover:opacity-90"
+            className="min-w-0 shrink transition hover:opacity-90"
           >
             <Logo size={32} />
           </Link>
           <AdminNav links={ADMIN_NAV_LINKS} logoutAction={logoutAction} />
         </div>
       </header>
-      <main className="mx-auto max-w-3xl space-y-6 px-4 py-8">{children}</main>
+      <main className="mx-auto max-w-5xl space-y-6 px-4 py-8">{children}</main>
     </>
   );
 }

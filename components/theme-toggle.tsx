@@ -3,6 +3,11 @@
 import { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 
+/**
+ * Light and dark toggle for the whole site. The first visit follows the
+ * device setting (see the inline script in app/layout.tsx); pressing the
+ * button stores the choice. The icon shows what pressing it will switch to.
+ */
 export function ThemeToggle() {
   const [isDark, setIsDark] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -40,16 +45,12 @@ export function ThemeToggle() {
       onClick={toggleTheme}
       aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
       title={isDark ? "Switch to light mode" : "Switch to dark mode"}
-      className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/20 bg-white/10 text-white transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-amber"
+      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-panel text-muted transition-colors duration-150 hover:text-fg active:scale-[0.97]"
     >
       {mounted ? (
-        isDark ? (
-          <Sun size={17} className="text-amber" />
-        ) : (
-          <Moon size={17} className="text-gray-200" />
-        )
+        isDark ? <Sun size={18} /> : <Moon size={18} />
       ) : (
-        <span className="h-4 w-4" />
+        <span className="h-[18px] w-[18px]" />
       )}
     </button>
   );

@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Calendar, ChevronRight } from "lucide-react";
 import { SportIconBadge } from "@/components/sport-icon-badge";
 import { formatOpponentName, formatSportLabel } from "@/lib/game/labels";
 import type { Gender, SportName } from "@/config/school.config";
@@ -21,62 +20,48 @@ interface UpcomingScheduleProps {
 export function UpcomingSchedule({ games }: UpcomingScheduleProps) {
   if (games.length === 0) {
     return (
-      <div className="rounded-2xl border border-gray-100 bg-white p-6 text-sm text-gray-500 shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:text-gray-400">
+      <section className="rounded-panel bg-panel p-4 text-sm text-muted">
         No upcoming games on the schedule.
-      </div>
+      </section>
     );
   }
 
   return (
-    <section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      <div className="flex items-center justify-between border-b border-gray-100 pb-4 dark:border-slate-800">
-        <h2 className="font-display flex items-center gap-2 text-base font-semibold tracking-wider text-navy uppercase dark:text-slate-100">
-          <Calendar size={16} className="text-maroon dark:text-maroon-light" />
-          Upcoming Games
-        </h2>
+    <section className="min-w-0 rounded-panel bg-panel px-4 pt-3.5 pb-3">
+      <div className="mb-1.5 flex items-baseline justify-between gap-3">
+        <h2 className="text-[1.0625rem] font-bold">Upcoming games</h2>
         <Link
           href="/teams"
-          className="flex items-center text-xs font-semibold text-maroon hover:underline dark:text-maroon-light"
+          className="inline-flex min-h-11 items-center text-[0.9375rem] font-semibold text-link hover:underline"
         >
-          View all teams
-          <ChevronRight size={14} className="ml-0.5" />
+          All teams
         </Link>
       </div>
 
-      <ul className="divide-y divide-gray-100 dark:divide-slate-800">
+      <ul>
         {games.map((g) => (
           <li
             key={g.gameId}
-            className="flex flex-col gap-2 py-3.5 sm:flex-row sm:items-center sm:justify-between text-sm"
+            className="flex min-h-14 items-center gap-3 border-t border-line py-2 text-sm first:border-t-0"
           >
-            <div className="flex items-center gap-3 min-w-0">
-              <SportIconBadge
-                sport={g.sport}
-                gender={g.gender}
-                size="sm"
-              />
-              <div className="min-w-0">
-                <Link
-                  href={`/team/${g.teamId}`}
-                  className="font-semibold text-navy hover:underline block truncate dark:text-slate-100"
-                >
-                  {formatSportLabel(g.sport, g.gender)}
-                </Link>
-                <p className="text-xs text-gray-500 truncate dark:text-gray-400">
-                  {g.homeAway === "home" ? "vs." : "@"}{" "}
-                  {formatOpponentName(g.opponent)}{" "}
-                  <span className="capitalize text-gray-400 dark:text-gray-500">({g.homeAway})</span>
-                </p>
-              </div>
+            <SportIconBadge sport={g.sport} gender={g.gender} size="sm" />
+            <div className="min-w-0 flex-1">
+              <Link
+                href={`/team/${g.teamId}`}
+                className="block truncate font-semibold text-link hover:underline"
+              >
+                {formatSportLabel(g.sport, g.gender)}
+              </Link>
+              <p className="truncate text-muted">
+                {g.homeAway === "home" ? "vs." : "@"}{" "}
+                {formatOpponentName(g.opponent)}
+              </p>
             </div>
-
-            <div className="flex items-center justify-between sm:justify-end gap-3 pl-11 sm:pl-0">
-              <span className="font-mono text-xs font-medium text-gray-500 bg-gray-50 px-2.5 py-1 rounded-md border border-gray-100 dark:border-slate-700 dark:bg-slate-800 dark:text-gray-300">
-                {g.date}
-              </span>
+            <div className="flex shrink-0 flex-col items-end">
+              <span className="font-semibold tabular-nums">{g.date}</span>
               <Link
                 href={`/box-score/${g.gameId}`}
-                className="font-mono text-xs font-semibold text-maroon hover:underline shrink-0 dark:text-maroon-light"
+                className="inline-flex min-h-6 items-center text-[0.8125rem] font-semibold text-link hover:underline"
               >
                 Game details
               </Link>

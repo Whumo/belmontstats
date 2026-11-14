@@ -75,22 +75,22 @@ export function EditGameButton({
         type="button"
         onClick={openDialog}
         aria-label="Edit stats"
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white text-navy transition hover:bg-gray-50"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-ctl bg-raise text-fg transition-colors duration-150 hover:bg-track active:scale-[0.97]"
       >
         <Pencil size={14} />
       </button>
       <dialog
         ref={dialogRef}
         onClose={() => setError(null)}
-        className="m-auto w-full max-w-sm rounded-2xl border border-gray-100 p-6 shadow-xl backdrop:bg-black/40"
+        className="m-auto w-full max-w-sm rounded-panel bg-panel p-6 text-fg backdrop:bg-black/40"
       >
         <form onSubmit={handleSubmit} className="space-y-4">
-          <h2 className="font-display text-lg font-semibold tracking-wide text-navy uppercase">
+          <h2 className="text-lg font-bold">
             Enter stats
           </h2>
           <label
             htmlFor={`edit-pin-${gameId}`}
-            className="flex flex-col gap-1 text-xs font-semibold text-gray-600"
+            className="flex flex-col gap-1 text-sm font-semibold text-muted"
           >
             Access code
             <input
@@ -100,7 +100,7 @@ export function EditGameButton({
               required
               autoFocus
               inputMode="numeric"
-              className="min-h-12 rounded-lg border border-gray-200 bg-gray-50 px-4 font-mono text-lg tracking-widest outline-none focus:border-maroon"
+              className="min-h-12 rounded-ctl border-0 bg-raise px-4 tabular-nums text-lg tracking-widest outline-none focus:ring-2 focus:ring-link"
             />
           </label>
           {error && (
@@ -112,14 +112,14 @@ export function EditGameButton({
             <button
               type="button"
               onClick={closeDialog}
-              className="font-display min-h-11 rounded-lg border border-gray-200 px-4 text-xs font-semibold tracking-widest text-gray-600 uppercase hover:bg-gray-50"
+              className="min-h-11 rounded-ctl bg-raise px-4 font-semibold transition-colors hover:bg-track"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={checking}
-              className="font-display min-h-11 rounded-lg bg-maroon px-6 text-xs font-semibold tracking-widest text-white uppercase shadow-md transition hover:bg-maroon-light disabled:opacity-50"
+              className="min-h-11 rounded-ctl bg-team px-6 font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
             >
               {checking ? "Checking..." : "Continue"}
             </button>

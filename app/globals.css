@@ -1,12 +1,11 @@
-@import url("https://fonts.googleapis.com/css2?family=Graduate&family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap");
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Graduate", serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-sans: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
 
   --color-navy: #0a1f44;
   --color-navy-light: #162f5e;
@@ -15,6 +14,22 @@
   --color-amber: #fbbf24;
   --color-gold: #f59e0b;
 
+  /* Design tokens (statmuse-ai-design-plan). Values switch with the theme below. */
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-raise: var(--raise);
+  --color-track: var(--track);
+  --color-line: var(--line);
+  --color-fg: var(--text);
+  --color-muted: var(--muted);
+  --color-link: var(--link);
+  --color-win: var(--win);
+  --color-loss: var(--loss);
+  --color-team: var(--team);
+  --color-team-2: var(--team-2);
+  --color-opp: var(--opp);
+
+  /* Legacy names still used by admin and older components */
   --color-surface: var(--surface);
   --color-surface-muted: var(--surface-muted);
   --color-surface-card: var(--surface-card);
@@ -22,35 +37,73 @@
   --color-border: var(--border);
   --color-ink: var(--ink);
   --color-ink-muted: var(--ink-muted);
+
+  --radius-panel: 18px;
+  --radius-search: 24px;
+  --radius-ctl: 16px;
+  --radius-tile: 12px;
+  --radius-chip: 8px;
 }
 
+/* Light theme: neutrals only. Team fill, photo overlays and the meaning of win/loss stay. */
 :root {
   color-scheme: light;
-  --surface: #ffffff;
-  --surface-muted: #f8fafc;
-  --surface-card: #ffffff;
-  --surface-elevated: #ffffff;
-  --border: #e2e8f0;
-  --ink: #0f172a;
-  --ink-muted: #64748b;
+  --bg: #eef1f7;
+  --panel: #ffffff;
+  --raise: #e6eaf2;
+  --track: #d3d9e6;
+  --line: #e3e7ef;
+  --text: #0b1220;
+  --muted: #566177;
+  --link: #1b63c4;
+  --win: #0d6335;
+  --loss: #a61f1f;
+  --team: #6b0f1a;
+  --team-2: #f6c9cf;
+  --opp: #d3d9e6;
+
+  --r-panel: 18px;
+  --r-search: 24px;
+  --r-ctl: 16px;
+  --r-tile: 12px;
+  --r-chip: 8px;
+
+  --surface: var(--panel);
+  --surface-muted: var(--bg);
+  --surface-card: var(--panel);
+  --surface-elevated: var(--raise);
+  --border: var(--line);
+  --ink: var(--text);
+  --ink-muted: var(--muted);
 }
 
 .dark {
   color-scheme: dark;
-  --surface: #0a1120;
-  --surface-muted: #060b14;
-  --surface-card: #0f1d36;
-  --surface-elevated: #162a4d;
-  --border: #1e2e4a;
-  --ink: #f8fafc;
-  --ink-muted: #94a3b8;
+  --bg: #0b1220;
+  --panel: #141c2c;
+  --raise: #1f2940;
+  --track: #2a3550;
+  --line: #232d43;
+  --text: #f2f4f8;
+  --muted: #95a0b8;
+  --link: #5aa9ff;
+  --win: #3ccf7f;
+  --loss: #ff7a7a;
+  --opp: #2a3550;
 }
 
 @layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+
   body {
-    background-color: var(--surface-muted);
-    color: var(--ink);
+    background-color: var(--bg);
+    color: var(--text);
     font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
   }
 
   h1,
@@ -58,13 +111,18 @@
   h3,
   h4,
   h5,
-  h6,
-  .athletic-title {
-    font-family: var(--font-display);
+  h6 {
+    font-family: var(--font-sans);
+    letter-spacing: -0.01em;
   }
 
   a {
     color: inherit;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--link);
+    outline-offset: 2px;
   }
 
   button,
@@ -76,75 +134,198 @@
   [role="button"] {
     cursor: pointer;
   }
+
+  button,
+  a,
+  [role="button"],
+  select {
+    touch-action: manipulation;
+  }
+
+  @media (pointer: coarse) {
+    input,
+    textarea,
+    select {
+      font-size: 16px;
+    }
+  }
 }
 
+/* Kept as a plain, non-decorative title class so older markup still renders sensibly. */
 .athletic-title {
   letter-spacing: -0.02em;
-  text-transform: uppercase;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
 }
 
 .table-scroll {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
 }
 
-/* Dark mode semantic surface & text mappings */
-.dark body {
-  background-color: var(--surface-muted);
-  color: var(--ink);
+/* Team-color band: a real team photo under the navy-to-maroon overlay. */
+.photo-band {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: var(--r-panel);
+  background: #0a1f44;
+  color: #fff;
 }
 
-.dark .bg-white {
-  background-color: var(--surface-card);
-  color: var(--ink);
+.photo-band::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    to top,
+    rgba(10, 31, 68, 0.95),
+    rgba(10, 31, 68, 0.72) 55%,
+    rgba(107, 15, 26, 0.55)
+  );
 }
 
-.dark .bg-gray-50 {
-  background-color: var(--surface);
+@media (min-width: 640px) {
+  .photo-band::before {
+    background: linear-gradient(
+      to right,
+      rgba(10, 31, 68, 0.93),
+      rgba(10, 31, 68, 0.78) 50%,
+      rgba(107, 15, 26, 0.62)
+    );
+  }
 }
 
-.dark .bg-gray-100 {
-  background-color: #162a4d;
+.photo-band > img {
+  z-index: -2;
 }
 
-.dark .border-gray-100,
-.dark .border-gray-200,
-.dark .border-gray-300 {
-  border-color: var(--border);
+/* Tab pill that peeks out under the active tab, like the StatMuse band tabs. */
+.band-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding-top: 6px;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--team-2);
 }
 
-.dark .text-navy {
-  color: #f8fafc;
+.band-tab::after {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 22px;
+  margin-bottom: -11px;
+  border-radius: 999px;
+  background: transparent;
 }
 
-.dark .text-gray-900,
-.dark .text-gray-800,
-.dark .text-gray-700 {
-  color: #f1f5f9;
+.band-tab[aria-current="page"],
+.band-tab[aria-current="true"] {
+  color: #fff;
 }
 
-.dark .text-gray-600,
-.dark .text-gray-500 {
-  color: #94a3b8;
+.band-tab[aria-current="page"]::after,
+.band-tab[aria-current="true"]::after {
+  background: #fff;
 }
 
-.dark .text-gray-400 {
-  color: #64748b;
+/* Remap Tailwind palette utilities that older markup uses onto the tokens. */
+.bg-white {
+  background-color: var(--panel);
 }
 
-.dark input,
-.dark select,
-.dark textarea {
-  background-color: var(--surface);
-  border-color: var(--border);
-  color: var(--ink);
+.bg-gray-50 {
+  background-color: var(--raise);
 }
 
-.dark input::placeholder,
-.dark textarea::placeholder {
-  color: #64748b;
+.bg-gray-100 {
+  background-color: var(--raise);
 }
 
-.dark .hover\:bg-gray-50:hover {
-  background-color: #162a4d;
+.border-gray-100,
+.border-gray-200,
+.border-gray-300 {
+  border-color: var(--line);
+}
+
+.text-navy,
+.text-gray-900,
+.text-gray-800 {
+  color: var(--text);
+}
+
+.text-gray-700 {
+  color: var(--text);
+}
+
+.text-gray-600,
+.text-gray-500 {
+  color: var(--muted);
+}
+
+.text-gray-400 {
+  color: var(--muted);
+}
+
+.dark .text-maroon {
+  color: var(--team-2);
+}
+
+input,
+select,
+textarea {
+  background-color: var(--raise);
+  border-color: var(--line);
+  color: var(--text);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hover\:bg-gray-50:hover {
+    background-color: var(--raise);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  button:active:not(:disabled),
+  [role="button"]:active {
+    transform: none !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .backdrop-blur,
+  .backdrop-blur-sm,
+  .backdrop-blur-md,
+  .backdrop-blur-lg {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+
+/* Home hero draws its own overlay inside HeroSlideshow. */
+.photo-band.no-overlay::before {
+  display: none;
 }

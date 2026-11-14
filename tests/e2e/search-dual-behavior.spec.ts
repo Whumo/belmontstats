@@ -15,7 +15,7 @@ test.describe("Search — single box, dual behavior", () => {
 
   test("homepage presents exactly one search input", async ({ page }) => {
     await page.goto("/");
-    const inputs = page.locator('input[id="question"]');
+    const inputs = page.getByRole("combobox");
     await expect(inputs).toHaveCount(1);
   });
 
@@ -33,18 +33,16 @@ test.describe("Search — single box, dual behavior", () => {
     );
 
     await page
-      .getByLabel("Search or ask a question")
+      .getByLabel("Your question")
       .fill("How many goals has Riley Nakamura scored this season?");
     await page.getByRole("button", { name: "Ask" }).click();
 
     const searchResponse = await searchResponsePromise;
     expect(searchResponse.request().method()).toBe("POST");
 
-    // Scoped to a <p role="alert"> (search-form.tsx's own error element) —
-    // a bare getByRole("alert") also matches Next.js's hidden
-    // #__next-route-announcer__ div, which carries the same role.
-    const answer = page.getByRole("status");
+    // The chat renders a sentence, a notice (decline, limit, clarify) or an error paragraph.
+    const answer = page.locator(".sx-sentence, .sx-notice");
     const error = page.locator('p[role="alert"]');
-    await expect(answer.or(error)).toBeVisible({ timeout: 20000 });
+    await expect(answer.or(error).first()).toBeVisible({ timeout: 20000 });
   });
 });

@@ -123,7 +123,7 @@ describe("Tier 3 Combination 2 — Admin Scheduling -> Home Page Schedule", () =
       "components/upcoming-schedule.tsx",
     );
     const content = fs.readFileSync(schedulePath, "utf-8");
-    expect(content).toContain("Upcoming Games");
+    expect(content).toContain("Upcoming games");
     expect(content).toContain("formatOpponentName(g.opponent)");
     expect(content).toContain("formatSportLabel(g.sport, g.gender)");
     expect(content).toContain("g.date");
@@ -173,7 +173,7 @@ describe("Tier 3 Combination 3 — Theme Toggle & WCAG AA Coordination", () => {
     expect(layoutContent).toContain("classList.add('dark')");
     // globals.css defines rules under .dark
     expect(cssContent).toContain(".dark {");
-    expect(cssContent).toContain("--surface: #0a1120");
+    expect(cssContent).toContain("--panel: #141c2c");
   });
 });
 

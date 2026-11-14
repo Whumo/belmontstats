@@ -20,7 +20,7 @@ export function Avatar({
       alt=""
       width={size}
       height={size}
-      className={`rounded-full border-2 border-navy object-cover ${className}`}
+      className={`rounded-full border-2 border-line object-cover ${className}`}
       style={{ width: size, height: size }}
     />
   );

@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
 import { SportIconBadge } from "@/components/sport-icon-badge";
 import { formatOpponentName, formatSportLabel } from "@/lib/game/labels";
 import type { Gender, SportName } from "@/config/school.config";
@@ -20,105 +19,84 @@ interface RecentResultsStripProps {
   results: RecentResultItem[];
 }
 
+/** Score cards in a horizontal rail. The winner's row is bold, the loser's is muted. */
 export function RecentResultsStrip({ results }: RecentResultsStripProps) {
   if (results.length === 0) {
     return (
-      <div className="rounded-2xl border border-gray-100 bg-white p-6 text-sm text-gray-500 shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:text-gray-400">
+      <section className="rounded-panel bg-panel p-4 text-sm text-muted">
         No completed game scores recorded yet this season.
-      </div>
+      </section>
     );
   }
 
   return (
-    <section className="space-y-3">
-      <div className="flex items-center justify-between">
-        <h2 className="font-display text-sm font-bold tracking-wider text-navy uppercase dark:text-slate-100">
-          Recent Results
-        </h2>
-        <span className="text-xs font-semibold text-gray-400 dark:text-gray-400">
-          Last {results.length} games
-        </span>
+    <section className="rounded-panel bg-panel px-4 pt-3.5 pb-4">
+      <div className="mb-2 flex items-baseline justify-between gap-3">
+        <h2 className="text-[1.0625rem] font-bold">Recent results</h2>
+        <span className="text-sm text-muted">Last {results.length} games</span>
       </div>
 
-      <div className="flex gap-3 overflow-x-auto pb-2 pt-1 scrollbar-thin">
+      <div className="flex snap-x gap-2.5 overflow-x-auto overscroll-x-contain pb-0.5">
         {results.map((res) => {
-          const hasScore =
-            res.teamScore !== null && res.opponentScore !== null;
-          const isWin =
-            hasScore && (res.teamScore as number) > (res.opponentScore as number);
-          const isLoss =
-            hasScore && (res.teamScore as number) < (res.opponentScore as number);
-          const isTie =
-            hasScore && (res.teamScore as number) === (res.opponentScore as number);
-
-          let outcomeBadge = null;
-          if (hasScore) {
-            if (isWin) {
-              outcomeBadge = (
-                <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-emerald-100 font-mono text-xs font-bold text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300">
-                  W
-                </span>
-              );
-            } else if (isLoss) {
-              outcomeBadge = (
-                <span className="inline-flex h-5 w-5 items-center justify-center rounded-md border border-red-200 bg-red-100 font-mono text-xs font-bold text-red-700 dark:border-red-900/60 dark:bg-red-950/80 dark:text-red-400">
-                  L
-                </span>
-              );
-            } else if (isTie) {
-              outcomeBadge = (
-                <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-amber-100 font-mono text-xs font-bold text-amber-800 dark:bg-amber-950/80 dark:text-amber-300">
-                  T
-                </span>
-              );
-            }
-          }
+          const hasScore = res.teamScore !== null && res.opponentScore !== null;
+          const us = res.teamScore ?? 0;
+          const them = res.opponentScore ?? 0;
+          const usLost = hasScore && us < them;
+          const themLost = hasScore && them < us;
 
           return (
             <Link
               key={res.gameId}
               href={`/box-score/${res.gameId}`}
-              className="group relative flex min-w-[240px] shrink-0 flex-col justify-between rounded-xl border border-gray-200 bg-white p-3.5 shadow-sm transition hover:border-maroon/50 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-maroon-light"
+              aria-label={`${formatSportLabel(res.sport, res.gender)} ${
+                res.homeAway === "home" ? "vs." : "at"
+              } ${formatOpponentName(res.opponent)}${
+                hasScore ? `, ${us} to ${them}` : ""
+              }, ${res.date}`}
+              className="grid min-h-11 w-[212px] shrink-0 snap-start gap-1 rounded-[14px] bg-raise px-3 pt-2.5 pb-3 transition-colors hover:bg-track"
             >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
+              <span className="flex items-center justify-between gap-2 text-[0.8125rem] text-muted">
+                <span className="flex min-w-0 items-center gap-1.5">
                   <SportIconBadge
                     sport={res.sport}
                     gender={res.gender}
                     size="sm"
                   />
-                  <span className="font-medium text-xs text-navy dark:text-slate-100">
+                  <span className="truncate">
                     {formatSportLabel(res.sport, res.gender)}
                   </span>
-                </div>
-                <span className="font-mono text-[11px] text-gray-400 dark:text-gray-400">
-                  {res.date}
                 </span>
-              </div>
-
-              <div className="my-2.5 flex items-center justify-between">
-                <div className="min-w-0 flex-1 truncate pr-2">
-                  <p className="truncate text-xs text-gray-500 dark:text-gray-400">
-                    {res.homeAway === "home" ? "vs." : "@"}{" "}
-                    {formatOpponentName(res.opponent)}
-                  </p>
-                </div>
-                {hasScore ? (
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <span className="font-mono text-sm font-bold text-navy dark:text-slate-100">
-                      {res.teamScore} - {res.opponentScore}
-                    </span>
-                    {outcomeBadge}
-                  </div>
-                ) : (
-                  <span className="font-mono text-xs text-gray-400">Final</span>
-                )}
-              </div>
-
-              <div className="flex items-center justify-end text-[11px] font-semibold text-maroon group-hover:underline dark:text-maroon-light">
-                Box score
-                <ChevronRight size={12} className="ml-0.5" />
-              </div>
+                <span className="shrink-0 rounded-full bg-track px-2 py-0.5 text-xs font-bold text-fg">
+                  Final
+                </span>
+              </span>
+              <span
+                className={`grid grid-cols-[6px_1fr_auto] items-center gap-2 ${
+                  usLost ? "text-muted" : ""
+                }`}
+              >
+                <i className="h-[18px] w-1.5 rounded-[3px] bg-team" />
+                <b className={`truncate ${usLost ? "font-medium" : "font-bold"}`}>
+                  Belmont
+                </b>
+                <span className="text-xl font-extrabold tabular-nums">
+                  {hasScore ? us : "-"}
+                </span>
+              </span>
+              <span
+                className={`grid grid-cols-[6px_1fr_auto] items-center gap-2 ${
+                  themLost ? "text-muted" : ""
+                }`}
+              >
+                <i className="h-[18px] w-1.5 rounded-[3px] bg-transparent" />
+                <b className={`truncate ${themLost ? "font-medium" : "font-bold"}`}>
+                  {formatOpponentName(res.opponent)}
+                </b>
+                <span className="text-xl font-extrabold tabular-nums">
+                  {hasScore ? them : "-"}
+                </span>
+              </span>
+              <span className="text-[0.8125rem] text-muted">{res.date}</span>
             </Link>
           );
         })}

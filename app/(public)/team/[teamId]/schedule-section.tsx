@@ -6,8 +6,8 @@ import { GameCard, type GameCardData } from "@/components/game-card";
 import type { SportName } from "@/config/school.config";
 
 /**
- * Displays the last 12 games by default, with a "See full schedule" tab
- * so visitors can view the entire season schedule for every team and season.
+ * Displays the last 12 games by default, with a "Full schedule" tab so
+ * visitors can view the entire season schedule for every team and season.
  */
 export function ScheduleSection({
   previewGames,
@@ -21,47 +21,44 @@ export function ScheduleSection({
   const [expanded, setExpanded] = useState(false);
   const displayedGames = expanded ? allGames : previewGames;
 
+  const tab = (active: boolean) =>
+    `min-h-10 rounded-full px-4 py-1.5 text-[0.9375rem] font-semibold tabular-nums transition-colors sm:min-h-11 ${
+      active ? "bg-fg text-bg" : "text-muted hover:text-fg"
+    }`;
+
   return (
     <>
       {allGames.length > 0 && (
         <div
           role="tablist"
           aria-label="Schedule view"
-          className="mt-4 inline-flex rounded-xl border border-gray-200 bg-gray-50 p-1 dark:border-slate-800 dark:bg-slate-800/80"
+          className="mt-2 inline-flex max-w-full flex-wrap gap-0.5 rounded-full bg-raise p-1"
         >
           <button
             type="button"
             role="tab"
             aria-selected={!expanded}
             onClick={() => setExpanded(false)}
-            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-              !expanded
-                ? "bg-navy text-white shadow-2xs dark:bg-maroon"
-                : "text-gray-600 hover:text-navy dark:text-slate-300 dark:hover:text-white"
-            }`}
+            className={tab(!expanded)}
           >
-            Last 12 Games
+            Last 12 games
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={expanded}
             onClick={() => setExpanded(true)}
-            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-              expanded
-                ? "bg-navy text-white shadow-2xs dark:bg-maroon"
-                : "text-gray-600 hover:text-navy dark:text-slate-300 dark:hover:text-white"
-            }`}
+            className={tab(expanded)}
           >
-            See full schedule ({allGames.length})
+            Full schedule ({allGames.length})
           </button>
         </div>
       )}
 
       {displayedGames.length === 0 ? (
-        <p className="mt-4 text-gray-500">No games yet this season.</p>
+        <p className="mt-3 text-muted">No games yet this season.</p>
       ) : (
-        <ul className="mt-4 divide-y divide-gray-100 dark:divide-slate-800">
+        <ul className="mt-1 divide-y divide-line">
           {displayedGames.map((g) => (
             <GameCard key={g.gameId} game={g} sport={sport} />
           ))}
@@ -72,7 +69,7 @@ export function ScheduleSection({
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
-          className="font-display mt-3 flex items-center gap-1 text-xs font-semibold tracking-widest text-maroon uppercase hover:underline dark:text-rose-400"
+          className="mt-1 flex min-h-11 items-center gap-1 text-[0.9375rem] font-semibold text-link hover:underline"
         >
           {expanded ? (
             <>

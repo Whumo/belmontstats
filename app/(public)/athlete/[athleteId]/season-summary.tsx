@@ -14,34 +14,32 @@ const FIELD_LABELS: Record<string, string> = {
   digs: "Digs",
   aces: "Aces",
   blocks: "Blocks",
-  atBats: "At Bats",
+  atBats: "At bats",
   hits: "Hits",
   runs: "Runs",
   rbis: "RBIs",
   walks: "Walks",
   strikeouts: "Strikeouts",
   strokes: "Strokes",
-  parRelative: "Relative to Par",
+  parRelative: "Relative to par",
 };
 
-const TH =
-  "p-2 text-left font-display text-xs font-semibold uppercase tracking-wider text-navy";
-const TD = "p-2 text-sm text-ink";
+const TH = "px-2.5 py-2 sm:p-2 text-left text-xs font-semibold text-muted whitespace-nowrap";
+const TD = "px-2.5 py-2 sm:p-2 text-sm";
 
 /** Renders one team's season summary in whatever shape its sport uses. */
 export function SeasonSummary({ summary }: { summary: SportSummary }) {
   if (summary.kind === "totals") {
     return (
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+      <dl className="grid grid-cols-[repeat(auto-fit,minmax(88px,1fr))] gap-2 rounded-panel bg-team p-4 text-white">
         {Object.entries(summary.totals).map(([field, value]) => (
-          <div
-            key={field}
-            className="rounded-xl bg-surface-muted p-3 text-center"
-          >
-            <dt className="font-display text-[10px] font-semibold tracking-wider text-gray-500 uppercase">
+          <div key={field} className="py-1.5 text-center">
+            <dd className="order-first text-[1.75rem] leading-[1.1] font-extrabold tabular-nums">
+              {value}
+            </dd>
+            <dt className="text-[0.8125rem] text-team-2">
               {FIELD_LABELS[field] ?? field}
             </dt>
-            <dd className="font-mono text-xl font-bold text-maroon">{value}</dd>
           </div>
         ))}
       </dl>
@@ -50,7 +48,7 @@ export function SeasonSummary({ summary }: { summary: SportSummary }) {
 
   if (summary.kind === "record") {
     return (
-      <p className="font-mono text-lg font-bold text-navy">
+      <p className="rounded-panel bg-team p-4 text-3xl font-extrabold text-white tabular-nums">
         {summary.wins}-{summary.losses}
         {summary.setsWon !== undefined
           ? ` (sets: ${summary.setsWon}-${summary.setsLost})`
@@ -61,10 +59,10 @@ export function SeasonSummary({ summary }: { summary: SportSummary }) {
 
   const hasEvents = summary.entries.some((e) => e.eventName !== undefined);
   return (
-    <div className="table-scroll">
+    <div className="table-scroll rounded-panel bg-panel px-4 py-2">
       <table className="w-full border-collapse">
         <thead>
-          <tr className="border-b border-gray-100">
+          <tr>
             <th className={TH}>Date</th>
             <th className={TH}>Opponent</th>
             {hasEvents && <th className={TH}>Event</th>}
@@ -72,20 +70,26 @@ export function SeasonSummary({ summary }: { summary: SportSummary }) {
             <th className={`${TH} text-center`}>Place</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-gray-100">
+        <tbody>
           {summary.entries.map((entry, i) => (
-            <tr key={i}>
-              <td className={TD}>{entry.date}</td>
-              <td className={TD}>{formatOpponentName(entry.opponent)}</td>
+            <tr key={i} className="border-t border-line">
+              <td className={`${TD} whitespace-nowrap text-muted tabular-nums`}>
+                {entry.date}
+              </td>
+              <td className={`${TD} font-semibold`}>
+                {formatOpponentName(entry.opponent)}
+              </td>
               {hasEvents && <td className={TD}>{entry.eventName}</td>}
-              <td className="p-2 text-center font-mono text-sm font-bold text-maroon">
+              <td className="px-2.5 py-2 text-center text-sm font-bold whitespace-nowrap tabular-nums sm:p-2.5">
                 {entry.resultValue === undefined
-                  ? "—"
+                  ? "-"
                   : entry.resultType === "time"
                     ? formatDuration(entry.resultValue)
                     : formatDistance(entry.resultValue)}
               </td>
-              <td className={`${TD} text-center`}>{entry.place ?? "—"}</td>
+              <td className={`${TD} text-center tabular-nums`}>
+                {entry.place ?? "-"}
+              </td>
             </tr>
           ))}
         </tbody>

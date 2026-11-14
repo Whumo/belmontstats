@@ -1,26 +1,20 @@
 import Image from "next/image";
 import { schoolConfig } from "@/config/school.config";
 
-/** Wordmark + official Belmont Stats logo mark */
+/** Official Belmont Stats logo mark with a plain, single-weight wordmark. */
 export function Logo({ size = 40 }: { size?: number }) {
   return (
-    <span className="flex items-center gap-3">
+    <span className="flex items-center gap-2">
       <Image
         src="/images/belmont-stats-logo.png"
         alt={`${schoolConfig.name} Stats Logo`}
         width={size}
         height={size}
-        className="shrink-0 object-contain drop-shadow-sm"
+        className="shrink-0 object-contain"
         priority
       />
-      <span className="athletic-title flex flex-col items-start leading-tight font-bold tracking-widest">
-        <span className="-mb-1 font-mono text-[9px] font-extrabold tracking-widest text-amber">
-          {schoolConfig.mascot}
-        </span>
-        <span>
-          {schoolConfig.name.toUpperCase()}{" "}
-          <span className="text-maroon-light">Stats</span>
-        </span>
+      <span className="text-[1.0625rem] leading-tight font-extrabold tracking-tight">
+        {schoolConfig.name} Stats
       </span>
     </span>
   );

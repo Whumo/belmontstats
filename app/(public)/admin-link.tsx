@@ -38,7 +38,7 @@ export function AdminLink() {
   return (
     <Link
       href="/admin/games"
-      className="flex items-center gap-1.5 py-1 text-gray-300 transition hover:text-maroon-light"
+      className="flex min-h-11 items-center gap-1.5 rounded-ctl px-2 font-semibold text-muted transition-colors hover:text-fg"
     >
       <Shield size={14} />
       Admin

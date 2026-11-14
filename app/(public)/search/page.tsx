@@ -1,33 +1,41 @@
-import { SearchForm } from "./search-form";
+import type { Metadata } from "next";
+import { defaultChips } from "@/lib/ai-search/chips";
+import { getNameIndex } from "@/lib/ai-search/name-index";
+import { answerQuestion } from "@/lib/ai-search/orchestrator";
+import { MAX_QUESTION_LENGTH, type SearchApiResponse } from "@/lib/ai-search/types";
+import { SearchChat } from "./search-chat";
 
-export const metadata = {
-  title: "Varsity Sports Search | Belmont Stats",
-  description:
-    "Ask conversational questions about Belmont varsity schedules, box scores, and athlete season statistics.",
+export const metadata: Metadata = {
+  title: "Ask Belmont Stats",
+  description: "Ask about Belmont varsity records, scores, schedules and season stats.",
+  // the open-ended ?q= space should not be crawled
+  robots: { index: false, follow: false },
 };
 
 interface SearchPageProps {
-  searchParams?: Promise<{ q?: string }>;
+  searchParams?: Promise<{ q?: string | string[] }>;
 }
 
+/**
+ * `/search?q=...` is the shareable link for a router answer. It runs the
+ * router only, so opening a link never calls Gemini and cannot spend quota.
+ */
 export default async function SearchPage({ searchParams }: SearchPageProps) {
-  const resolvedParams = searchParams ? await searchParams : undefined;
-  const initialQuery =
-    typeof resolvedParams?.q === "string" ? resolvedParams.q : undefined;
+  const params = searchParams ? await searchParams : undefined;
+  const raw = Array.isArray(params?.q) ? params?.q[0] : params?.q;
+  const question = typeof raw === "string" ? raw.trim().slice(0, MAX_QUESTION_LENGTH) : "";
 
-  return (
-    <main className="mx-auto max-w-3xl space-y-8 px-4 py-6 sm:px-6">
-      <div className="text-center">
-        <h1 className="athletic-title text-2xl font-bold text-navy dark:text-white sm:text-3xl md:text-4xl">
-          AI Search
-        </h1>
-        <p className="mx-auto mt-2.5 max-w-xl text-sm leading-relaxed text-gray-600 dark:text-gray-300 sm:text-base">
-          Ask questions about varsity schedules, game box scores, or athlete stats.
-          Follow up with questions to explore team trends and match details.
-        </p>
-      </div>
+  let suggestions: string[] = [];
+  let initial: SearchApiResponse | undefined;
+  try {
+    if (question) {
+      initial = (await answerQuestion(question, [], "shared-link", { routerOnly: true })).response;
+    } else {
+      suggestions = defaultChips(await getNameIndex()).slice(0, 3);
+    }
+  } catch {
+    // fall through to an empty start screen; the composer still works
+  }
 
-      <SearchForm initialQuery={initialQuery} />
-    </main>
-  );
+  return <SearchChat initialQuestion={initial ? question : undefined} initialResponse={initial} suggestions={suggestions} />;
 }

@@ -9,7 +9,7 @@ export const revalidate = 300;
 /**
  * 003-v3-roadmap/design-overhaul User Story 4: season-by-season record
  * for one program across years, distinct from the athlete career
- * profile (this is program-level). Uses `getTeamSeasonHistory()` — the
+ * profile (this is program-level). Uses `getTeamSeasonHistory()`, the
  * same cross-season query the team page's season dropdown uses.
  */
 export default async function ProgramHistoryPage({
@@ -26,31 +26,34 @@ export default async function ProgramHistoryPage({
   const history = await getTeamSeasonHistory(current.sport, current.gender);
 
   return (
-    <main className="space-y-6">
-      <div className="flex items-center gap-3">
+    <main className="grid gap-3.5">
+      <div className="flex items-center gap-3 px-1">
         <SportIconBadge sport={current.sport} gender={current.gender} />
-        <h1 className="athletic-title text-2xl font-bold text-navy md:text-3xl">
+        <h1 className="text-xl font-bold tracking-tight md:text-2xl">
           {formatSportLabel(current.sport, current.gender)}: Program History
         </h1>
       </div>
 
-      <section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+      <section className="rounded-panel bg-panel px-4 pt-3.5 pb-3">
         {history.length <= 2 ? (
-          <p className="text-gray-500">
+          <p className="text-muted">
             Building history. Check back as more seasons are recorded.
           </p>
         ) : null}
         {history.length === 0 ? null : (
-          <ul className="mt-2 divide-y divide-gray-100">
+          <ul className="mt-1">
             {history.map((h) => (
-              <li key={h.teamId} className="flex items-center justify-between gap-3 py-3">
+              <li
+                key={h.teamId}
+                className="flex min-h-12 items-center justify-between gap-3 border-t border-line py-2 first:border-t-0"
+              >
                 <Link
                   href={`/team/${h.teamId}`}
-                  className="font-semibold text-navy hover:underline"
+                  className="font-semibold text-link hover:underline"
                 >
                   {h.seasonLabel}
                 </Link>
-                <span className="font-mono text-sm font-bold text-maroon">
+                <span className="text-lg font-extrabold tabular-nums">
                   {h.wins}-{h.losses}
                   {h.ties > 0 ? `-${h.ties}` : ""}
                 </span>

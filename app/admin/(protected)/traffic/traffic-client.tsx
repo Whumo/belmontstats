@@ -201,7 +201,7 @@ export function TrafficClient({
       </section>
 
       {/* Most Visited Teams */}
-      <section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-xs dark:border-gray-800 dark:bg-gray-900">
+      <section className="rounded-2xl border border-gray-100 bg-white p-4 shadow-xs sm:p-6 dark:border-gray-800 dark:bg-gray-900">
         <h2 className="font-display text-base font-semibold tracking-wider text-navy uppercase dark:text-white">
           Most Visited Teams
         </h2>
@@ -214,7 +214,7 @@ export function TrafficClient({
             No team page views recorded yet.
           </p>
         ) : (
-          <div className="mt-4 overflow-hidden rounded-xl border border-gray-200 dark:border-gray-800">
+          <div className="mt-4 overflow-x-auto overscroll-x-contain rounded-xl border border-gray-200 dark:border-gray-800">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-gray-200 bg-gray-50 text-xs font-semibold tracking-wider text-navy uppercase dark:border-gray-800 dark:bg-gray-800 dark:text-gray-200">
                 <tr>
@@ -251,7 +251,7 @@ export function TrafficClient({
       </section>
 
       {/* Recent Page Views with Filters */}
-      <section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-xs dark:border-gray-800 dark:bg-gray-900">
+      <section className="rounded-2xl border border-gray-100 bg-white p-4 shadow-xs sm:p-6 dark:border-gray-800 dark:bg-gray-900">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 className="font-display text-base font-semibold tracking-wider text-navy uppercase dark:text-white">
@@ -261,10 +261,10 @@ export function TrafficClient({
               Live stream of recent anonymous visits.
             </p>
           </div>
-          <div className="flex items-center gap-1 rounded-lg border border-gray-200 p-1 dark:border-gray-700">
+          <div className="flex flex-wrap items-center gap-1 rounded-lg border border-gray-200 p-1 dark:border-gray-700">
             <button
               onClick={() => setFilter("all")}
-              className={`rounded-md px-3 py-1 text-xs font-semibold tracking-wide uppercase transition ${
+              className={`min-h-10 rounded-md px-3 py-1 text-xs font-semibold tracking-wide uppercase transition ${
                 filter === "all"
                   ? "bg-navy text-white shadow-xs dark:bg-maroon"
                   : "text-gray-600 hover:text-navy dark:text-gray-400 dark:hover:text-white"
@@ -274,7 +274,7 @@ export function TrafficClient({
             </button>
             <button
               onClick={() => setFilter("fan")}
-              className={`rounded-md px-3 py-1 text-xs font-semibold tracking-wide uppercase transition ${
+              className={`min-h-10 rounded-md px-3 py-1 text-xs font-semibold tracking-wide uppercase transition ${
                 filter === "fan"
                   ? "bg-navy text-white shadow-xs dark:bg-maroon"
                   : "text-gray-600 hover:text-navy dark:text-gray-400 dark:hover:text-white"
@@ -284,7 +284,7 @@ export function TrafficClient({
             </button>
             <button
               onClick={() => setFilter("crew")}
-              className={`rounded-md px-3 py-1 text-xs font-semibold tracking-wide uppercase transition ${
+              className={`min-h-10 rounded-md px-3 py-1 text-xs font-semibold tracking-wide uppercase transition ${
                 filter === "crew"
                   ? "bg-navy text-white shadow-xs dark:bg-maroon"
                   : "text-gray-600 hover:text-navy dark:text-gray-400 dark:hover:text-white"
@@ -300,7 +300,7 @@ export function TrafficClient({
             No page views match the selected filter.
           </p>
         ) : (
-          <div className="mt-4 overflow-hidden rounded-xl border border-gray-200 dark:border-gray-800">
+          <div className="mt-4 overflow-x-auto overscroll-x-contain rounded-xl border border-gray-200 dark:border-gray-800">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-gray-200 bg-gray-50 text-xs font-semibold tracking-wider text-navy uppercase dark:border-gray-800 dark:bg-gray-800 dark:text-gray-200">
                 <tr>

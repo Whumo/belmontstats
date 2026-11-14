@@ -70,7 +70,7 @@ export function AdminNav({
 
   return (
     <>
-      <nav className="font-display hidden items-center gap-6 text-xs font-semibold tracking-widest uppercase md:flex">
+      <nav className="font-sans hidden items-center gap-5 text-sm font-semibold lg:flex">
         {links.map((link) => (
           <Link
             key={link.href}
@@ -87,7 +87,7 @@ export function AdminNav({
         <form action={logoutAction}>
           <button
             type="submit"
-            className="rounded-lg border border-gray-500 px-3 py-1.5 text-gray-300 transition hover:border-gray-300 hover:text-white"
+            className="min-h-10 rounded-lg border border-gray-500 px-3 py-1.5 text-gray-300 transition hover:border-gray-300 hover:text-white"
           >
             Log out
           </button>
@@ -100,7 +100,7 @@ export function AdminNav({
         aria-label="Open menu"
         aria-expanded={open}
         aria-controls="admin-nav-menu"
-        className="flex h-10 w-10 items-center justify-center rounded-lg text-white md:hidden"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-white lg:hidden"
       >
         <Menu size={22} />
       </button>
@@ -110,10 +110,10 @@ export function AdminNav({
         ref={dialogRef}
         onClose={() => setOpen(false)}
         onKeyDown={handleDialogKeyDown}
-        className="m-0 mt-0 w-full max-w-none border-b-2 border-maroon bg-navy p-0 text-white backdrop:bg-black/40"
+        className="fixed inset-x-0 top-0 z-50 m-0 mt-0 w-full max-w-none border-b-2 border-maroon bg-navy p-0 pt-[env(safe-area-inset-top)] text-white backdrop:bg-black/40"
       >
         <div className="flex items-center justify-between px-4 py-3">
-          <span className="font-display text-xs font-semibold tracking-widest text-gray-300 uppercase">
+          <span className="text-sm font-semibold text-gray-300">
             Menu
           </span>
           <button
@@ -125,7 +125,7 @@ export function AdminNav({
             <X size={22} />
           </button>
         </div>
-        <nav className="font-display flex flex-col px-2 pb-2 text-sm font-semibold tracking-widest uppercase">
+        <nav className="flex flex-col px-2 pb-2 text-sm font-semibold">
           {links.map((link) => (
             <Link
               key={link.href}

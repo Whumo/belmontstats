@@ -1,5 +1,4 @@
 import { and, asc, desc, eq, gte, isNotNull, isNull } from "drizzle-orm";
-import { Calendar, Shield } from "lucide-react";
 import Link from "next/link";
 import { schoolConfig } from "@/config/school.config";
 import { db } from "@/lib/db/client";
@@ -14,9 +13,7 @@ import {
 } from "@/lib/game/labels";
 import { EditGameButton } from "@/components/edit-game-button";
 import { SportIconBadge } from "@/components/sport-icon-badge";
-import { HomeSearchForm } from "@/components/home-search-form";
 import { HeroSlideshow } from "@/components/hero-slideshow";
-import { MotionDiv, MotionSection } from "@/components/motion-wrapper";
 import {
   RecentResultsStrip,
   type RecentResultItem,
@@ -28,6 +25,13 @@ import {
 import type { SportName } from "@/config/school.config";
 
 export const revalidate = 300;
+
+const QUICK_QUESTIONS = [
+  "Boys soccer record",
+  "Who leads boys soccer in goals?",
+] as const;
+
+const SEASON_TITLE = { fall: "Fall", winter: "Winter", spring: "Spring" } as const;
 
 async function getRecentResults(): Promise<RecentResultItem[]> {
   try {
@@ -133,98 +137,83 @@ export default async function HomePage() {
     });
 
   return (
-    <main className="space-y-8 pb-10">
-      {/* Hero Section */}
-      <MotionSection
-        delay={0.0}
-        className="grid grid-cols-1 items-center gap-8 overflow-hidden rounded-3xl border border-gray-100 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 md:grid-cols-12 md:p-10"
-      >
-        <div className="md:col-span-7">
-          <h1 className="athletic-title text-3xl leading-none font-bold text-navy dark:text-slate-100 md:text-5xl">
-            {schoolConfig.name}{" "}
-            <span className="text-maroon-light">Varsity Athletics</span>
+    <main className="grid gap-3.5">
+      <section className="photo-band no-overlay relative flex min-h-[260px] flex-col justify-end md:min-h-[300px]">
+        <HeroSlideshow images={schoolConfig.heroImages} />
+        <div className="relative z-10 flex flex-col gap-1.5 px-5 pt-6 pb-5">
+          <h1 className="max-w-[16ch] text-[clamp(2rem,6vw,2.75rem)] leading-[1.05] font-bold tracking-tight">
+            {schoolConfig.name} {schoolConfig.mascot}
           </h1>
-          <p className="mt-4 max-w-md text-sm text-gray-600 dark:text-gray-300 sm:text-base">
-            Schedules, final scores, box scores, and season stats for Belmont
-            Marauders teams.
+          <p className="max-w-[40ch] text-[0.9375rem] text-team-2">
+            Schedules, final scores, box scores and season stats for every
+            varsity team.
           </p>
-          <div className="mt-6">
-            <HomeSearchForm />
-          </div>
-        </div>
-        <div className="flex justify-center md:col-span-5">
-          <HeroSlideshow images={schoolConfig.heroImages} />
-        </div>
-      </MotionSection>
-
-      {/* Recent Results Strip */}
-      <MotionSection delay={0.1}>
-        <RecentResultsStrip results={recentResults} />
-      </MotionSection>
-
-      {/* Active Season Teams Quick Links */}
-      {activeTeams.length > 0 && (
-        <MotionSection
-          delay={0.15}
-          className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900"
-        >
-          <div className="flex items-center justify-between border-b border-gray-100 pb-3 dark:border-slate-800">
-            <h2 className="font-display flex items-center gap-2 text-sm font-bold tracking-wider text-navy uppercase dark:text-slate-100">
-              <Shield size={16} className="text-maroon dark:text-maroon-light" />
-              Active Teams
-            </h2>
-            <Link
-              href="/teams"
-              className="text-xs font-semibold text-maroon hover:underline dark:text-maroon-light"
-            >
-              All teams and rosters
-            </Link>
-          </div>
-          <div className="mt-4 flex flex-wrap gap-2.5">
-            {activeTeams.map((t, idx) => (
-              <MotionDiv
-                key={t.teamId}
-                delay={0.02 * Math.min(idx, 10)}
-                className="inline-block"
+          <div className="mt-3 flex flex-wrap gap-2">
+            {QUICK_QUESTIONS.map((q) => (
+              <Link
+                key={q}
+                href={`/search?q=${encodeURIComponent(q)}`}
+                className="inline-flex min-h-11 items-center rounded-full bg-white/15 px-3.5 text-[0.9375rem] font-semibold text-white transition-colors hover:bg-white/25"
               >
+                {q}
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <RecentResultsStrip results={recentResults} />
+
+      <div className="grid items-start gap-3.5 min-[820px]:grid-cols-2">
+        {activeTeams.length > 0 && (
+          <section className="rounded-panel bg-panel px-4 pt-3.5 pb-4">
+            <div className="mb-2 flex items-baseline justify-between gap-3">
+              <h2 className="text-[1.0625rem] font-bold">
+                {SEASON_TITLE[activeSeason]} teams
+              </h2>
+              <Link
+                href="/teams"
+                className="inline-flex min-h-11 items-center text-[0.9375rem] font-semibold text-link hover:underline"
+              >
+                All teams
+              </Link>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {activeTeams.map((t) => (
                 <Link
+                  key={t.teamId}
                   href={`/team/${t.teamId}`}
-                  className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-gray-50/70 px-3 py-2 text-xs font-semibold text-navy transition hover:border-maroon hover:bg-white hover:text-maroon hover:shadow-sm dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-maroon-light dark:hover:bg-slate-800"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-ctl bg-raise px-3 font-semibold transition-colors hover:bg-track"
                 >
                   <SportIconBadge sport={t.sport} gender={t.gender} size="sm" />
                   <span>{formatSportLabel(t.sport, t.gender)}</span>
                 </Link>
-              </MotionDiv>
-            ))}
-          </div>
-        </MotionSection>
-      )}
+              ))}
+            </div>
+          </section>
+        )}
 
-      {/* Today's Games (if any) */}
+        <UpcomingSchedule games={upcomingGames} />
+      </div>
+
       {todaysGames.length > 0 && (
-        <MotionSection
-          delay={0.2}
-          className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900"
-        >
-          <h2 className="font-display flex items-center gap-2 text-base font-semibold tracking-wider text-navy uppercase dark:text-slate-100">
-            <Calendar size={16} className="text-maroon dark:text-maroon-light" />
-            Today&apos;s Games
-          </h2>
-          <ul className="mt-4 divide-y divide-gray-100 dark:divide-slate-800">
+        <section className="rounded-panel bg-panel px-4 pt-3.5 pb-2">
+          <h2 className="text-[1.0625rem] font-bold">Today&apos;s games</h2>
+          <ul className="mt-1">
             {todaysGames.map((g) => (
               <li
                 key={g.gameId}
-                className="flex items-center gap-3 py-3 text-sm"
+                className="flex min-h-14 items-center gap-3 border-t border-line py-2 text-sm first:border-t-0"
               >
                 <SportIconBadge sport={g.sport} gender={g.gender} size="sm" />
                 <Link
                   href={`/team/${g.teamId}`}
                   className="min-w-0 flex-1 hover:underline"
                 >
-                  <span className="block font-semibold text-navy dark:text-slate-100">
+                  <span className="block truncate font-semibold">
                     {formatSportLabel(g.sport, g.gender)}
                   </span>
-                  <span className="text-gray-500 dark:text-gray-400">
+                  <span className="text-muted">
                     {g.homeAway === "home" ? "vs." : "@"}{" "}
                     {formatOpponentName(g.opponent)} ({g.homeAway})
                   </span>
@@ -232,7 +221,7 @@ export default async function HomePage() {
                 <div className="flex shrink-0 items-center gap-2">
                   <Link
                     href={`/box-score/${g.gameId}`}
-                    className="font-mono text-xs font-bold tracking-wide text-maroon uppercase hover:underline dark:text-maroon-light"
+                    className="inline-flex min-h-11 items-center text-xs font-semibold text-link hover:underline"
                   >
                     {formatStatusLabel(g.status)}
                   </Link>
@@ -245,13 +234,8 @@ export default async function HomePage() {
               </li>
             ))}
           </ul>
-        </MotionSection>
+        </section>
       )}
-
-      {/* Upcoming Schedule Preview */}
-      <MotionSection delay={0.25}>
-        <UpcomingSchedule games={upcomingGames} />
-      </MotionSection>
     </main>
   );
 }

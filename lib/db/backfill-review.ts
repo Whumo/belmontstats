@@ -45,6 +45,27 @@ export interface PendingAthleteGroup {
    * fixes.
    */
   inferredAthleteId: string | null;
+  /**
+   * An existing athlete profile (any team/sport) whose name exactly matches
+   * this pending name, so the review UI can offer a one-click merge into
+   * that profile instead of creating a duplicate. Null when there's no
+   * match or the name is ambiguous (2+ profiles).
+   */
+  existingProfile: ExistingProfile | null;
+  /**
+   * Every profile sharing this exact name. Same-name people with different
+   * graduation years are different people, so the review UI merges into the
+   * one whose classYear matches the grad year the admin selected.
+   */
+  existingProfiles: ExistingProfile[];
+}
+
+export interface ExistingProfile {
+  athleteId: string;
+  name: string;
+  classYear: number | null;
+  /** True when the profile is already on this group's team roster. */
+  onTeam: boolean;
 }
 
 /** research.md #6: starting thresholds, explicitly left tunable against real backfill data. */
@@ -217,6 +238,37 @@ export async function listPendingAthletes(): Promise<PendingAthleteGroup[]> {
   }
 
   const rosterIndex = await buildCurrentRosterIndex();
+
+  const profilesByName = new Map<string, ExistingProfile[]>();
+  const teamIds = new Set([...groups.values()].map((g) => g.teamId));
+  const onTeamKeys = new Set<string>();
+  if (groups.size > 0) {
+    const allAthletes = await db
+      .select({
+        id: athlete.id,
+        firstName: athlete.firstName,
+        lastName: athlete.lastName,
+        classYear: athlete.classYear,
+      })
+      .from(athlete);
+    for (const a of allAthletes) {
+      const key = normalizeName(`${a.firstName} ${a.lastName}`);
+      const list = profilesByName.get(key) ?? [];
+      list.push({
+        athleteId: a.id,
+        name: `${a.firstName} ${a.lastName}`.trim(),
+        classYear: a.classYear,
+        onTeam: false,
+      });
+      profilesByName.set(key, list);
+    }
+    const entries = await db
+      .select({ athleteId: rosterEntry.athleteId, teamId: rosterEntry.teamId })
+      .from(rosterEntry)
+      .where(inArray(rosterEntry.teamId, [...teamIds]));
+    for (const e of entries) onTeamKeys.add(`${e.teamId}::${e.athleteId}`);
+  }
+
   const result: PendingAthleteGroup[] = [];
   for (const group of groups.values()) {
     const eventsConsistent = hasConsistentEvents(group.eventNames);
@@ -229,14 +281,30 @@ export async function listPendingAthletes(): Promise<PendingAthleteGroup[]> {
         )
       : null;
 
+    const candidates = profilesByName.get(normalizeName(group.athleteName));
+    const existingProfiles = (candidates ?? []).map((c) => ({
+      ...c,
+      onTeam: onTeamKeys.has(`${group.teamId}::${c.athleteId}`),
+    }));
+    const existingProfile =
+      existingProfiles.length === 1 ? existingProfiles[0]! : null;
+
     result.push({
       ...group,
       confidence: match !== null ? "looksFine" : "needsReview",
       inferredClassYear: match?.classYear ?? null,
       inferredAthleteId: match?.athleteId ?? null,
+      existingProfile,
+      existingProfiles,
     });
   }
-  return result.sort((a, b) => a.athleteName.localeCompare(b.athleteName));
+  // Athletes with an existing profile first (quick merge wins), then by name.
+  return result.sort(
+    (a, b) =>
+      Number(b.existingProfiles.length > 0) -
+        Number(a.existingProfiles.length > 0) ||
+      a.athleteName.localeCompare(b.athleteName),
+  );
 }
 
 export interface ResolvePendingInput {
@@ -321,14 +389,35 @@ export async function resolvePendingAthlete(
   const [firstName, ...rest] = input.athleteName.trim().split(/\s+/);
   const lastName = rest.join(" ");
 
-  const { athleteId } = await createRosterEntry({
-    teamId: input.teamId,
-    firstName: firstName ?? "",
-    lastName,
-    classYear,
-    reuseAthleteId: input.reuseAthleteId ?? null,
-    ipAddress: input.ipAddress,
-  });
+  // Merging into a profile already on this team's roster: skip the roster
+  // insert (its PK is (athleteId, teamId)) and just attach the results.
+  let alreadyOnTeam = false;
+  if (input.reuseAthleteId) {
+    const [existingEntry] = await db
+      .select({ athleteId: rosterEntry.athleteId })
+      .from(rosterEntry)
+      .where(
+        and(
+          eq(rosterEntry.athleteId, input.reuseAthleteId),
+          eq(rosterEntry.teamId, input.teamId),
+        ),
+      )
+      .limit(1);
+    alreadyOnTeam = !!existingEntry;
+  }
+
+  const athleteId = alreadyOnTeam
+    ? input.reuseAthleteId!
+    : (
+        await createRosterEntry({
+          teamId: input.teamId,
+          firstName: firstName ?? "",
+          lastName,
+          classYear,
+          reuseAthleteId: input.reuseAthleteId ?? null,
+          ipAddress: input.ipAddress,
+        })
+      ).athleteId;
 
   for (const row of pending) {
     await attachAthleteResult({

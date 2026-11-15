@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { GameCardData } from "@/components/game-card";
 import { formatOpponentName } from "@/lib/game/labels";
+import { formatDisplayDate } from "@/lib/game/format-date";
 
 const RESULT_STYLE = {
   win: "text-win",
@@ -35,7 +36,7 @@ export function CompactGameRow({ game }: { game: GameCardData }) {
         className="flex min-h-11 items-center gap-3 border-t border-line py-2.5 text-sm transition-colors hover:bg-raise/60"
       >
         <span className="w-20 shrink-0 text-xs text-muted tabular-nums">
-          {game.date}
+          {formatDisplayDate(game.date)}
         </span>
         <span
           className={`w-4 shrink-0 text-center text-xs font-extrabold ${RESULT_STYLE[kind]}`}

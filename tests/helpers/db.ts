@@ -15,10 +15,12 @@ import {
   gameStatTrackField,
   gameStatVolleyball,
   gameStatWrestling,
+  heroSlide,
   rateLimitBucket,
   rosterEntry,
   searchCache,
   season,
+  sitePage,
   team,
 } from "@/schema";
 
@@ -45,5 +47,7 @@ export async function resetDb(): Promise<void> {
     await tx.delete(season);
     await tx.delete(rateLimitBucket);
     await tx.delete(searchCache);
+    await tx.delete(heroSlide);
+    await tx.delete(sitePage);
   });
 }

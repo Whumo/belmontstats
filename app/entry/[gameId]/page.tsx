@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getEntryPageData } from "@/lib/db/entry-page-data";
 import { Logo } from "@/components/logo";
 import { EntryForm } from "./entry-form";
+import { formatDisplayDate } from "@/lib/game/format-date";
 
 export default async function EntryPage({
   params,
@@ -31,7 +32,7 @@ export default async function EntryPage({
           <h1 className="athletic-title text-xl font-bold text-navy">
             Enter stats vs. {data.opponent}
           </h1>
-          <p className="mt-1 text-sm text-gray-500">{data.date}</p>
+          <p className="mt-1 text-sm text-gray-500">{formatDisplayDate(data.date)}</p>
         </div>
         <EntryForm
           gameId={data.gameId}

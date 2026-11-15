@@ -12,4 +12,9 @@ export const athlete = pgTable("athlete", {
    * is only read as a fallback for athletes not yet migrated.
    */
   classYear: integer("class_year"),
+  /** Admin-uploaded square avatar (WebP URL in Vercel Blob). Null → silhouette. */
+  avatarUrl: text("avatar_url"),
+  /** Admin-uploaded profile banner, separate crops for desktop and mobile. */
+  bannerDesktopUrl: text("banner_desktop_url"),
+  bannerMobileUrl: text("banner_mobile_url"),
 });

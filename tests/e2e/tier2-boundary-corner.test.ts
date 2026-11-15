@@ -171,7 +171,11 @@ describe("Tier 2 Focus Area 3 — Missing Photo Fallbacks", () => {
       path.join(projectRoot, "app/(public)/team/[teamId]/page.tsx"),
       "utf-8",
     );
-    expect(teamPageContent).toContain("team-banner-placeholder.svg");
+    const banner = fs.readFileSync(path.join(projectRoot, "lib/ui/banner.ts"), "utf-8");
+    // one shared placeholder, used by the team page and every other page without a photo
+    expect(teamPageContent).toContain("getTeamHeaderImage");
+    expect(banner).toContain("team-banner-placeholder.svg");
+    expect(banner).toContain("DEFAULT_BANNER_IMAGE");
   });
 
   it("handles sports with no configured hero images safely in HeroSlideshow", () => {

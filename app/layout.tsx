@@ -13,7 +13,10 @@ const hanken = Hanken_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: `${schoolConfig.name} Varsity Sports Hub`,
+  title: {
+    default: `${schoolConfig.name} Stats`,
+    template: `%s - ${schoolConfig.name} Stats`,
+  },
   description: `Schedules, box scores, and stats for ${schoolConfig.name} varsity sports.`,
 };
 
@@ -23,7 +26,7 @@ export const viewport: Viewport = {
   viewportFit: "cover",
   interactiveWidget: "resizes-content",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#0a1f44" },
+    { media: "(prefers-color-scheme: light)", color: "#28559b" },
     { media: "(prefers-color-scheme: dark)", color: "#0b1220" },
   ],
 };

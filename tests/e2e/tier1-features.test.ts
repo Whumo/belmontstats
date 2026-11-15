@@ -28,9 +28,12 @@ describe("Tier 1 Feature 6 — /about Page Accessible", () => {
     expect(fs.existsSync(aboutPath)).toBe(true);
   });
 
-  it("exports page metadata matching schoolConfig full name", () => {
+  it("exports page metadata; the root layout template adds the site name", () => {
     const content = fs.readFileSync(aboutPath, "utf-8");
-    expect(content).toContain("About Belmont Stats | ${schoolConfig.fullName} Athletics");
+    expect(content).toContain('title: "About"');
+    const layout = fs.readFileSync(path.join(projectRoot, "app/layout.tsx"), "utf-8");
+    expect(layout).toContain("template: `%s - ${schoolConfig.name} Stats`");
+    expect(layout).toContain("default: `${schoolConfig.name} Stats`");
     expect(content).toContain("Volunteer stats crew operations");
   });
 
@@ -102,10 +105,10 @@ describe("Tier 1 Feature 7 — Lively Home Page", () => {
 // FEATURE 8: Documentation Version Renaming
 // -----------------------------------------------------------------------------
 describe("Tier 1 Feature 8 — Documentation Version Renaming", () => {
-  it("verifies renamed documentation directories exist at docs/1.1, docs/1.2, docs/1.3-alpha", () => {
-    expect(fs.existsSync(path.join(projectRoot, "docs/1.1"))).toBe(true);
-    expect(fs.existsSync(path.join(projectRoot, "docs/1.2"))).toBe(true);
-    expect(fs.existsSync(path.join(projectRoot, "docs/1.3-alpha"))).toBe(true);
+  it("verifies renamed documentation directories exist at design_plans/docs/1.1, docs/1.2, docs/1.3-alpha", () => {
+    expect(fs.existsSync(path.join(projectRoot, "design_plans/docs/1.1"))).toBe(true);
+    expect(fs.existsSync(path.join(projectRoot, "design_plans/docs/1.2"))).toBe(true);
+    expect(fs.existsSync(path.join(projectRoot, "design_plans/docs/1.3-alpha"))).toBe(true);
   });
 
   it("verifies legacy documentation directory names are removed", () => {

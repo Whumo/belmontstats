@@ -75,7 +75,7 @@ export function EditGameButton({
         type="button"
         onClick={openDialog}
         aria-label="Edit stats"
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-ctl bg-raise text-fg transition-colors duration-150 hover:bg-track active:scale-[0.97]"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-ctl text-muted transition-colors duration-150 hover:text-fg active:scale-[0.97]"
       >
         <Pencil size={14} />
       </button>

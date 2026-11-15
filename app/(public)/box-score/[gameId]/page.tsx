@@ -1,15 +1,29 @@
+import { formatSportLabel as formatGameSport, formatOpponentName as formatGameOpponent } from "@/lib/game/labels";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import { getBoxScoreMeta, getBoxScoreStats } from "@/lib/db/box-score-read";
 import type { StatShape } from "@/config/school.config";
 import { schoolConfig } from "@/config/school.config";
 import { formatOpponentName, formatSportLabel } from "@/lib/game/labels";
-import { StatusPill } from "@/components/status-pill";
 import { EditGameButton } from "@/components/edit-game-button";
 import { SportIconBadge } from "@/components/sport-icon-badge";
 import { BoxScoreTable } from "./box-score-table";
+import { formatDisplayDate } from "@/lib/game/format-date";
 
 export const revalidate = 300;
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ gameId: string }>;
+}): Promise<Metadata> {
+  const { gameId } = await params;
+  const meta = await getBoxScoreMeta(gameId).catch(() => null);
+  return {
+    title: meta ? `${formatGameSport(meta.sport, meta.gender)} vs. ${formatGameOpponent(meta.opponent)}` : "Box score",
+  };
+}
 
 export default async function BoxScorePage({
   params,
@@ -40,12 +54,11 @@ export default async function BoxScorePage({
                 {formatSportLabel(meta.sport, meta.gender)} vs. {opponent}
               </h1>
               <p className="mt-0.5 text-sm text-muted">
-                {meta.date} ({meta.homeAway})
+                {formatDisplayDate(meta.date)} ({meta.homeAway})
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <StatusPill status={meta.status} />
             <EditGameButton
               gameId={gameId}
               status={meta.status}

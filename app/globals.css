@@ -7,10 +7,10 @@
   --font-display: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
 
-  --color-navy: #0a1f44;
-  --color-navy-light: #162f5e;
-  --color-maroon: #6b0f1a;
-  --color-maroon-light: #801625;
+  --color-navy: #28559b;
+  --color-navy-light: #3a69b3;
+  --color-maroon: #994564;
+  --color-maroon-light: #ad5876;
   --color-amber: #fbbf24;
   --color-gold: #f59e0b;
 
@@ -24,6 +24,8 @@
   --color-muted: var(--muted);
   --color-link: var(--link);
   --color-win: var(--win);
+  --color-boys: var(--boys);
+  --color-girls: var(--girls);
   --color-loss: var(--loss);
   --color-team: var(--team);
   --color-team-2: var(--team-2);
@@ -55,11 +57,13 @@
   --line: #e3e7ef;
   --text: #0b1220;
   --muted: #566177;
-  --link: #1b63c4;
+  --link: #28559b;
   --win: #0d6335;
+  --boys: #1d4ed8;
+  --girls: #be185d;
   --loss: #a61f1f;
-  --team: #6b0f1a;
-  --team-2: #f6c9cf;
+  --team: #994564;
+  --team-2: #f9e1e7;
   --opp: #d3d9e6;
 
   --r-panel: 18px;
@@ -86,8 +90,10 @@
   --line: #232d43;
   --text: #f2f4f8;
   --muted: #95a0b8;
-  --link: #5aa9ff;
+  --link: #7ea6e6;
   --win: #3ccf7f;
+  --boys: #60a5fa;
+  --girls: #f472b6;
   --loss: #ff7a7a;
   --opp: #2a3550;
 }
@@ -173,7 +179,7 @@
   overflow: hidden;
   isolation: isolate;
   border-radius: var(--r-panel);
-  background: #0a1f44;
+  background: #28559b;
   color: #fff;
 }
 
@@ -184,9 +190,9 @@
   z-index: -1;
   background: linear-gradient(
     to top,
-    rgba(10, 31, 68, 0.95),
-    rgba(10, 31, 68, 0.72) 55%,
-    rgba(107, 15, 26, 0.55)
+    rgba(40, 85, 155, 0.95),
+    rgba(40, 85, 155, 0.72) 55%,
+    rgba(153, 69, 100, 0.55)
   );
 }
 
@@ -194,9 +200,9 @@
   .photo-band::before {
     background: linear-gradient(
       to right,
-      rgba(10, 31, 68, 0.93),
-      rgba(10, 31, 68, 0.78) 50%,
-      rgba(107, 15, 26, 0.62)
+      rgba(40, 85, 155, 0.93),
+      rgba(40, 85, 155, 0.78) 50%,
+      rgba(153, 69, 100, 0.62)
     );
   }
 }
@@ -205,7 +211,7 @@
   z-index: -2;
 }
 
-/* Tab pill that peeks out under the active tab, like the StatMuse band tabs. */
+/* Tab pill that peeks out under a hovered tab, like the StatMuse band tabs. */
 .band-tab {
   display: flex;
   flex-direction: column;
@@ -214,6 +220,7 @@
   min-height: 44px;
   padding-top: 6px;
   white-space: nowrap;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: var(--team-2);
 }
@@ -233,9 +240,9 @@
   color: #fff;
 }
 
-.band-tab[aria-current="page"]::after,
-.band-tab[aria-current="true"]::after {
-  background: #fff;
+/* The pill only shows on hover; the selected tab is marked by its white text. */
+.band-tab:hover::after {
+  background: color-mix(in srgb, var(--team-2) 55%, transparent);
 }
 
 /* Remap Tailwind palette utilities that older markup uses onto the tokens. */
@@ -328,4 +335,83 @@ textarea::placeholder {
 /* Home hero draws its own overlay inside HeroSlideshow. */
 .photo-band.no-overlay::before {
   display: none;
+}
+
+/* Grid items default to min-width:auto, so one wide child (a horizontally
+   scrolling strip, a table) stretches the whole page. Let them shrink instead. */
+main > *,
+main .grid > * {
+  min-width: 0;
+}
+
+html,
+body {
+  overflow-x: clip;
+}
+
+/* Slow logo-blue line that travels around the header search bar's outline. */
+@property --orbit-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+.search-orbit {
+  border-radius: var(--r-search);
+}
+
+.search-orbit::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 2px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--orbit-angle),
+    transparent 0%,
+    transparent 45%,
+    rgba(40, 85, 155, 0.35) 65%,
+    #28559b 92%,
+    transparent 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  animation: search-orbit 8s linear infinite;
+  transition: opacity 0.4s ease;
+}
+
+/* Fades out once the page is scrolled (set by HeaderSearch). */
+html[data-scrolled] .search-orbit::before {
+  opacity: 0;
+}
+
+/* Hero suggestion pills use the same line, quieter. */
+.search-orbit-subtle::before {
+  opacity: 0.45;
+}
+
+/* No rotating line while the bar is selected: the solid focus outline takes over. */
+.search-orbit:focus-within::before,
+.search-orbit:focus-visible::before {
+  display: none;
+}
+
+@keyframes search-orbit {
+  to {
+    --orbit-angle: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .search-orbit::before {
+    animation: none;
+    background: none;
+  }
 }

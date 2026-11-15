@@ -8,6 +8,7 @@ import type {
   RecentViewItem,
   LiveUpdateGateStatus,
 } from "@/lib/db/traffic";
+import { formatDisplayDate } from "@/lib/game/format-date";
 
 interface TrafficClientProps {
   summary: TrafficSummary;
@@ -178,7 +179,7 @@ export function TrafficClient({
                     {game.gender} {game.sport} vs {game.opponent}
                   </span>
                   <span className="font-mono text-xs text-gray-500 dark:text-gray-400">
-                    {game.date}
+                    {formatDisplayDate(game.date)}
                   </span>
                 </div>
                 <div className="mt-2 flex items-center gap-3">

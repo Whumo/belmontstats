@@ -1,3 +1,5 @@
+import { formatSportLabel as formatTeamTitle } from "@/lib/game/labels";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTeamSchedule, getTeamSeasonHistory } from "@/lib/db/public-reads";
@@ -12,6 +14,16 @@ export const revalidate = 300;
  * profile (this is program-level). Uses `getTeamSeasonHistory()`, the
  * same cross-season query the team page's season dropdown uses.
  */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ teamId: string }>;
+}): Promise<Metadata> {
+  const { teamId } = await params;
+  const data = await getTeamSchedule(teamId).catch(() => null);
+  return { title: data ? `${formatTeamTitle(data.sport, data.gender)} history` : "Program history" };
+}
+
 export default async function ProgramHistoryPage({
   params,
 }: {

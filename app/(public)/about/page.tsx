@@ -1,16 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Logo } from "@/components/logo";
-import { schoolConfig } from "@/config/school.config";
 
 export const metadata: Metadata = {
-  title: `About Belmont Stats | ${schoolConfig.fullName} Athletics`,
+  title: "About",
   description: `Volunteer stats crew operations, scraper sync details, and project history for Belmont Stats.`,
 };
 
 export default function AboutPage() {
   return (
-    <main className="mx-auto grid max-w-4xl gap-3.5">
+    <main className="grid gap-3.5">
       <section className="photo-band min-h-[180px] sm:min-h-[200px]">
         <div className="flex min-h-[inherit] flex-col justify-end gap-3 p-4 sm:flex-row sm:items-end sm:justify-between sm:p-6">
           <div className="min-w-0">

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { SportIconBadge } from "@/components/sport-icon-badge";
 import { formatOpponentName, formatSportLabel } from "@/lib/game/labels";
 import type { Gender, SportName } from "@/config/school.config";
+import { formatDisplayDate } from "@/lib/game/format-date";
 
 export interface UpcomingGameItem {
   gameId: string;
@@ -48,7 +49,7 @@ export function UpcomingSchedule({ games }: UpcomingScheduleProps) {
             <div className="min-w-0 flex-1">
               <Link
                 href={`/team/${g.teamId}`}
-                className="block truncate font-semibold text-link hover:underline"
+                className="block truncate font-semibold text-fg hover:underline"
               >
                 {formatSportLabel(g.sport, g.gender)}
               </Link>
@@ -58,7 +59,7 @@ export function UpcomingSchedule({ games }: UpcomingScheduleProps) {
               </p>
             </div>
             <div className="flex shrink-0 flex-col items-end">
-              <span className="font-semibold tabular-nums">{g.date}</span>
+              <span className="font-semibold tabular-nums">{formatDisplayDate(g.date)}</span>
               <Link
                 href={`/box-score/${g.gameId}`}
                 className="inline-flex min-h-6 items-center text-[0.8125rem] font-semibold text-link hover:underline"

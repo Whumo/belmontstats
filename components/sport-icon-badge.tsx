@@ -4,10 +4,16 @@ import { getGenderBadgeClasses } from "@/lib/game/labels";
 export { getGenderBadgeClasses };
 export type SportIconBadgeSize = "sm" | "md" | "lg";
 
+/** Icon-only sizes: no backing shape, just the glyph in its gender color. */
 const SIZE_CLASSES: Record<SportIconBadgeSize, { box: string; icon: number }> = {
-  sm: { box: "h-8 w-8 rounded-lg", icon: 17 },
-  md: { box: "h-9 w-9 rounded-xl", icon: 20 },
-  lg: { box: "h-12 w-12 rounded-xl", icon: 26 },
+  sm: { box: "h-5 w-5", icon: 20 },
+  md: { box: "h-6 w-6", icon: 24 },
+  lg: { box: "h-9 w-9", icon: 32 },
+};
+
+const GENDER_ICON_COLOR: Record<Gender, string> = {
+  boys: "text-[#3b82f6]",
+  girls: "text-[#ec4899]",
 };
 
 function SportVectorGlyph({
@@ -167,24 +173,28 @@ function SportVectorGlyph({
 }
 
 /**
- * Vector sport icon inside a gender-tinted badge:
- * blue for boys, pink for girls (zero emojis).
+ * Vector sport icon with no background: just the glyph, colored blue for boys
+ * and pink for girls (zero emojis). Gender badge classes stay available from
+ * `getGenderBadgeClasses` for places that still want a filled chip.
  */
 export function SportIconBadge({
   sport,
   gender,
   size = "md",
   className = "",
+  colored = true,
 }: {
   sport: SportName;
   gender: Gender;
   size?: SportIconBadgeSize;
   className?: string;
+  /** false: neutral icon (inherits the surrounding text color) for lists where the gender is shown elsewhere. */
+  colored?: boolean;
 }) {
   const dims = SIZE_CLASSES[size];
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center ${dims.box} ${getGenderBadgeClasses(gender)} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center ${dims.box} ${colored ? GENDER_ICON_COLOR[gender] : "text-muted"} ${className}`}
       data-gender={gender}
       data-sport={sport}
       aria-hidden="true"

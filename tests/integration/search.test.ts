@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/lib/db/client";
 import { athlete, game, season, team } from "@/schema";
 import { searchAthletesAndGames } from "@/lib/db/search";
+import { formatDisplayDate } from "@/lib/game/format-date";
 import { resetDb } from "../helpers/db";
 
 async function seedTeam(): Promise<string> {
@@ -66,7 +67,7 @@ describe("searchAthletesAndGames", () => {
     const results = await searchAthletesAndGames("weston");
     expect(results).toHaveLength(1);
     expect(results[0]?.kind).toBe("game");
-    expect(results[0]?.label).toBe("Girls Soccer vs. Weston (2026-10-01)");
+    expect(results[0]?.label).toBe(`Girls Soccer vs. Weston (${formatDisplayDate("2026-10-01")})`);
   });
 
   it("caps combined results at 5", async () => {

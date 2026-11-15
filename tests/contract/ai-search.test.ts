@@ -5,7 +5,7 @@ import { db } from "@/lib/db/client";
 import { game, gameStatInvasion, rateLimitBucket } from "@/schema";
 import { hashPin } from "@/lib/auth/hash";
 import { submitBoxScore } from "@/lib/db/box-score";
-import { assertNotRateLimited, searchRule } from "@/lib/auth/rate-limit";
+import { assertNotRateLimited, geminiSearchRule } from "@/lib/auth/rate-limit";
 import { invalidateNameIndex } from "@/lib/ai-search/name-index";
 import { CAPS, pacificDay } from "@/lib/ai-search/limits";
 import { DECLINE_MESSAGE } from "@/lib/ai-search/types";
@@ -43,15 +43,6 @@ async function fillDailyCap(): Promise<void> {
     .onConflictDoUpdate({ target: [rateLimitBucket.key, rateLimitBucket.windowStart], set: { count: CAPS.dailyGeminiQuestions } });
 }
 
-/** resetDb, then confirm the games table is empty and retry if rows from the last test are still visible. */
-async function cleanDb(): Promise<void> {
-  for (let i = 0; i < 4; i++) {
-    await resetDb();
-    if ((await db.select({ id: game.id }).from(game)).length === 0) return;
-    console.warn(`[test] resetDb left rows behind (attempt ${i + 1})`);
-  }
-}
-
 async function setScore(gameId: string, us: number, them: number): Promise<void> {
   await db.update(game).set({ teamScore: us, opponentScore: them, gameStatus: "final_score_only" }).where(eq(game.id, gameId));
 }
@@ -67,7 +58,7 @@ async function seedRecord() {
 
 describe("POST /api/search", () => {
   beforeEach(async () => {
-    await cleanDb();
+    await resetDb();
     invalidateNameIndex();
     model.mockReset();
   });
@@ -139,7 +130,7 @@ describe("POST /api/search", () => {
     expect(body.kind).toBe("decline");
     expect(body.sentence[0].t).toBe(DECLINE_MESSAGE);
     expect(body.shareQuery).toBeNull();
-    expect(body.chips.length).toBeGreaterThan(0);
+    expect(body.chips).toEqual([]); // the ask page shows no suggested responses
     expect(model).toHaveBeenCalledTimes(1);
   });
 
@@ -191,7 +182,7 @@ describe("POST /api/search", () => {
     const body = await (await postSearch("soccer record")).json();
     expect(body.kind).toBe("clarify");
     expect(body.sentence[0].t).toContain("Boys Soccer");
-    expect(body.chips.length).toBe(2);
+    expect(body.chips).toEqual([]);
   });
 
   it("uses the last answer's team for a follow-up and ignores ids that don't exist", async () => {
@@ -205,14 +196,18 @@ describe("POST /api/search", () => {
     expect(first.context.teamId).toBe(teamId);
   });
 
-  it("returns 429 once the per-visitor rate limit is exceeded", async () => {
+  it("returns 429 once a visitor has asked 20 Gemini-bound questions in an hour, while router answers still work", async () => {
+    await seedRecord();
     const ip = "5.5.5.5";
-    for (let i = 0; i < searchRule.limit; i++) {
-      await assertNotRateLimited("search", ip, searchRule);
+    for (let i = 0; i < geminiSearchRule.limit; i++) {
+      await assertNotRateLimited("search-gemini", ip, geminiSearchRule);
     }
-    const res = await postSearch("Girls soccer record", { ip });
+    const router = await postSearch("Girls soccer record", { ip });
+    expect(router.status).toBe(200);
+    const res = await postSearch("tell me about whatever", { ip });
     expect(res.status).toBe(429);
     expect((await res.json()).error).toBe("RateLimitedError");
+    expect(model).not.toHaveBeenCalled();
   });
 });
 

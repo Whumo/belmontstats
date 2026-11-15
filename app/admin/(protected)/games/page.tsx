@@ -6,6 +6,7 @@ import { GameEditPanel } from "./game-edit-panel";
 import { PinStatusBadge } from "./pin-status-badge";
 import { NewGameButton } from "./new-game-button";
 import { CreateEventDialog } from "./create-event-dialog";
+import { formatDisplayDate } from "@/lib/game/format-date";
 
 // Extended 4 → 7 values (FR-042, contracts/stat-sync.md's 3-call-site
 // list) — every game_status value gets its own admin section.
@@ -78,7 +79,7 @@ export default async function AdminGamesPage() {
                       ? `${g.team}: ${g.eventName}${g.opponent && g.opponent !== g.eventName ? ` (${g.opponent})` : ""}`
                       : `${g.team} vs ${g.opponent}`}{" "}
                     <span className="font-normal text-gray-500">
-                      ({g.date}
+                      ({formatDisplayDate(g.date)}
                       {g.startTime ? ` · ${g.startTime}` : ""})
                     </span>
                     {g.teamScore != null && g.opponentScore != null && (

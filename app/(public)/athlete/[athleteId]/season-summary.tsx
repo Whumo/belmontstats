@@ -4,6 +4,7 @@ import {
   formatDuration,
   formatOpponentName,
 } from "@/lib/game/labels";
+import { formatDisplayDate } from "@/lib/game/format-date";
 
 const FIELD_LABELS: Record<string, string> = {
   goals: "Goals",
@@ -74,7 +75,7 @@ export function SeasonSummary({ summary }: { summary: SportSummary }) {
           {summary.entries.map((entry, i) => (
             <tr key={i} className="border-t border-line">
               <td className={`${TD} whitespace-nowrap text-muted tabular-nums`}>
-                {entry.date}
+                {formatDisplayDate(entry.date)}
               </td>
               <td className={`${TD} font-semibold`}>
                 {formatOpponentName(entry.opponent)}

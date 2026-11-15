@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { DEFAULT_BANNER_IMAGE } from "@/lib/ui/banner";
 import { eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db/client";
@@ -18,6 +20,16 @@ export const revalidate = 300;
  * multi-sport athlete's stats via `roster_entry` with no season filter,
  * so this page is substantially a display layer, not new aggregation.
  */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ athleteId: string }>;
+}): Promise<Metadata> {
+  const { athleteId } = await params;
+  const rollup = await getAthleteSeasonRollup(athleteId).catch(() => null);
+  return { title: rollup ? `${rollup.firstName} ${rollup.lastName} career` : "Athlete" };
+}
+
 export default async function AthleteCareerPage({
   params,
 }: {
@@ -48,7 +60,7 @@ export default async function AthleteCareerPage({
       <header
         className="photo-band flex min-h-[180px] flex-col"
         style={{
-          backgroundImage: "url('/images/teams/soccer-boys-header.jpg')",
+          backgroundImage: `url('${DEFAULT_BANNER_IMAGE}')`,
           backgroundSize: "cover",
           backgroundPosition: "center 22%",
         }}

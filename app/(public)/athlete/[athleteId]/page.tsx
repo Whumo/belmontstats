@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { DEFAULT_BANNER_IMAGE } from "@/lib/ui/banner";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getAthleteSeasonRollup } from "@/lib/rollup";
@@ -7,6 +9,16 @@ import { SportIconBadge } from "@/components/sport-icon-badge";
 import { SeasonSummary } from "./season-summary";
 
 export const revalidate = 300;
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ athleteId: string }>;
+}): Promise<Metadata> {
+  const { athleteId } = await params;
+  const rollup = await getAthleteSeasonRollup(athleteId).catch(() => null);
+  return { title: rollup ? `${rollup.firstName} ${rollup.lastName}` : "Athlete" };
+}
 
 export default async function AthletePage({
   params,
@@ -24,7 +36,7 @@ export default async function AthletePage({
       <header
         className="photo-band flex min-h-[180px] flex-col"
         style={{
-          backgroundImage: "url('/images/teams/soccer-boys-header.jpg')",
+          backgroundImage: `url('${DEFAULT_BANNER_IMAGE}')`,
           backgroundSize: "cover",
           backgroundPosition: "center 22%",
         }}

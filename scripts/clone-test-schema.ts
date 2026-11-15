@@ -50,6 +50,39 @@ async function main() {
     console.log(`Table ensured: test.${table_name}`);
   }
 
+  // CREATE TABLE IF NOT EXISTS leaves already-cloned tables untouched, so
+  // columns added to `public` later (e.g. athlete.avatar_url) must be synced
+  // separately. Additive only: missing columns are added, nothing is dropped.
+  const missingColumns = await sql<
+    { table_name: string; column_name: string; col_type: string }[]
+  >`
+    SELECT c.relname AS table_name,
+           a.attname AS column_name,
+           format_type(a.atttypid, a.atttypmod) AS col_type
+    FROM pg_attribute a
+    JOIN pg_class c ON c.oid = a.attrelid
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public' AND c.relkind = 'r'
+      AND a.attnum > 0 AND NOT a.attisdropped
+      AND EXISTS (
+        SELECT 1 FROM pg_class tc JOIN pg_namespace tn ON tn.oid = tc.relnamespace
+        WHERE tn.nspname = 'test' AND tc.relname = c.relname AND tc.relkind = 'r'
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM pg_attribute ta
+        JOIN pg_class tc ON tc.oid = ta.attrelid
+        JOIN pg_namespace tn ON tn.oid = tc.relnamespace
+        WHERE tn.nspname = 'test' AND tc.relname = c.relname
+          AND ta.attname = a.attname AND ta.attnum > 0 AND NOT ta.attisdropped
+      )
+  `;
+  for (const col of missingColumns) {
+    await sql.unsafe(
+      `ALTER TABLE test."${col.table_name}" ADD COLUMN "${col.column_name}" ${col.col_type}`,
+    );
+    console.log(`Column added: test.${col.table_name}.${col.column_name}`);
+  }
+
   const fks = await sql<
     {
       conname: string;

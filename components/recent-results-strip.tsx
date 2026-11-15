@@ -2,6 +2,7 @@ import Link from "next/link";
 import { SportIconBadge } from "@/components/sport-icon-badge";
 import { formatOpponentName, formatSportLabel } from "@/lib/game/labels";
 import type { Gender, SportName } from "@/config/school.config";
+import { formatDisplayDate } from "@/lib/game/format-date";
 
 export interface RecentResultItem {
   gameId: string;
@@ -52,7 +53,7 @@ export function RecentResultsStrip({ results }: RecentResultsStripProps) {
                 res.homeAway === "home" ? "vs." : "at"
               } ${formatOpponentName(res.opponent)}${
                 hasScore ? `, ${us} to ${them}` : ""
-              }, ${res.date}`}
+              }, ${formatDisplayDate(res.date)}`}
               className="grid min-h-11 w-[212px] shrink-0 snap-start gap-1 rounded-[14px] bg-raise px-3 pt-2.5 pb-3 transition-colors hover:bg-track"
             >
               <span className="flex items-center justify-between gap-2 text-[0.8125rem] text-muted">
@@ -71,11 +72,10 @@ export function RecentResultsStrip({ results }: RecentResultsStripProps) {
                 </span>
               </span>
               <span
-                className={`grid grid-cols-[6px_1fr_auto] items-center gap-2 ${
+                className={`grid grid-cols-[1fr_auto] items-center gap-2 ${
                   usLost ? "text-muted" : ""
                 }`}
               >
-                <i className="h-[18px] w-1.5 rounded-[3px] bg-team" />
                 <b className={`truncate ${usLost ? "font-medium" : "font-bold"}`}>
                   Belmont
                 </b>
@@ -84,11 +84,10 @@ export function RecentResultsStrip({ results }: RecentResultsStripProps) {
                 </span>
               </span>
               <span
-                className={`grid grid-cols-[6px_1fr_auto] items-center gap-2 ${
+                className={`grid grid-cols-[1fr_auto] items-center gap-2 ${
                   themLost ? "text-muted" : ""
                 }`}
               >
-                <i className="h-[18px] w-1.5 rounded-[3px] bg-transparent" />
                 <b className={`truncate ${themLost ? "font-medium" : "font-bold"}`}>
                   {formatOpponentName(res.opponent)}
                 </b>
@@ -96,7 +95,7 @@ export function RecentResultsStrip({ results }: RecentResultsStripProps) {
                   {hasScore ? them : "-"}
                 </span>
               </span>
-              <span className="text-[0.8125rem] text-muted">{res.date}</span>
+              <span className="text-[0.8125rem] text-muted">{formatDisplayDate(res.date)}</span>
             </Link>
           );
         })}

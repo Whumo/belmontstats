@@ -1,4 +1,7 @@
+import { formatSportLabel as formatTeamTitle } from "@/lib/game/labels";
+import type { Metadata } from "next";
 import Link from "next/link";
+import { getTeamHeaderImage } from "@/lib/ui/banner";
 import { notFound } from "next/navigation";
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/lib/db/client";
@@ -19,6 +22,7 @@ import { Avatar } from "@/components/avatar";
 import { SportIconBadge } from "@/components/sport-icon-badge";
 import { SeasonSelect } from "./season-select";
 import { ScheduleSection } from "./schedule-section";
+import { formatDisplayDate } from "@/lib/game/format-date";
 
 export const revalidate = 300;
 
@@ -55,22 +59,6 @@ function buildSchedulePreview(games: TeamScheduleGame[]): TeamScheduleGame[] {
   return [...withinWindow].sort(byDateDescending).slice(0, MAX_PREVIEW_GAMES);
 }
 
-function getTeamHeaderImage(sport: string, gender: string): string {
-  if (sport === "soccer" && gender === "boys") {
-    return "/images/teams/soccer-boys-header.jpg";
-  }
-  if (sport === "soccer" && gender === "girls") {
-    return "/images/teams/soccer-girls-header.jpg";
-  }
-  if ((sport === "track" || sport === "outdoor_track") && gender === "boys") {
-    return "/images/teams/track-boys-header.jpg";
-  }
-  if ((sport === "track" || sport === "outdoor_track") && gender === "girls") {
-    return "/images/teams/track-girls-header.jpg";
-  }
-  return "/images/team-banner-placeholder.svg";
-}
-
 async function resolveTeamIdBySlug(slug: string): Promise<string | null> {
   const parts = slug.toLowerCase().split("-");
   const gender = parts[parts.length - 1];
@@ -88,6 +76,16 @@ async function resolveTeamIdBySlug(slug: string): Promise<string | null> {
     }
   }
   return null;
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ teamId: string }>;
+}): Promise<Metadata> {
+  const { teamId } = await params;
+  const data = await getTeamSchedule(teamId).catch(() => null);
+  return { title: data ? formatTeamTitle(data.sport, data.gender) : "Team" };
 }
 
 export default async function TeamPage({
@@ -153,7 +151,7 @@ export default async function TeamPage({
               className="shrink-0"
             />
             <div className="min-w-0">
-              <h1 className="text-[clamp(1.75rem,5vw,2.25rem)] leading-[1.05] font-bold tracking-tight">
+              <h1 className="text-[clamp(1rem,calc((100vw-140px)/11),2.25rem)] leading-[1.05] font-bold tracking-tight whitespace-nowrap">
                 {teamName}
               </h1>
               <p className="mt-1 text-[0.9375rem] text-team-2">
@@ -172,7 +170,7 @@ export default async function TeamPage({
         </div>
         <nav
           aria-label="Team sections"
-          className="flex gap-4 overflow-x-auto px-4 pt-3.5 sm:px-5"
+          className="flex gap-3 px-4 pt-3.5 sm:gap-4 sm:px-5"
         >
           <a href="#top" aria-current="page" className="band-tab">
             Overview
@@ -211,7 +209,7 @@ export default async function TeamPage({
                 vs. {formatOpponentName(highlight.opponent)} ({highlight.homeAway}
                 )
               </span>
-              <span className="text-sm text-muted">{highlight.date}</span>
+              <span className="text-sm text-muted">{formatDisplayDate(highlight.date)}</span>
             </span>
             {highlight.teamScore !== null &&
             highlight.opponentScore !== null ? (

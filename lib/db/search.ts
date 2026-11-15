@@ -2,6 +2,10 @@ import { and, eq, ilike, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { athlete, game, season, team } from "@/schema";
 import { formatOpponentName, formatSportLabel } from "@/lib/game/labels";
+import { formatShortDate } from "@/lib/game/format-date";
+import { getNameIndex } from "@/lib/ai-search/name-index";
+import { suggestFromIndex } from "@/lib/ai-search/suggest";
+import type { AutocompleteSuggestion } from "@/lib/ai-search/types";
 import { getCurrentTeamIds } from "@/lib/db/current-teams";
 import type { Gender, SportName } from "@/config/school.config";
 
@@ -101,10 +105,52 @@ export async function searchAthletesAndGames(
     results.push({
       kind: "game",
       id: g.id,
-      label: `${sportLabel} ${matchupPrefix} ${opponentLabel} (${g.date})`,
+      label: `${sportLabel} ${matchupPrefix} ${opponentLabel} (${formatShortDate(g.date)})`,
       url: `/box-score/${g.id}`,
     });
   }
 
   return results.slice(0, MAX_RESULTS);
+}
+
+
+const MAX_SUGGESTIONS = 8;
+const MAX_GAME_SUGGESTIONS = 2;
+
+/**
+ * Header and search-page autocomplete: athletes, teams and common questions
+ * come from the in-memory name index (no query, no AI call); games come from
+ * one small query on opponent names. Questions are built only from real teams
+ * and athletes, so each one returns a real answer.
+ */
+export async function searchSuggestions(query: string): Promise<AutocompleteSuggestion[]> {
+  const typed = query.trim();
+  if (typed.length < 2) return [];
+  const index = await getNameIndex();
+  const fromIndex = suggestFromIndex(typed, index);
+  const results: AutocompleteSuggestion[] = fromIndex.map((x) =>
+    x.kind === "athlete"
+      ? { kind: "athlete", id: x.id, label: x.label, url: `/athlete/${x.id}` }
+      : x.kind === "team"
+        ? { kind: "team", id: x.id, label: x.label, url: `/team/${x.id}`, sport: index.teamById(x.id)?.sport, gender: index.teamById(x.id)?.gender }
+        : { kind: "question", id: x.id, label: x.label, url: `/search?q=${encodeURIComponent(x.label)}` },
+  );
+  const gameRows = await db
+    .select({ id: game.id, opponent: game.opponent, date: game.date, homeAway: game.homeAway, sport: team.sport, gender: team.gender })
+    .from(game)
+    .innerJoin(team, eq(game.teamId, team.id))
+    .where(and(ilike(game.opponent, `%${typed}%`), isNull(game.deletedAt)))
+    .limit(MAX_GAME_SUGGESTIONS);
+  const games: AutocompleteSuggestion[] = gameRows.map((g) => ({
+    kind: "game",
+    id: g.id,
+    label: `${formatSportLabel(g.sport as SportName, g.gender as Gender)} ${g.homeAway === "away" ? "@" : "vs."} ${formatOpponentName(g.opponent)} (${formatShortDate(g.date)})`,
+    url: `/box-score/${g.id}`,
+    sport: g.sport,
+    gender: g.gender,
+  }));
+  // athletes and teams first, then games, then questions
+  const people = results.filter((r) => r.kind === "athlete" || r.kind === "team");
+  const questions = results.filter((r) => r.kind === "question");
+  return [...people, ...games, ...questions].slice(0, MAX_SUGGESTIONS);
 }

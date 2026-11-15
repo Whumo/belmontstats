@@ -45,7 +45,7 @@ export function ThemeToggle() {
       onClick={toggleTheme}
       aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
       title={isDark ? "Switch to light mode" : "Switch to dark mode"}
-      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-panel text-muted transition-colors duration-150 hover:text-fg active:scale-[0.97]"
+      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted transition-colors duration-150 hover:text-fg active:scale-[0.97]"
     >
       {mounted ? (
         isDark ? <Sun size={18} /> : <Moon size={18} />

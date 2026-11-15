@@ -200,8 +200,8 @@ describe("Design tokens: WCAG AA (4.5:1) in light and dark themes", () => {
       });
 
       it("white and the pale team text over the navy photo overlay", () => {
-        expect(contrastRatio("#ffffff", "#0a1f44")).toBeGreaterThanOrEqual(4.5);
-        expect(contrastRatio(t["team-2"]!, "#0a1f44")).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio("#ffffff", "#28559b")).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio(t["team-2"]!, "#28559b")).toBeGreaterThanOrEqual(4.5);
       });
     });
   }

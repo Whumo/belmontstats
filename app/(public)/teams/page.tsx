@@ -1,10 +1,12 @@
+import type { Metadata } from "next";
+import { Fragment } from "react";
 import Link from "next/link";
 import {
   getAllTeams,
   type SeasonType,
   type TeamListing,
 } from "@/lib/db/public-reads";
-import { formatSportLabel, formatSportName } from "@/lib/game/labels";
+import { formatSportName } from "@/lib/game/labels";
 import { SportIconBadge } from "@/components/sport-icon-badge";
 import type { SportName } from "@/config/school.config";
 
@@ -18,61 +20,71 @@ const SEASON_HEADINGS: Record<SeasonType, string> = {
 
 const SEASON_ORDER: SeasonType[] = ["fall", "winter", "spring"];
 
-interface SportGroup {
+interface SeasonRow {
   sport: SportName;
-  sportLabel: string;
-  teams: TeamListing[];
+  boys: TeamListing | null;
+  girls: TeamListing | null;
 }
 
-function groupBySeasonThenSport(
-  teams: TeamListing[],
-): Record<SeasonType, SportGroup[]> {
-  const seasonBuckets: Record<SeasonType, TeamListing[]> = {
-    fall: [],
-    winter: [],
-    spring: [],
-  };
+/**
+ * Boys and girls teams of the same sport sit side by side. Sports only one
+ * gender plays go at the bottom, packed so the two columns stay even.
+ */
+function buildRows(teams: TeamListing[]): SeasonRow[] {
+  const bySport = new Map<SportName, SeasonRow>();
   for (const t of teams) {
-    seasonBuckets[t.seasonType].push(t);
+    const row = bySport.get(t.sport) ?? { sport: t.sport, boys: null, girls: null };
+    if (t.gender === "boys") row.boys = t;
+    else row.girls = t;
+    bySport.set(t.sport, row);
   }
-
-  const result: Record<SeasonType, SportGroup[]> = {
-    fall: [],
-    winter: [],
-    spring: [],
-  };
-
-  for (const season of SEASON_ORDER) {
-    const bySport = new Map<SportName, TeamListing[]>();
-    for (const t of seasonBuckets[season]) {
-      const existing = bySport.get(t.sport) ?? [];
-      existing.push(t);
-      bySport.set(t.sport, existing);
-    }
-
-    const groups: SportGroup[] = [];
-    for (const [sport, sportTeams] of bySport.entries()) {
-      const sortedTeams = [...sportTeams].sort((a, b) =>
-        a.gender.localeCompare(b.gender),
-      );
-      groups.push({
-        sport,
-        sportLabel: formatSportName(sport),
-        teams: sortedTeams,
-      });
-    }
-
-    result[season] = groups.sort((a, b) =>
-      a.sportLabel.localeCompare(b.sportLabel),
-    );
+  const byName = (a: SeasonRow, b: SeasonRow) =>
+    formatSportName(a.sport).localeCompare(formatSportName(b.sport));
+  const all = [...bySport.values()];
+  const paired = all.filter((r) => r.boys && r.girls).sort(byName);
+  const boysOnly = all.filter((r) => r.boys && !r.girls).sort(byName);
+  const girlsOnly = all.filter((r) => !r.boys && r.girls).sort(byName);
+  const unique: SeasonRow[] = [];
+  for (let i = 0; i < Math.max(boysOnly.length, girlsOnly.length); i++) {
+    const b = boysOnly[i];
+    const g = girlsOnly[i];
+    unique.push({
+      sport: (b ?? g)!.sport,
+      boys: b?.boys ?? null,
+      girls: g?.girls ?? null,
+    });
   }
-
-  return result;
+  return [...paired, ...unique];
 }
+
+function groupBySeason(teams: TeamListing[]): Record<SeasonType, SeasonRow[]> {
+  const buckets: Record<SeasonType, TeamListing[]> = { fall: [], winter: [], spring: [] };
+  for (const t of teams) buckets[t.seasonType].push(t);
+  return {
+    fall: buildRows(buckets.fall),
+    winter: buildRows(buckets.winter),
+    spring: buildRows(buckets.spring),
+  };
+}
+
+function TeamLink({ team }: { team: TeamListing | null }) {
+  if (!team) return <span aria-hidden="true" />;
+  return (
+    <Link
+      href={`/team/${team.teamId}`}
+      className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-ctl bg-raise px-2.5 transition-colors hover:bg-track"
+    >
+      <SportIconBadge sport={team.sport} gender={team.gender} size="sm" colored={false} />
+      <span className="min-w-0 font-semibold">{formatSportName(team.sport)}</span>
+    </Link>
+  );
+}
+
+export const metadata: Metadata = { title: "Teams" };
 
 export default async function TeamsPage() {
   const teams = await getAllTeams();
-  const grouped = groupBySeasonThenSport(teams);
+  const grouped = groupBySeason(teams);
 
   return (
     <main className="grid gap-3.5">
@@ -95,34 +107,21 @@ export default async function TeamsPage() {
               className="rounded-panel bg-panel px-4 pt-3.5 pb-4"
             >
               <h2 className="text-[1.0625rem] font-bold">
-                {SEASON_HEADINGS[season]} season
+                {SEASON_HEADINGS[season]}
               </h2>
 
-              <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
-                {grouped[season].map((group) => (
-                  <div
-                    key={`${season}-${group.sport}`}
-                    className="rounded-tile bg-raise p-3"
-                  >
-                    <h3 className="px-1 text-sm font-semibold text-muted">
-                      {group.sportLabel}
-                    </h3>
-                    <ul className="mt-1.5 space-y-1.5">
-                      {group.teams.map((t) => (
-                        <li key={t.teamId}>
-                          <Link
-                            href={`/team/${t.teamId}`}
-                            className="flex min-h-11 items-center gap-3 rounded-ctl bg-panel p-2 transition-colors hover:bg-track"
-                          >
-                            <SportIconBadge sport={t.sport} gender={t.gender} />
-                            <span className="font-semibold">
-                              {formatSportLabel(t.sport, t.gender)}
-                            </span>
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+              <div className="relative mt-3 grid grid-cols-2 gap-x-6 gap-y-2">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-line"
+                />
+                <h3 className="px-1 text-sm font-bold text-boys">Boys</h3>
+                <h3 className="px-1 text-sm font-bold text-girls">Girls</h3>
+                {grouped[season].map((row) => (
+                  <Fragment key={`${season}-${row.sport}-${row.boys?.teamId ?? row.girls?.teamId}`}>
+                    <TeamLink team={row.boys} />
+                    <TeamLink team={row.girls} />
+                  </Fragment>
                 ))}
               </div>
             </section>

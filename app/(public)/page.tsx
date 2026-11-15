@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, gte, isNotNull, isNull } from "drizzle-orm";
 import Link from "next/link";
+import { Search } from "lucide-react";
 import { schoolConfig } from "@/config/school.config";
 import { db } from "@/lib/db/client";
 import { game, team } from "@/schema";
@@ -28,7 +29,7 @@ export const revalidate = 300;
 
 const QUICK_QUESTIONS = [
   "Boys soccer record",
-  "Who leads boys soccer in goals?",
+  "Who had the fastest 55m dash last year?",
 ] as const;
 
 const SEASON_TITLE = { fall: "Fall", winter: "Winter", spring: "Spring" } as const;
@@ -140,22 +141,28 @@ export default async function HomePage() {
     <main className="grid gap-3.5">
       <section className="photo-band no-overlay relative flex min-h-[260px] flex-col justify-end md:min-h-[300px]">
         <HeroSlideshow images={schoolConfig.heroImages} />
-        <div className="relative z-10 flex flex-col gap-1.5 px-5 pt-6 pb-5">
-          <h1 className="max-w-[16ch] text-[clamp(2rem,6vw,2.75rem)] leading-[1.05] font-bold tracking-tight">
+        <div className="relative z-10 flex flex-col gap-1.5 px-5 pt-6 pb-14">
+          <h1 className="max-w-[16ch] text-[clamp(2rem,6vw,2.75rem)] leading-[1.05] font-bold tracking-tight text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.6),0_2px_16px_rgba(0,0,0,0.55)]">
             {schoolConfig.name} {schoolConfig.mascot}
           </h1>
-          <p className="max-w-[40ch] text-[0.9375rem] text-team-2">
+          <p className="max-w-[40ch] text-[0.9375rem] font-medium text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.6),0_1px_12px_rgba(0,0,0,0.5)]">
             Schedules, final scores, box scores and season stats for every
             varsity team.
           </p>
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="mt-3 flex max-w-[440px] flex-col gap-2.5">
             {QUICK_QUESTIONS.map((q) => (
               <Link
                 key={q}
                 href={`/search?q=${encodeURIComponent(q)}`}
-                className="inline-flex min-h-11 items-center rounded-full bg-white/15 px-3.5 text-[0.9375rem] font-semibold text-white transition-colors hover:bg-white/25"
+                className="search-orbit search-orbit-subtle relative flex h-11 w-full items-center rounded-search border border-transparent bg-raise/75 pr-14 pl-5 text-base text-fg shadow-[0_0_14px_rgba(40,85,155,0.45)] transition-shadow duration-500 hover:shadow-[0_0_28px_rgba(40,85,155,0.65)] focus-visible:border-[#28559b] focus-visible:ring-2 focus-visible:ring-[#28559b] focus-visible:outline-none"
               >
-                {q}
+                <span className="min-w-0 truncate">{q}</span>
+                <span
+                  aria-hidden="true"
+                  className="absolute top-1 right-1 grid h-9 w-9 place-items-center rounded-full bg-[#d0e1f4] text-[#28559b]"
+                >
+                  <Search size={18} />
+                </span>
               </Link>
             ))}
           </div>

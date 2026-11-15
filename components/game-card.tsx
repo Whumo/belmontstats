@@ -4,6 +4,7 @@ import type { SportName } from "@/config/school.config";
 import { formatOpponentName } from "@/lib/game/labels";
 import { StatusPill } from "@/components/status-pill";
 import { EditGameButton } from "@/components/edit-game-button";
+import { formatDisplayDate } from "@/lib/game/format-date";
 
 export interface GameCardData {
   gameId: string;
@@ -72,7 +73,7 @@ export function GameCard({
         <span className="block font-semibold text-fg">
           vs. {formatOpponentName(game.opponent)} ({game.homeAway})
         </span>
-        <span className="text-muted">{game.date}</span>
+        <span className="text-muted">{formatDisplayDate(game.date)}</span>
       </Link>
       <div className="flex shrink-0 items-center gap-2">
         {game.status !== "awaiting_stats" && <StatusPill status={game.status} />}

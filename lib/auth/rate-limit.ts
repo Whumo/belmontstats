@@ -14,8 +14,17 @@ export const adminLoginRule: RateLimitRule = {
   windowSeconds: 5 * 60,
 };
 
-/** Per visitor, protects Gemini's free-tier daily quota (FR-022). */
-export const searchRule: RateLimitRule = { limit: 20, windowSeconds: 60 * 60 };
+/**
+ * Per visitor, every search question. Most are answered from the database with
+ * no Gemini call, so this is a loose guard for database and serverless load.
+ */
+export const searchRule: RateLimitRule = { limit: 120, windowSeconds: 60 * 60 };
+
+/**
+ * Per visitor, only questions that reach Gemini (classifier or judgment).
+ * Protects the free-tier daily quota (FR-022), so it stays tight.
+ */
+export const geminiSearchRule: RateLimitRule = { limit: 20, windowSeconds: 60 * 60 };
 
 /**
  * Per visitor, structured-search autocomplete (003-v3-roadmap/search-

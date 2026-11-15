@@ -20,7 +20,7 @@ interface HeroSlideshowProps {
 
 /**
  * Photo layer for the home hero band. Fills its (relatively positioned)
- * parent, sits under the navy-to-maroon overlay, and carries its own slide
+ * parent, sits under a light navy-to-berry overlay, and carries its own slide
  * dots. The band's text sits above it. Crossfades only; no reduced-motion
  * rotation.
  */
@@ -71,7 +71,12 @@ export function HeroSlideshow({ images }: HeroSlideshowProps) {
         </AnimatePresence>
       </div>
       <div
-        className="absolute inset-0 -z-10 bg-gradient-to-t from-navy/95 via-navy/70 to-maroon/55 sm:bg-gradient-to-r sm:from-navy/90 sm:via-navy/75 sm:to-maroon/60"
+        className="absolute inset-0 -z-10 bg-gradient-to-t from-navy/60 via-navy/30 to-maroon/20 sm:bg-gradient-to-r sm:from-navy/55 sm:via-navy/30 sm:to-maroon/20"
+        aria-hidden="true"
+      />
+      {/* soft shade behind the text block only, so bright photos stay readable without a heavy overall tint */}
+      <div
+        className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_80%_70%_at_0%_100%,rgba(0,0,0,0.38),transparent)]"
         aria-hidden="true"
       />
       {activeImages.length > 1 && (

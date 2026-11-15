@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
-import { defaultChips } from "@/lib/ai-search/chips";
-import { getNameIndex } from "@/lib/ai-search/name-index";
 import { answerQuestion } from "@/lib/ai-search/orchestrator";
 import { MAX_QUESTION_LENGTH, type SearchApiResponse } from "@/lib/ai-search/types";
 import { SearchChat } from "./search-chat";
 
 export const metadata: Metadata = {
-  title: "Ask Belmont Stats",
+  title: "Ask",
   description: "Ask about Belmont varsity records, scores, schedules and season stats.",
   // the open-ended ?q= space should not be crawled
   robots: { index: false, follow: false },
 };
+
+/** Start-screen suggestions. Both are answered by the router from recorded results. */
+const START_SUGGESTIONS = ["Boys soccer record", "Who had the fastest 55m dash last year?"];
 
 interface SearchPageProps {
   searchParams?: Promise<{ q?: string | string[] }>;
@@ -25,17 +26,14 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   const raw = Array.isArray(params?.q) ? params?.q[0] : params?.q;
   const question = typeof raw === "string" ? raw.trim().slice(0, MAX_QUESTION_LENGTH) : "";
 
-  let suggestions: string[] = [];
   let initial: SearchApiResponse | undefined;
   try {
     if (question) {
       initial = (await answerQuestion(question, [], "shared-link", { routerOnly: true })).response;
-    } else {
-      suggestions = defaultChips(await getNameIndex()).slice(0, 3);
     }
   } catch {
     // fall through to an empty start screen; the composer still works
   }
 
-  return <SearchChat initialQuestion={initial ? question : undefined} initialResponse={initial} suggestions={suggestions} />;
+  return <SearchChat initialQuestion={initial ? question : undefined} initialResponse={initial} suggestions={question ? [] : START_SUGGESTIONS} />;
 }

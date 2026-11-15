@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { getAlumniBySport, type AlumnusHistory } from "@/lib/db/alumni";
 import { formatGenderLabel, formatSportName } from "@/lib/game/labels";
 import type { SportName } from "@/config/school.config";
@@ -12,6 +13,8 @@ export const revalidate = 300;
  * every sport renders the sparse-state message, which is accurate, not
  * an error.
  */
+export const metadata: Metadata = { title: "Alumni" };
+
 export default async function AlumniPage() {
   const bySport = await getAlumniBySport();
   const sports = [...bySport.keys()].sort((a, b) =>

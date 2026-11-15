@@ -12,6 +12,8 @@ export type Shape =
   | "compare"
   | "roster"
   | "multi"
+  | "player"
+  | "event"
   | "judgment";
 
 export const ROUTER_SHAPES: readonly Shape[] = [
@@ -23,6 +25,8 @@ export const ROUTER_SHAPES: readonly Shape[] = [
   "compare",
   "roster",
   "multi",
+  "player",
+  "event",
   "judgment",
 ];
 
@@ -119,6 +123,38 @@ export interface CompareWidget {
   coverage: string;
 }
 
+export interface PlayerWidget {
+  kind: "player";
+  name: string;
+  href: string;
+  /** "Grade 11", "Class of 2027" or null. */
+  classLabel: string | null;
+  teams: Array<{
+    label: string;
+    href: string;
+    jersey: number | null;
+    seasonLabel: string;
+    /** Big-number tiles: totals for counting sports, event and meet counts for log sports. */
+    tiles: Array<{ value: string; label: string }>;
+    /** Best marks (log sports) or recent game lines (counting sports), newest first. */
+    lines: Array<{ label: string; value: string; href?: string }>;
+    linesTitle: string;
+    coverage: string;
+  }>;
+}
+
+export interface PerformanceWidget {
+  kind: "performance";
+  title: string;
+  /** "Time", "Mark" or "Score". */
+  markLabel: string;
+  groups: Array<{
+    label: string;
+    rows: Array<{ rank: number; athleteId: string; name: string; mark: string; place: number | null; date: string; href: string }>;
+  }>;
+  coverage: string;
+}
+
 export type Widget =
   | LeadersWidget
   | RecordWidget
@@ -127,7 +163,9 @@ export type Widget =
   | ResultsWidget
   | RosterWidget
   | MultiWidget
-  | CompareWidget;
+  | CompareWidget
+  | PlayerWidget
+  | PerformanceWidget;
 
 /** Entities of one answer, sent back by the browser as follow-up context. Never answer text. */
 export interface ContextEntry {
@@ -164,10 +202,13 @@ export interface SearchRequestBody {
 }
 
 export interface AutocompleteSuggestion {
-  kind: "athlete" | "team" | "game";
+  kind: "athlete" | "team" | "game" | "question";
   id: string;
   label: string;
   url: string;
+  /** Present for games and teams, so the dropdown can show the sport icon. */
+  sport?: string;
+  gender?: string;
 }
 
 export const DECLINE_MESSAGE =
